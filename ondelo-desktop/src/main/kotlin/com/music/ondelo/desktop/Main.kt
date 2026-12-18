@@ -61,8 +61,6 @@ fun main() {
         if (tag == "AppleMusicCanvas") System.err.println("[artwork] $level $message")
     }
     AppUi.install(DesktopAppUiHost)
-    // Before anything asks YouTube Music for something.
-    DesktopAuthManager.restoreSavedSession()
     if (isMacOs) prepareMacOs()
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 800.dp))

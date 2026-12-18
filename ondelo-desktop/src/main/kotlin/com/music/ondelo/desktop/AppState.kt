@@ -31,7 +31,9 @@ import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -592,14 +594,19 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
     // endregion
 
     fun start() {
-        StreamResolver.premiumAudio = { premiumAudio && signedIn }
-        loadHome()
-        if (signedIn) loadLibrary()
         player.onAutoPlayRequest = { song, advance -> scope.launch { extendQueue(song, thenPlay = advance) } }
         scope.launch { store.liked.collect { localLikes = it } }
-        followAccount()
         scope.launch { player.currentSong.filterNotNull().distinctUntilChanged { a, b -> a.videoId == b.videoId }.collect(store::recordPlay) }
         scope.launch { updateAvailable = DesktopUpdateChecker.check() }
+        // Restore saved session off the main thread so the window opens immediately,
+        // then fetch personalized Home & Library as soon as the cookie is loaded.
+        scope.launch {
+            withContext(Dispatchers.IO) { DesktopAuthManager.restoreSavedSession() }
+            StreamResolver.premiumAudio = { premiumAudio && signedIn }
+            loadHome()
+            if (signedIn) loadLibrary()
+            followAccount()
+        }
     }
 }
 

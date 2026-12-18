@@ -148,11 +148,13 @@ class DesktopAudioPlayer {
             runCatching { otherDeck?.process?.destroyForcibly() }
             cleanupIpcPath(socketPath)
         })
-        startStreamProxy()
-        startMpv()
-        startPolling()
-        mpris.start()
-        setupCastDelegates()
+        scope.launch(Dispatchers.IO) {
+            startStreamProxy()
+            startMpv()
+            startPolling()
+            mpris.start()
+            setupCastDelegates()
+        }
         Runtime.getRuntime().addShutdownHook(Thread { release() })
     }
 

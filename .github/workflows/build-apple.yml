@@ -29,7 +29,7 @@ jobs:
             -target Ondelo \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build/ios \
+            CONFIGURATION_BUILD_DIR="$PWD/build/ios" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -39,7 +39,7 @@ jobs:
       - name: Package Ondelo-ios.ipa
         run: |
           mkdir -p dist/Payload
-          cp -R build/ios/Build/Products/Release-iphoneos/Ondelo.app dist/Payload/
+          cp -R build/ios/Ondelo.app dist/Payload/
           cd dist
           zip -qry ../Ondelo-ios.ipa Payload
           ls -lh ../Ondelo-ios.ipa

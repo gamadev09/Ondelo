@@ -78,7 +78,10 @@ object KaraokeLrc {
     private val PREFIX_WORD = Regex("""\((\d{1,8}),(\d{1,8})(?:,\d{1,8})?\)([^()]*)""")
     private val SUFFIX_WORD = Regex("""([^()]*)\((\d{1,8}),(\d{1,8})(?:,\d{1,8})?\)""")
     private val WORD_TIME = Regex("""\(\d{1,8},\d{1,8}(?:,\d{1,8})?\)""")
-    private val CONTENT = Regex("""LyricContent\s*=\s*\"([^\"]*)\"""", RegexOption.IGNORE_CASE)
+    private val CONTENT = Regex(
+        """LyricContent\s*=\s*"(.*?)"\s*(?:/?>|[A-Za-z_][A-Za-z0-9_-]*\s*=)""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
 
     fun looksLike(raw: String): Boolean = lyricContent(raw).lineSequence().any { line ->
         LINE.matchEntire(line.trim())?.groupValues?.get(3)?.let {
