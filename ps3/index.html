@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1280, initial-scale=1.0" />
+<title>Ondelo — PS3 Receiver</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #000000; color: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── Waiting / Setup Screen ────────────────────────────────────────── */
+  #waiting {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: #000000;
+    text-align: center;
+    padding-top: 90px;
+  }
+  .logo-wrap { margin-bottom: 22px; }
+  .brand {
+    font-size: 42px; font-weight: bold; letter-spacing: 6px;
+    text-transform: uppercase; color: #ffffff;
+  }
+  .subtitle {
+    margin-top: 10px; font-size: 20px; color: #9a9fa8;
+  }
+  .status-pill {
+    display: inline-block; margin-top: 26px;
+    padding: 10px 24px; border-radius: 30px;
+    background: #141518; border: 1px solid #2b2e36;
+    font-size: 18px; color: #d8dce3;
+  }
+  .status-dot {
+    display: inline-block; width: 10px; height: 10px;
+    border-radius: 50%; background: #555; margin-right: 10px;
+    vertical-align: middle;
+  }
+  .status-dot.online { background: #34d399; }
+
+  .connect-box {
+    width: 620px; margin: 36px auto 0; padding: 24px 28px;
+    background: #0e0f12; border: 1px solid #23262e; border-radius: 16px;
+    text-align: left;
+  }
+  .field-row { margin-bottom: 14px; }
+  .field-label {
+    display: block; font-size: 14px; color: #9a9fa8;
+    text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px;
+  }
+  .input-row { width: 100%; }
+  input[type="text"] {
+    width: 390px; padding: 12px 14px; font-size: 18px;
+    background: #1a1c22; color: #ffffff; border: 1px solid #353944;
+    border-radius: 10px; outline: none;
+  }
+  input[type="text"]:focus { border-color: #ffffff; }
+  .btn {
+    display: inline-block; padding: 12px 22px; font-size: 17px; font-weight: bold;
+    background: #ffffff; color: #000000; border: 0; border-radius: 10px;
+    cursor: pointer; margin-left: 10px;
+  }
+  .btn-ghost {
+    background: #1a1c22; color: #ffffff; border: 1px solid #353944;
+    margin-left: 0; margin-right: 10px;
+  }
+  .btn:focus, .btn-ghost:focus { outline: 3px solid #ffffff; }
+  .hint {
+    margin-top: 14px; font-size: 15px; color: #7e8490; line-height: 1.45;
+  }
+
+  /* ── Now Playing Screen (Pure OLED, Zero Blur for PS3 256MB RAM) ──── */
+  #playing {
+    display: none;
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: #000000;
+    padding: 56px 72px;
+  }
+  .np-table {
+    width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed;
+  }
+  .np-left {
+    width: 42%; vertical-align: middle; padding-right: 48px;
+  }
+  .np-right {
+    width: 58%; vertical-align: middle; position: relative;
+  }
+  #art {
+    width: 380px; height: 380px; border-radius: 18px;
+    background: #141518; object-fit: cover; display: block;
+    border: 1px solid #22252b;
+  }
+  #title {
+    margin-top: 24px; font-size: 32px; font-weight: bold; color: #ffffff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #artist {
+    margin-top: 8px; font-size: 22px; color: #9a9fa8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bar-track {
+    margin-top: 22px; width: 380px; height: 6px;
+    background: #23262e; border-radius: 3px; overflow: hidden;
+  }
+  #bar-fill {
+    width: 0%; height: 100%; background: #ffffff;
+  }
+  .time-row {
+    width: 380px; margin-top: 8px; font-size: 14px; color: #7e8490;
+  }
+  #time-cur { float: left; }
+  #time-dur { float: right; }
+  .clear { clear: both; }
+
+  .controls-row {
+    margin-top: 20px;
+  }
+  .ctrl-btn {
+    display: inline-block; padding: 8px 16px; margin-right: 8px;
+    font-size: 15px; font-weight: bold;
+    background: #16181d; color: #ffffff; border: 1px solid #2d313b;
+    border-radius: 8px; cursor: pointer;
+  }
+  .ctrl-btn:focus { outline: 2px solid #ffffff; background: #ffffff; color: #000000; }
+
+  #lyrics-box {
+    height: 540px; overflow: hidden; position: relative;
+  }
+  #lyrics-list {
+    padding-top: 170px; padding-bottom: 260px;
+  }
+  .lyric-line {
+    font-size: 34px; font-weight: bold; line-height: 1.38;
+    margin-bottom: 22px; color: #474c56;
+  }
+  .lyric-line.past { color: #363a42; }
+  .lyric-line.active { color: #ffffff; }
+  .lyric-empty {
+    font-size: 24px; color: #555b66; margin-top: 220px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- WAITING SCREEN -->
+  <div id="waiting">
+    <div class="logo-wrap">
+      <svg width="72" height="72" viewBox="160 160 704 704" fill="#ffffff">
+        <path d="M216,512A296,296 0,0 1,512 216L512,282A230,230 0,0 0,282 512Z" />
+        <path d="M808,512A296,296 0,0 1,512 808L512,742A230,230 0,0 0,742 512Z" />
+        <path d="M512,348A164,164 0,0 1,676 512L610,512A98,98 0,0 0,512 414Z" />
+        <path d="M512,676A164,164 0,0 1,348 512L414,512A98,98 0,0 0,512 610Z" />
+      </svg>
+    </div>
+    <div class="brand">ONDELO</div>
+    <div class="subtitle">PS3 Receiver · Pure OLED Mode</div>
+
+    <div class="status-pill">
+      <span id="status-dot" class="status-dot"></span>
+      <span id="status-text">Waiting for Ondelo on your network…</span>
+    </div>
+
+    <div class="connect-box">
+      <div class="field-row">
+        <label class="field-label" for="input-name">Receiver Name (shown in Cast menu)</label>
+        <input id="input-name" type="text" value="PS3" />
+        <button class="btn" onclick="saveName()">Save</button>
+      </div>
+      <div class="field-row">
+        <label class="field-label" for="input-host">Phone or PC IP Address (optional — auto-scans LAN)</label>
+        <input id="input-host" type="text" placeholder="e.g. 192.168.1.5" />
+        <button class="btn" onclick="connectManual()">Connect</button>
+      </div>
+      <div style="margin-top: 12px;">
+        <button class="btn btn-ghost" onclick="startLanScan()">Scan Network</button>
+        <button class="btn btn-ghost" onclick="cycleZoom()">Zoom: <span id="zoom-val">100%</span></button>
+      </div>
+      <p class="hint">
+        Open Ondelo on your Android phone or Desktop, tap the Cast / Output button, and select <strong id="hint-name" style="color:#fff">PS3</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- NOW PLAYING SCREEN -->
+  <div id="playing">
+    <table class="np-table">
+      <tr>
+        <td class="np-left">
+          <img id="art" alt="Cover" src="" />
+          <div id="title"></div>
+          <div id="artist"></div>
+          <div class="bar-track"><div id="bar-fill"></div></div>
+          <div class="time-row">
+            <span id="time-cur">0:00</span>
+            <span id="time-dur">0:00</span>
+            <div class="clear"></div>
+          </div>
+          <div class="controls-row">
+            <button class="ctrl-btn" onclick="sendRemote('previous')">Prev</button>
+            <button class="ctrl-btn" onclick="sendRemote('playPause')">Play / Pause</button>
+            <button class="ctrl-btn" onclick="sendRemote('next')">Next</button>
+            <button class="ctrl-btn" onclick="cycleZoom()">Zoom: <span id="zoom-val-np">100%</span></button>
+          </div>
+        </td>
+        <td class="np-right">
+          <div id="lyrics-box">
+            <div id="lyrics-list"></div>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <audio id="audio" preload="none"></audio>
+
+<script type="text/javascript">
+(function () {
+  var BRIDGE_PORT = 8767;
+  var DEFAULT_NAME = 'PS3';
+  var ZOOM_STOPS = [0.9, 1.0, 1.25, 1.5, 2.0];
+
+  var receiverName = loadPref('ondelo_ps3_name', DEFAULT_NAME);
+  var savedHost = loadPref('ondelo_ps3_host', '');
+  var zoomScale = parseFloat(loadPref('ondelo_ps3_zoom', '1.0')) || 1.0;
+
+  var activeHost = null;
+  var pollingHosts = {};
+  var onlineDevices = {};
+  var scanning = false;
+
+  var audioEl = document.getElementById('audio');
+  var currentTrack = null;
+  var currentStreamUrl = null;
+  var syncPoint = null;
+  var lyricsLines = [];
+  var lastActiveIndex = -1;
+
+  function loadPref(key, fallback) {
+    try {
+      var v = window.localStorage ? window.localStorage.getItem(key) : null;
+      return (v !== null && v !== '') ? v : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function savePref(key, val) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, String(val));
+    } catch (e) {}
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  function updateZoomUI() {
+    var pct = Math.round(zoomScale * 100) + '%';
+    el('zoom-val').innerHTML = pct;
+    el('zoom-val-np').innerHTML = pct;
+    renderLyrics();
+  }
+
+  window.saveName = function () {
+    var val = (el('input-name').value || '').replace(/^\s+|\s+$/g, '');
+    receiverName = val || DEFAULT_NAME;
+    el('input-name').value = receiverName;
+    el('hint-name').innerHTML = receiverName;
+    savePref('ondelo_ps3_name', receiverName);
+  };
+
+  window.cycleZoom = function () {
+    var idx = -1;
+    for (var i = 0; i < ZOOM_STOPS.length; i++) {
+      if (Math.abs(ZOOM_STOPS[i] - zoomScale) < 0.05) { idx = i; break; }
+    }
+    zoomScale = ZOOM_STOPS[(idx + 1) % ZOOM_STOPS.length];
+    savePref('ondelo_ps3_zoom', zoomScale);
+    updateZoomUI();
+  };
+
+  window.connectManual = function () {
+    var host = (el('input-host').value || '').replace(/^\s+|\s+$/g, '');
+    if (!host) return;
+    savedHost = host;
+    savePref('ondelo_ps3_host', host);
+    setStatus(false, 'Connecting to ' + host + '…');
+    probeHost(host, function (info) {
+      if (info) {
+        startPollingHost(host, info.deviceName || host);
+      } else {
+        setStatus(false, 'No Ondelo found at ' + host + ':' + BRIDGE_PORT);
+      }
+    });
+  };
+
+  function setStatus(isOnline, text) {
+    el('status-dot').className = isOnline ? 'status-dot online' : 'status-dot';
+    el('status-text').innerHTML = text;
+  }
+
+  function refreshOnlineStatus() {
+    var names = [];
+    for (var k in onlineDevices) {
+      if (onlineDevices.hasOwnProperty(k) && onlineDevices[k]) {
+        names.push(onlineDevices[k]);
+      }
+    }
+    if (names.length > 0) {
+      setStatus(true, 'Ready as "' + receiverName + '" · Connected to ' + names.join(', '));
+    } else {
+      setStatus(false, 'Waiting for Ondelo on your network…');
+    }
+  }
+
+  function xhrJson(method, url, body, timeoutMs, cb) {
+    var xhr = new XMLHttpRequest();
+    var done = false;
+    var timer = window.setTimeout(function () {
+      if (!done) {
+        done = true;
+        try { xhr.abort(); } catch (e) {}
+        cb(false, null);
+      }
+    }, timeoutMs);
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4 && !done) {
+        done = true;
+        window.clearTimeout(timer);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          var parsed = null;
+          try { parsed = JSON.parse(xhr.responseText); } catch (e) {}
+          cb(true, parsed);
+        } else {
+          cb(false, null);
+        }
+      }
+    };
+    try {
+      xhr.open(method, url, true);
+      if (body !== null) {
+        xhr.setRequestHeader('Content-Type', 'application/json');
+      }
+      xhr.send(body);
+    } catch (e) {
+      if (!done) {
+        done = true;
+        window.clearTimeout(timer);
+        cb(false, null);
+      }
+    }
+  }
+
+  function probeHost(ip, cb) {
+    xhrJson('GET', 'http://' + ip + ':' + BRIDGE_PORT + '/status', null, 450, function (ok, data) {
+      if (ok && data && data.ok) {
+        cb({ ip: ip, deviceName: data.deviceName || 'Ondelo' });
+      } else {
+        cb(null);
+      }
+    });
+  }
+
+  function startPollingHost(host, deviceName) {
+    if (pollingHosts[host]) return;
+    pollingHosts[host] = true;
+    onlineDevices[host] = deviceName;
+    refreshOnlineStatus();
+
+    function loop() {
+      if (!pollingHosts[host]) return;
+      var url = 'http://' + host + ':' + BRIDGE_PORT + '/remote/poll?name=' + encodeURIComponent(receiverName);
+      xhrJson('GET', url, null, 22000, function (ok, data) {
+        if (!pollingHosts[host]) return;
+        if (ok) {
+          onlineDevices[host] = deviceName;
+          refreshOnlineStatus();
+          if (data && data.commands && data.commands.length) {
+            for (var i = 0; i < data.commands.length; i++) {
+              handleCommand(data.commands[i], host);
+            }
+          }
+          window.setTimeout(loop, 80);
+        } else {
+          delete onlineDevices[host];
+          refreshOnlineStatus();
+          window.setTimeout(loop, 2500);
+        }
+      });
+    }
+    loop();
+  }
+
+  window.startLanScan = function () {
+    if (scanning) return;
+    scanning = true;
+    var prefix = '192.168.1';
+    if (savedHost && savedHost.split('.').length === 4) {
+      var parts = savedHost.split('.');
+      prefix = parts[0] + '.' + parts[1] + '.' + parts[2];
+    } else if (window.location.hostname && /^\d+\.\d+\.\d+\.\d+$/.test(window.location.hostname)) {
+      var hParts = window.location.hostname.split('.');
+      prefix = hParts[0] + '.' + hParts[1] + '.' + hParts[2];
+    }
+
+    var cursor = 1;
+    var batchSize = 16; // gentle for PS3 256MB RAM
+    function nextBatch() {
+      if (cursor > 254) {
+        scanning = false;
+        return;
+      }
+      var remaining = 0;
+      for (var i = 0; i < batchSize && cursor <= 254; i++, cursor++) {
+        (function (ip) {
+          remaining++;
+          probeHost(ip, function (info) {
+            if (info) {
+              startPollingHost(ip, info.deviceName);
+            }
+            remaining--;
+            if (remaining === 0) {
+              window.setTimeout(nextBatch, 40);
+            }
+          });
+        })(prefix + '.' + cursor);
+      }
+    }
+    nextBatch();
+  };
+
+  function handleCommand(cmd, host) {
+    if (!cmd || !cmd.action) return;
+    if (cmd.action === 'receiver_start') {
+      if (cmd.streamUrl) {
+        activeHost = host;
+        startPlayback(cmd.streamUrl, cmd);
+      }
+      return;
+    }
+    if (host !== activeHost) return;
+
+    if (cmd.action === 'track') {
+      applyTrack(cmd);
+    } else if (cmd.action === 'sync') {
+      syncPoint = {
+        positionMs: Number(cmd.positionMs) || 0,
+        durationMs: Number(cmd.durationMs) || (currentTrack ? currentTrack.durationMs : 0),
+        playing: !!cmd.playing,
+        streamSec: Number(cmd.streamSec) || 0,
+        atMs: new Date().getTime()
+      };
+    } else if (cmd.action === 'volume') {
+      if (typeof cmd.level === 'number') {
+        audioEl.volume = Math.max(0, Math.min(1, cmd.level));
+      }
+    } else if (cmd.action === 'lyrics_sub') {
+      lyricsLines = (cmd.lines && cmd.lines.length) ? cmd.lines : [];
+      lastActiveIndex = -1;
+      renderLyrics();
+    } else if (cmd.action === 'receiver_stop') {
+      stopPlayback();
+    }
+  }
+
+  function startPlayback(streamUrl, track) {
+    currentStreamUrl = streamUrl;
+    lyricsLines = [];
+    lastActiveIndex = -1;
+    syncPoint = { positionMs: 0, durationMs: Number(track.durationMs) || 0, playing: true, streamSec: 0, atMs: new Date().getTime() };
+    applyTrack(track);
+    if (typeof track.volume === 'number') {
+      audioEl.volume = Math.max(0, Math.min(1, track.volume));
+    }
+    el('waiting').style.display = 'none';
+    el('playing').style.display = 'block';
+    try {
+      audioEl.src = streamUrl;
+      audioEl.load();
+      audioEl.play();
+    } catch (e) {}
+  }
+
+  function applyTrack(track) {
+    currentTrack = {
+      videoId: track.videoId || '',
+      title: track.title || '',
+      artist: track.artist || '',
+      durationMs: Number(track.durationMs) || 0,
+      artworkUrl: track.artworkUrl || ''
+    };
+    el('title').innerHTML = escapeHtml(currentTrack.title);
+    el('artist').innerHTML = escapeHtml(currentTrack.artist);
+    if (currentTrack.artworkUrl) {
+      el('art').src = currentTrack.artworkUrl;
+    }
+    el('time-dur').innerHTML = formatTime(currentTrack.durationMs);
+    renderLyrics();
+  }
+
+  function stopPlayback() {
+    activeHost = null;
+    currentStreamUrl = null;
+    currentTrack = null;
+    syncPoint = null;
+    lyricsLines = [];
+    try {
+      audioEl.pause();
+      audioEl.src = '';
+    } catch (e) {}
+    el('playing').style.display = 'none';
+    el('waiting').style.display = 'block';
+  }
+
+  window.sendRemote = function (action) {
+    if (!activeHost) return;
+    var url = 'http://' + activeHost + ':' + BRIDGE_PORT + '/remote/command';
+    xhrJson('POST', url, JSON.stringify({ action: action }), 4000, function () {});
+  };
+
+  function currentPositionMs() {
+    if (!syncPoint) return 0;
+    if (!syncPoint.playing) return syncPoint.positionMs;
+    var audioSec = audioEl.currentTime;
+    if (typeof audioSec === 'number' && !isNaN(audioSec) && audioSec > 0 && syncPoint.streamSec > 0) {
+      return Math.max(0, syncPoint.positionMs + (audioSec - syncPoint.streamSec) * 1000);
+    }
+    return Math.max(0, syncPoint.positionMs + (new Date().getTime() - syncPoint.atMs));
+  }
+
+  function renderLyrics() {
+    var list = el('lyrics-list');
+    if (!lyricsLines || lyricsLines.length === 0) {
+      list.innerHTML = '<div class="lyric-empty">No synced lyrics for this track.</div>';
+      return;
+    }
+    var fontPx = Math.round(32 * zoomScale);
+    var html = [];
+    for (var i = 0; i < lyricsLines.length; i++) {
+      html.push(
+        '<div id="ll-' + i + '" class="lyric-line" style="font-size:' + fontPx + 'px">' +
+        escapeHtml(lyricsLines[i].text || '') +
+        '</div>'
+      );
+    }
+    list.innerHTML = html.join('');
+    lastActiveIndex = -1;
+  }
+
+  function updateTick() {
+    if (!currentTrack) return;
+    var pos = currentPositionMs();
+    var dur = (syncPoint && syncPoint.durationMs) || currentTrack.durationMs || 0;
+    el('time-cur').innerHTML = formatTime(pos);
+    if (dur > 0) {
+      el('time-dur').innerHTML = formatTime(dur);
+      var pct = Math.max(0, Math.min(100, (pos / dur) * 100));
+      el('bar-fill').style.width = pct.toFixed(1) + '%';
+    }
+    if (lyricsLines.length > 0) {
+      var active = -1;
+      for (var i = 0; i < lyricsLines.length; i++) {
+        if ((Number(lyricsLines[i].timeMs) || 0) <= pos + 150) active = i;
+        else break;
+      }
+      if (active !== lastActiveIndex) {
+        lastActiveIndex = active;
+        for (var j = 0; j < lyricsLines.length; j++) {
+          var node = el('ll-' + j);
+          if (!node) continue;
+          if (j === active) node.className = 'lyric-line active';
+          else if (j < active) node.className = 'lyric-line past';
+          else node.className = 'lyric-line';
+        }
+        var activeNode = el('ll-' + active);
+        if (activeNode) {
+          var box = el('lyrics-box');
+          box.scrollTop = Math.max(0, activeNode.offsetTop - 190);
+        }
+      }
+    }
+  }
+
+  function formatTime(ms) {
+    var total = Math.floor((ms || 0) / 1000);
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Init UI
+  el('input-name').value = receiverName;
+  el('hint-name').innerHTML = receiverName;
+  if (savedHost) el('input-host').value = savedHost;
+  updateZoomUI();
+
+  // Auto-connect to saved host or host serving this page, plus LAN scan
+  if (savedHost) {
+    probeHost(savedHost, function (info) {
+      if (info) startPollingHost(savedHost, info.deviceName);
+    });
+  }
+  if (window.location.hostname && /^\d+\.\d+\.\d+\.\d+$/.test(window.location.hostname)) {
+    var serverIp = window.location.hostname;
+    probeHost(serverIp, function (info) {
+      if (info) startPollingHost(serverIp, info.deviceName);
+    });
+  }
+  window.startLanScan();
+  window.setInterval(function () {
+    if (!activeHost) window.startLanScan();
+  }, 15000);
+  window.setInterval(updateTick, 250);
+})();
+</script>
+</body>
+</html>
