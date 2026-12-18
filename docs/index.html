@@ -166,6 +166,10 @@
       display: block;
     }
 
+    .showcase-slot.has-photo {
+      cursor: zoom-in;
+    }
+
     .device-slot.has-photo .slot-placeholder {
       opacity: 0;
       pointer-events: none;
@@ -473,21 +477,52 @@
               LIVING ROOM STAGE.
             </h2>
           </div>
-          <p class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-            16:9 WIDESCREEN · PURE OLED LIGHT MODE FOR LOW-RAM TVS
-          </p>
+          <div class="flex flex-col sm:items-end gap-3">
+            <p class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+              16:9 WIDESCREEN · PURE OLED LIGHT MODE FOR LOW-RAM TVS
+            </p>
+            <!-- Interactive TV Mode Toggle -->
+            <div
+              class="inline-flex items-center p-1 rounded-full border border-white/15 bg-black"
+              role="group"
+              aria-label="TV Display Mode"
+            >
+              <button
+                type="button"
+                data-tv-mode="full"
+                aria-pressed="true"
+                class="tv-mode-btn px-3.5 py-1.5 rounded-full bg-white text-black font-micro text-[9px] tracking-[0.22em] uppercase transition-colors"
+              >
+                FULL BLUR
+              </button>
+              <button
+                type="button"
+                data-tv-mode="light"
+                aria-pressed="false"
+                class="tv-mode-btn px-3.5 py-1.5 rounded-full text-white/60 hover:text-white font-micro text-[9px] tracking-[0.22em] uppercase transition-colors"
+              >
+                PURE OLED LIGHT
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Full-Bleed 16:9 TV Showcase Slot -->
-        <div data-asset="assets/tv.png" class="drop-zone device-slot rounded-2xl w-full aspect-video">
+        <div
+          id="tv-showcase-slot"
+          data-asset="assets/tv.png"
+          data-asset-full="assets/tv.png"
+          data-asset-light="assets/tv-light.png"
+          class="showcase-slot drop-zone device-slot rounded-2xl w-full aspect-video"
+        >
           <img class="slot-photo" src="" alt="Ondelo TV 16:9 full screen showcase" />
-          <div class="slot-placeholder w-full h-full p-5 sm:p-8">
-            <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] p-6 sm:p-8 flex flex-col justify-between">
+          <div id="tv-showcase-placeholder" class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-8 transition-all duration-500">
+            <div class="w-full h-full rounded-xl border border-dashed border-white/[0.12] p-6 sm:p-8 flex flex-col justify-between">
               <div class="flex items-center justify-between">
-                <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">TV RECEIVER</span>
+                <span id="tv-mode-badge" class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/60">TV RECEIVER · FULL BLUR</span>
                 <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/35">16:9</span>
               </div>
-              <div class="text-center font-micro text-[10px] tracking-[0.26em] uppercase text-white/25">
+              <div id="tv-mode-hint" class="text-center font-micro text-[10px] tracking-[0.26em] uppercase text-white/30">
                 DROP IMAGE OR ADD ASSETS/TV.PNG
               </div>
               <div class="h-[1px] w-full bg-white/[0.06]"></div>
@@ -523,7 +558,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <!-- Desktop 16:10 Slot (8 cols) -->
           <div class="lg:col-span-8">
-            <div data-asset="assets/desktop.png" class="drop-zone device-slot rounded-2xl w-full aspect-[16/10]">
+            <div data-asset="assets/desktop.png" class="showcase-slot drop-zone device-slot rounded-2xl w-full aspect-[16/10]">
               <img class="slot-photo" src="" alt="Ondelo Desktop 16:10 showcase" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-7">
                 <div class="w-full h-full rounded-xl border border-dashed border-white/[0.14] p-5 flex flex-col justify-between bg-white/[0.02]">
@@ -542,7 +577,7 @@
 
           <!-- Phone 9:19.5 Portrait Slot (4 cols) -->
           <div class="lg:col-span-4 flex justify-center">
-            <div data-asset="assets/phone.png" class="drop-zone device-slot rounded-[32px] w-56 sm:w-64 aspect-[9/19.5]">
+            <div data-asset="assets/phone.png" class="showcase-slot drop-zone device-slot rounded-[32px] w-56 sm:w-64 aspect-[9/19.5]">
               <img class="slot-photo" src="" alt="Ondelo Phone 9:19.5 showcase" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-4">
                 <div class="w-full h-full rounded-[22px] border border-dashed border-white/[0.14] p-5 flex flex-col justify-between items-center text-center bg-white/[0.02]">
@@ -582,7 +617,7 @@
 
         <div class="flex flex-col lg:flex-row items-center justify-center gap-12 lg:gap-16">
           <!-- Circular 1:1 Watch Slot -->
-          <div data-asset="assets/watch.png" class="drop-zone device-slot rounded-full w-56 h-56 sm:w-64 sm:h-64 shrink-0">
+          <div data-asset="assets/watch.png" class="showcase-slot drop-zone device-slot rounded-full w-56 h-56 sm:w-64 sm:h-64 shrink-0">
             <img class="slot-photo rounded-full" src="" alt="Ondelo Watch 1:1 showcase" />
             <div class="slot-placeholder w-full h-full p-4">
               <div class="w-full h-full rounded-full border border-dashed border-white/[0.10] flex flex-col items-center justify-center text-center gap-2 p-4">
@@ -593,7 +628,7 @@
           </div>
 
           <!-- Ultrawide 21:9 Android Auto Dashboard Slot -->
-          <div data-asset="assets/auto.png" class="drop-zone device-slot rounded-2xl w-full max-w-2xl aspect-[21/9]">
+          <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot rounded-2xl w-full max-w-2xl aspect-[21/9]">
             <img class="slot-photo" src="" alt="Ondelo Android Auto 21:9 showcase" />
             <div class="slot-placeholder w-full h-full p-4 sm:p-5">
               <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] px-6 flex items-center justify-between">
@@ -753,23 +788,38 @@
             </button>
           </div>
 
-          <!-- Single Crisp Hairline Pill Download Button -->
-          <a
-            id="download-cta"
-            href="https://github.com/gamadev09/Ondelo/releases"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center justify-center px-10 py-3.5 rounded-full border border-white/30 hover:border-white hover:bg-white hover:text-black font-display font-semibold text-xs tracking-[0.24em] uppercase text-white transition-all duration-300 mb-5"
-          >
-            DOWNLOAD FOR WINDOWS
-          </a>
+          <!-- Primary Download CTA + Secondary Source Link -->
+          <div class="flex flex-wrap items-center justify-center gap-3 mb-5">
+            <a
+              id="download-cta"
+              href="https://github.com/gamadev09/Ondelo/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center px-10 py-3.5 rounded-full border border-white/30 hover:border-white hover:bg-white hover:text-black font-display font-semibold text-xs tracking-[0.24em] uppercase text-white transition-all duration-300"
+            >
+              DOWNLOAD FOR WINDOWS
+            </a>
+            <a
+              href="https://github.com/gamadev09/Ondelo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center px-7 py-3.5 rounded-full border border-white/15 hover:border-white/40 font-micro text-[10px] tracking-[0.24em] uppercase text-white/70 hover:text-white transition-colors"
+            >
+              VIEW SOURCE
+            </a>
+          </div>
 
           <!-- Version & Architecture Readout -->
           <p
             id="download-meta"
-            class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]"
+            class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d] mb-8"
           >
             v1.0.0-LTS · x64 / ARM64 · .EXE / .MSI
+          </p>
+
+          <!-- Whisper-Quiet Principles Strip -->
+          <p class="font-micro text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-white/35">
+            OPEN SOURCE · NO TELEMETRY · LOCAL LAN CASTING · ZERO SUBSCRIPTIONS
           </p>
         </div>
 
@@ -788,6 +838,32 @@
       </div>
     </section>
   </main>
+
+  <!-- =========================================================================
+       FULL-SCREEN OLED SCREENSHOT LIGHTBOX
+       ========================================================================= -->
+  <div
+    id="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Screenshot Preview"
+    class="hidden fixed inset-0 z-[100] bg-black/95 items-center justify-center p-4 sm:p-10"
+  >
+    <button
+      id="lightbox-close"
+      type="button"
+      aria-label="Close preview"
+      class="fixed top-5 right-6 font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white px-3.5 py-2 rounded-full border border-white/15 hover:border-white/40 transition-colors"
+    >
+      CLOSE · ESC
+    </button>
+    <img
+      id="lightbox-img"
+      src=""
+      alt="Ondelo screenshot preview"
+      class="max-w-full max-h-[88vh] rounded-2xl border border-white/15 object-contain shadow-2xl"
+    />
+  </div>
 
   <!-- =========================================================================
        LIGHTWEIGHT INTERACTIONS (HERO SELECTION, AUTO-ASSET / DROP, DOWNLOAD TABS)
@@ -973,7 +1049,166 @@
       }
 
       /* -----------------------------------------------------------------------
-         4. 60fps Scroll-Reveal via IntersectionObserver
+         4. Interactive TV Mode Toggle (Full Blur <-> Pure OLED Light)
+         ----------------------------------------------------------------------- */
+      const tvSlot = document.getElementById('tv-showcase-slot');
+      const tvPlaceholder = document.getElementById('tv-showcase-placeholder');
+      const tvModeBadge = document.getElementById('tv-mode-badge');
+      const tvModeHint = document.getElementById('tv-mode-hint');
+      const tvModeBtns = document.querySelectorAll('.tv-mode-btn');
+      const tvDroppedCache = { full: null, light: null };
+      let currentTvMode = 'full';
+
+      if (tvSlot) {
+        const tvImg = tvSlot.querySelector('.slot-photo');
+
+        // Remember dropped images per TV mode so toggling preserves local previews
+        tvSlot.addEventListener('drop', () => {
+          setTimeout(() => {
+            if (tvImg && tvImg.src && tvImg.src.startsWith('data:')) {
+              tvDroppedCache[currentTvMode] = tvImg.src;
+            }
+          }, 80);
+        });
+
+        function setTvMode(mode) {
+          currentTvMode = mode;
+          tvModeBtns.forEach((btn) => {
+            const active = btn.getAttribute('data-tv-mode') === mode;
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.className = active
+              ? 'tv-mode-btn px-3.5 py-1.5 rounded-full bg-white text-black font-micro text-[9px] tracking-[0.22em] uppercase transition-colors'
+              : 'tv-mode-btn px-3.5 py-1.5 rounded-full text-white/60 hover:text-white font-micro text-[9px] tracking-[0.22em] uppercase transition-colors';
+          });
+
+          if (mode === 'light') {
+            tvPlaceholder.classList.remove('slot-blur-ambient');
+            tvModeBadge.textContent = 'TV RECEIVER · PURE OLED LIGHT';
+            tvModeHint.textContent = 'DROP IMAGE OR ADD ASSETS/TV-LIGHT.PNG';
+          } else {
+            tvPlaceholder.classList.add('slot-blur-ambient');
+            tvModeBadge.textContent = 'TV RECEIVER · FULL BLUR';
+            tvModeHint.textContent = 'DROP IMAGE OR ADD ASSETS/TV.PNG';
+          }
+
+          if (tvDroppedCache[mode]) {
+            tvImg.src = tvDroppedCache[mode];
+            tvSlot.classList.add('has-photo');
+            return;
+          }
+
+          const targetAsset = tvSlot.getAttribute(mode === 'light' ? 'data-asset-light' : 'data-asset-full');
+          tvSlot.classList.remove('has-photo');
+          tvImg.removeAttribute('src');
+          if (targetAsset) {
+            const probe = new Image();
+            probe.onload = () => {
+              if (currentTvMode === mode) {
+                tvImg.src = targetAsset;
+                tvSlot.classList.add('has-photo');
+              }
+            };
+            probe.src = targetAsset;
+          }
+        }
+
+        tvModeBtns.forEach((btn) => {
+          btn.addEventListener('click', () => setTvMode(btn.getAttribute('data-tv-mode')));
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         5. Click-to-Zoom OLED Lightbox for Showcase Screenshots
+         ----------------------------------------------------------------------- */
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(src, alt) {
+        if (!lightbox || !lightboxImg) return;
+        lightboxImg.src = src;
+        lightboxImg.alt = alt || 'Ondelo screenshot preview';
+        lightbox.classList.remove('hidden');
+        lightbox.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.showcase-slot').forEach((slot) => {
+        slot.addEventListener('click', () => {
+          if (!slot.classList.contains('has-photo')) return;
+          const img = slot.querySelector('.slot-photo');
+          if (img && img.src) openLightbox(img.src, img.alt);
+        });
+      });
+
+      if (lightbox) {
+        lightbox.addEventListener('click', (e) => {
+          if (e.target === lightbox) closeLightbox();
+        });
+      }
+      if (lightboxClose) {
+        lightboxClose.addEventListener('click', closeLightbox);
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLightbox();
+      });
+
+      /* -----------------------------------------------------------------------
+         6. Live GitHub Release Auto-Fetch (Graceful Fallback to /releases)
+         ----------------------------------------------------------------------- */
+      fetch('https://api.github.com/repos/gamadev09/Ondelo/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((release) => {
+          if (!release || !release.tag_name) return;
+          const tag = release.tag_name;
+          const assets = Array.isArray(release.assets) ? release.assets : [];
+
+          const findAsset = (regex) => {
+            const match = assets.find((a) => a && a.name && regex.test(a.name));
+            return match ? match.browser_download_url : null;
+          };
+
+          const resolved = {
+            windows: findAsset(/\.(exe|msi)$/i),
+            linux: findAsset(/\.(appimage|deb|rpm)$/i),
+            macos: findAsset(/\.(dmg|pkg)$/i),
+            androidtv: findAsset(/tv.*\.apk$/i),
+            wearos: findAsset(/wear.*\.apk$/i),
+            android: findAsset(/^(?!.*(tv|wear)).*\.apk$/i),
+            ios: findAsset(/\.ipa$/i),
+            tizen: findAsset(/\.wgt$/i),
+            webos: findAsset(/\.ipk$/i),
+          };
+
+          Object.keys(platformData).forEach((k) => {
+            if (resolved[k]) {
+              platformData[k].href = resolved[k];
+            } else if (release.html_url) {
+              platformData[k].href = release.html_url;
+            }
+            platformData[k].meta = platformData[k].meta.replace(/v1\.0\.0-LTS/i, tag);
+          });
+
+          const activeTab = document.querySelector('.platform-tab[aria-selected="true"]');
+          if (activeTab) {
+            selectPlatform(activeTab.getAttribute('data-platform'));
+          }
+        })
+        .catch(() => {
+          /* Silently keep default v1.0.0-LTS fallback links */
+        });
+
+      /* -----------------------------------------------------------------------
+         7. 60fps Scroll-Reveal via IntersectionObserver
          ----------------------------------------------------------------------- */
       const reveals = document.querySelectorAll('.reveal');
       if ('IntersectionObserver' in window) {
