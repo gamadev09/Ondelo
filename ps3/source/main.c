@@ -15,6 +15,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <malloc.h>
 #include <string.h>
 #include <stdint.h>
 #include <stdarg.h>
@@ -821,7 +822,8 @@ int main(int argc, char **argv) {
 
     /* RSX 720p double-buffered framebuffer */
     void *host_addr = memalign(1024 * 1024, 1024 * 1024);
-    gcmContextData *ctx = rsxInit(0x10000, 1024 * 1024, host_addr);
+    gcmContextData *ctx = NULL;
+    rsxInit(&ctx, 0x10000, 1024 * 1024, host_addr);
 
     videoState state;
     videoGetState(0, 0, &state);
