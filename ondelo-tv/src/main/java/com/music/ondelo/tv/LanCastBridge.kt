@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Discovers every phone and computer running Ondelo on this Wi-Fi (port 8767) and keeps a
- * long-poll open on `/remote/poll?name=<tvName>` â€” the exact same protocol as Tizen & webOS.
+ * long-poll open on `/remote/poll?name=<tvName>` — the exact same protocol as Tizen & webOS.
  */
 class LanCastBridge(
     private val scope: CoroutineScope,

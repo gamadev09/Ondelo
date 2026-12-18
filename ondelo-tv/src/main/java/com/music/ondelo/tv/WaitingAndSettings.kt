@@ -101,7 +101,7 @@ fun WaitingScreen(
                         .background(if (online) Color(0xFF34D399) else Color.White.copy(alpha = 0.45f)),
                 )
                 Text(
-                    text = if (online) "Ready for ${state.devices.joinToString(", ")}" else "Looking for Ondelo on Wi-Fiâ€¦",
+                    text = if (online) "Ready for ${state.devices.joinToString(", ")}" else "Looking for Ondelo on Wi-Fi...",
                     color = Color.White.copy(alpha = 0.78f),
                     fontSize = 15.sp,
                 )

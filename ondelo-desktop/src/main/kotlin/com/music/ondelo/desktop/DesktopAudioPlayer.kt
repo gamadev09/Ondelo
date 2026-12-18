@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.InetSocketAddress
 import java.net.StandardProtocolFamily
@@ -57,6 +58,14 @@ private const val MIX_FILTER = "@mix:lavfi=[bass=g=0:f=180]"
 
 /** Seconds before the end at which the next mix is planned. */
 private const val PLAN_AHEAD = 100.0
+
+/** Chunk size for upstream Range fetches so YouTube CDN never resets slow-drained TCP streams. */
+private const val UPSTREAM_RANGE_CHUNK_BYTES = 512L * 1024L
+
+private val CONTENT_RANGE_TOTAL = Regex("""bytes\s+\d+-\d+/(\d+)""")
+
+/** Signals that mpv/ffmpeg closed the local proxy socket (normal on seek/skip). */
+private class ClientClosedException : RuntimeException()
 
 /** Seconds the next song plays unheard before a mix, to line it up, and those its player needs to start. */
 private const val LEAD = 4.0
@@ -239,43 +248,167 @@ class DesktopAudioPlayer {
                         System.err.println("[DesktopAudioPlayer] SourceResolver($videoId -> ${resolved.sourceLabel}, codec=${resolved.format.codec}) took ${resolveMs}ms")
                     }
 
-                    val reqBuilder = Request.Builder().url(resolved.url)
-                    if (resolved.headers.isNotEmpty()) {
-                        resolved.headers.forEach { (k, v) -> reqBuilder.header(k, v) }
-                    } else if (resolved.sourceLabel == "YouTube Music") {
-                        reqBuilder
-                            .header("Origin", "https://music.youtube.com")
-                            .header("Referer", "https://music.youtube.com/")
-                        Innertube.cookie?.takeIf { it.isNotBlank() }?.let { reqBuilder.header("Cookie", it) }
+                    var currentResolved = resolved
+                    fun buildUpstreamReq(range: String?): Request {
+                        val b = Request.Builder().url(currentResolved.url)
+                        if (currentResolved.headers.isNotEmpty()) {
+                            currentResolved.headers.forEach { (k, v) -> b.header(k, v) }
+                        } else if (currentResolved.sourceLabel == "YouTube Music") {
+                            b.header("Origin", "https://music.youtube.com")
+                                .header("Referer", "https://music.youtube.com/")
+                            Innertube.cookie?.takeIf { it.isNotBlank() }?.let { b.header("Cookie", it) }
+                        }
+                        range?.let { b.header("Range", it) }
+                        return b.build()
                     }
-                    rangeHeader?.let { reqBuilder.header("Range", it) }
 
-                    Http.client.newCall(reqBuilder.build()).execute().use { resp ->
+                    val rangeSpec = rangeHeader?.trim()?.removePrefix("bytes=")?.substringBefore(",")?.trim()
+                    val dashIdx = rangeSpec?.indexOf('-') ?: -1
+                    val reqStart = if (dashIdx > 0) rangeSpec!!.substring(0, dashIdx).trim().toLongOrNull() ?: 0L else 0L
+                    val reqEnd = if (dashIdx >= 0) rangeSpec!!.substring(dashIdx + 1).trim().toLongOrNull() else null
+                    val firstChunkEnd = if (reqEnd != null) {
+                        minOf(reqEnd, reqStart + UPSTREAM_RANGE_CHUNK_BYTES - 1L)
+                    } else {
+                        reqStart + UPSTREAM_RANGE_CHUNK_BYTES - 1L
+                    }
+                    val isHead = exchange.requestMethod.equals("HEAD", ignoreCase = true)
+
+                    // Fetch the first 512 KB range slice to learn total length and avoid holding
+                    // a single long-lived TCP socket open against googlevideo.com.
+                    var firstResp = Http.client.newCall(buildUpstreamReq("bytes=$reqStart-$firstChunkEnd")).execute()
+                    if (firstResp.code == 403) {
+                        firstResp.close()
+                        currentResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
+                        firstResp = Http.client.newCall(buildUpstreamReq("bytes=$reqStart-$firstChunkEnd")).execute()
+                    }
+
+                    firstResp.use { resp ->
                         val code = resp.code
                         if (code >= 400) {
                             System.err.println("[DesktopAudioPlayer] Proxy upstream HTTP $code for $videoId")
                         }
                         resp.header("Content-Type")?.let { exchange.responseHeaders.add("Content-Type", it) }
-                        resp.header("Content-Range")?.let { exchange.responseHeaders.add("Content-Range", it) }
                         exchange.responseHeaders.add("Accept-Ranges", resp.header("Accept-Ranges") ?: "bytes")
-                        val len = resp.body?.contentLength() ?: -1L
-                        if (exchange.requestMethod.equals("HEAD", ignoreCase = true)) {
-                            exchange.sendResponseHeaders(code, -1)
-                            exchange.close()
-                            return@createContext
-                        }
-                        exchange.sendResponseHeaders(code, if (len > 0L) len else 0L)
-                        resp.body?.byteStream()?.use { input ->
+
+                        val totalLen = resp.header("Content-Range")
+                            ?.let { CONTENT_RANGE_TOTAL.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+
+                        if (code == 206 && totalLen != null && totalLen > 0L) {
+                            val targetEnd = (reqEnd ?: (totalLen - 1L)).coerceAtMost(totalLen - 1L)
+                            val responseLen = (targetEnd - reqStart + 1L).coerceAtLeast(0L)
+                            val clientCode = if (rangeHeader != null) 206 else 200
+                            if (clientCode == 206) {
+                                exchange.responseHeaders.add("Content-Range", "bytes $reqStart-$targetEnd/$totalLen")
+                            }
+                            if (isHead) {
+                                exchange.sendResponseHeaders(clientCode, -1)
+                                exchange.close()
+                                return@createContext
+                            }
+                            exchange.sendResponseHeaders(clientCode, if (responseLen > 0L) responseLen else 0L)
                             exchange.responseBody.use { output ->
                                 val buf = ByteArray(32 * 1024)
-                                while (true) {
-                                    val n = input.read(buf)
-                                    if (n <= 0) break
-                                    output.write(buf, 0, n)
+                                var cursor = reqStart
+
+                                fun writeDownstream(count: Int) {
+                                    try {
+                                        output.write(buf, 0, count)
+                                    } catch (_: IOException) {
+                                        throw ClientClosedException()
+                                    }
+                                }
+
+                                // Drain the first slice (already open)
+                                try {
+                                    resp.body?.byteStream()?.use { input ->
+                                        while (cursor <= targetEnd) {
+                                            val n = input.read(buf)
+                                            if (n <= 0) break
+                                            val toWrite = minOf(n.toLong(), targetEnd - cursor + 1L).toInt()
+                                            writeDownstream(toWrite)
+                                            cursor += toWrite
+                                        }
+                                    }
+                                } catch (e: ClientClosedException) {
+                                    throw e
+                                } catch (_: IOException) {
+                                    // First slice reset mid-read; the loop below resumes from `cursor`.
+                                }
+
+                                // Stream remaining 512 KB slices with transparent byte-offset retry
+                                while (cursor <= targetEnd) {
+                                    val sliceEnd = minOf(targetEnd, cursor + UPSTREAM_RANGE_CHUNK_BYTES - 1L)
+                                    var sliceDone = false
+                                    var lastErr: Exception? = null
+                                    for (attempt in 1..3) {
+                                        val beforeCursor = cursor
+                                        try {
+                                            Http.client.newCall(buildUpstreamReq("bytes=$cursor-$sliceEnd")).execute().use { sliceResp ->
+                                                if (sliceResp.code == 403) {
+                                                    currentResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
+                                                    throw IOException("HTTP 403 (re-resolved)")
+                                                }
+                                                if (sliceResp.code >= 400) {
+                                                    throw IOException("HTTP ${sliceResp.code}")
+                                                }
+                                                sliceResp.body?.byteStream()?.use { input ->
+                                                    while (cursor <= sliceEnd) {
+                                                        val n = input.read(buf)
+                                                        if (n <= 0) break
+                                                        val toWrite = minOf(n.toLong(), sliceEnd - cursor + 1L).toInt()
+                                                        writeDownstream(toWrite)
+                                                        cursor += toWrite
+                                                    }
+                                                }
+                                            }
+                                            if (cursor > sliceEnd) {
+                                                sliceDone = true
+                                                break
+                                            }
+                                            // Short read without exception — resume remaining bytes if any progress was made
+                                            if (cursor == beforeCursor) {
+                                                throw IOException("Empty upstream slice at byte $cursor")
+                                            }
+                                        } catch (e: ClientClosedException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            lastErr = e
+                                            if (attempt < 3) Thread.sleep(150L * attempt)
+                                        }
+                                    }
+                                    if (!sliceDone && cursor <= sliceEnd) {
+                                        throw lastErr ?: IOException("Failed upstream slice at byte $cursor")
+                                    }
+                                }
+                            }
+                        } else {
+                            // Upstream doesn't support Range (returned 200 or error) — pass through directly.
+                            resp.header("Content-Range")?.let { exchange.responseHeaders.add("Content-Range", it) }
+                            val len = resp.body?.contentLength() ?: -1L
+                            if (isHead) {
+                                exchange.sendResponseHeaders(code, -1)
+                                exchange.close()
+                                return@createContext
+                            }
+                            exchange.sendResponseHeaders(code, if (len > 0L) len else 0L)
+                            resp.body?.byteStream()?.use { input ->
+                                exchange.responseBody.use { output ->
+                                    val buf = ByteArray(32 * 1024)
+                                    while (true) {
+                                        val n = input.read(buf)
+                                        if (n <= 0) break
+                                        try {
+                                            output.write(buf, 0, n)
+                                        } catch (_: IOException) {
+                                            throw ClientClosedException()
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                } catch (_: ClientClosedException) {
+                    runCatching { exchange.close() }
                 } catch (e: Exception) {
                     System.err.println("[DesktopAudioPlayer] Proxy error (hasCookie=${!Innertube.cookie.isNullOrBlank()}): ${e.message}")
                     runCatching { exchange.close() }

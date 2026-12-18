@@ -192,7 +192,7 @@ fun NowPlayingScreen(
                 Text(
                     text = buildString {
                         append(song.artist)
-                        if (state.isLoading) append(" Â· Loadingâ€¦")
+                        if (state.isLoading) append(" · Loading…")
                     },
                     color = Color.White.copy(alpha = 0.68f),
                     fontSize = 20.sp,
@@ -287,7 +287,7 @@ private fun LyricsPane(
     loading: Boolean,
 ) {
     if (loading && lines.isEmpty()) {
-        Text("Looking for lyricsâ€¦", color = Color.White.copy(alpha = 0.45f), fontSize = 24.sp)
+        Text("Looking for lyrics…", color = Color.White.copy(alpha = 0.45f), fontSize = 24.sp)
         return
     }
     if (lines.isEmpty()) {
@@ -303,18 +303,18 @@ private fun LyricsPane(
     var viewportHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    // Center the active line vertically inside the album-art-aligned viewport across all font scales.
+    // In Compose LazyColumn, scrollOffset is relative to beforeContentPadding (padV),
+    // so scrollOffset = 0 places the active line right at padV (~middle of the album art).
     LaunchedEffect(activeIndex, fontScale, viewportHeightPx) {
         if (activeIndex >= 0 && viewportHeightPx > 0) {
-            val offset = -(viewportHeightPx * 0.44f).toInt()
-            runCatching { listState.animateScrollToItem(index = activeIndex, scrollOffset = offset) }
+            runCatching { listState.animateScrollToItem(index = activeIndex, scrollOffset = 0) }
         }
     }
 
     val baseSize = (30f * fontScale).sp
     val baseLineHeight = (39f * fontScale).sp
     val rowGap = (20f * fontScale).dp
-    val padV = with(density) { (viewportHeightPx * 0.45f).toDp() }.coerceAtLeast(140.dp)
+    val padV = with(density) { (viewportHeightPx * 0.46f).toDp() }.coerceAtLeast(140.dp)
     val canBlur = full && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     LazyColumn(
