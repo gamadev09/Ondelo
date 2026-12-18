@@ -55,7 +55,9 @@ fun NewScreen(
                 }
             }
             when (state) {
-                UiState.Loading -> feedSkeleton()
+                UiState.Loading -> item(key = "new:loading", contentType = "loading") {
+                    com.music.ondelo.ui.components.OndeloLoadingState()
+                }
                 is UiState.Error -> item(key = "new:error") {
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }

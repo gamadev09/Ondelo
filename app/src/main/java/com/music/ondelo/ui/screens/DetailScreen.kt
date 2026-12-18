@@ -62,8 +62,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -709,7 +707,9 @@ fun DetailScreen(
             }
 
             when (val state = page.songs) {
-                is UiState.Loading -> detailSkeleton(isArtist)
+                is UiState.Loading -> item(key = "detail:loading", contentType = "loading") {
+                    com.music.ondelo.ui.components.OndeloLoadingState()
+                }
                 is UiState.Error -> item(key = "error", contentType = "message") { MessageState(state.message) }
                 is UiState.Success -> if (folder != null && folderState != null) {
                     localFolderItems(
@@ -1655,7 +1655,7 @@ private fun ActionRow(
 
         if (subscription != null) {
             CircleIconButton(
-                icon = if (subscription.subscribed) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                icon = if (subscription.subscribed) BitChordIcons.Check else BitChordIcons.Plus,
                 contentDescription = stringResource(
                     if (subscription.subscribed) R.string.unsubscribe else R.string.subscribe,
                 ),

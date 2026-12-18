@@ -228,7 +228,7 @@ class OndeloApplication : Application(), SingletonImageLoader.Factory, Configura
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "Sonora/${BuildConfig.VERSION_NAME} (Android; +https://github.com/gamadev09/Sonora)",
+                            "Ondelo/${BuildConfig.VERSION_NAME} (Android; +https://github.com/gamadev09/Ondelo)",
                         )
                         .build(),
                 )

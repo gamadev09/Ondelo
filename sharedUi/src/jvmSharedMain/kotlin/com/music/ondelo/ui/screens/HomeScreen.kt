@@ -215,7 +215,9 @@ fun HomeScreen(
                 }
             }
             when (state) {
-                is UiState.Loading -> Unit
+                is UiState.Loading -> item(key = "home:loading", contentType = "loading") {
+                    com.music.ondelo.ui.components.OndeloLoadingState()
+                }
                 is UiState.Error -> item(key = "error", contentType = "error") {
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }
@@ -249,12 +251,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     onMoodsShowAll: () -> Unit = {},
 ) {
     shelves.forEachIndexed { index, shelf ->
-        // Find Your Mood follows the lead shelf, as on Apple Music's Home.
-        if (index == 1 && onMoodClick != null) {
-            item(key = "find-your-mood", contentType = "find-your-mood") {
-                FindYourMoodShelf(onMoodClick, onMoodsShowAll)
-            }
-        }
         val isRecent = shelf.layout == ShelfLayout.LIST ||
             (index == 0 && shelf.title.equals(RECENTS_TITLE, ignoreCase = true))
         item(

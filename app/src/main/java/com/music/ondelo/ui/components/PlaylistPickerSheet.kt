@@ -222,9 +222,8 @@ fun PlaylistPickerSheet(
                             .height(120.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.5.dp,
-                            modifier = Modifier.size(26.dp),
+                        com.music.ondelo.ui.components.OndeloLoadingMark(
+                            size = 28.dp,
                         )
                     }
 

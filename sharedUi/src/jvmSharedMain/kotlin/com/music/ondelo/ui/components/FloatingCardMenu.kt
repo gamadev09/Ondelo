@@ -1,5 +1,6 @@
 package com.music.ondelo.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -19,10 +20,10 @@ import androidx.compose.ui.unit.dp
 val FloatingCardShape = RoundedCornerShape(26.dp)
 
 /** The card's slab on a dark page, and the text drawn on it. */
-val FloatingCardDark = Color(0xF21C1C1E)
+val FloatingCardDark = Color(0xFC1A1A1E)
 
 /** The card's slab on a light page. */
-val FloatingCardLight = Color(0xF7F6F6F7)
+val FloatingCardLight = Color(0xFCF6F6F7)
 
 /**
  * The small menus that pop out to the side of a button — sort order, repeat
@@ -52,7 +53,10 @@ fun FloatingCardMenu(
         containerColor = if (dark) FloatingCardDark else FloatingCardLight,
         tonalElevation = 0.dp,
         shadowElevation = 24.dp,
-        border = null,
+        border = BorderStroke(
+            1.dp,
+            if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f),
+        ),
     ) {
         CompositionLocalProvider(
             LocalContentColor provides if (dark) Color.White else Color(0xFF1A1A1A),

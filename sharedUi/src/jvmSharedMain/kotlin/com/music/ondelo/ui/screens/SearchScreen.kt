@@ -356,7 +356,9 @@ fun SearchScreen(
                         }
                     }
                 }
-                results is UiState.Loading -> songListSkeleton(circular = filter == SearchFilter.ARTISTS)
+                results is UiState.Loading -> item(key = "search:loading", contentType = "loading") {
+                    com.music.ondelo.ui.components.OndeloLoadingState()
+                }
                 results is UiState.Error -> item(key = "search:error", contentType = "message") {
                     MessageState(results.message)
                 }

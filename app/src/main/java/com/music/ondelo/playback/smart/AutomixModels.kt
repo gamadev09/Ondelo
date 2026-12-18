@@ -83,6 +83,7 @@ object AutomixModels {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
     @Volatile private var filesDir: File? = null
+    @Volatile private var appAssets: android.content.res.AssetManager? = null
     private var job: Job? = null
     private var failedAt = 0L
 
@@ -94,12 +95,17 @@ object AutomixModels {
         synchronized(lock) {
             if (filesDir != null) return
             filesDir = context.applicationContext.filesDir
+            appAssets = context.applicationContext.assets
         }
-        if (ALL.all(::isPresent)) _state.value = State.Ready
+        if (ALL.all(::isPresent)) {
+            _state.value = State.Ready
+        } else {
+            // Models are bundled inside APK assets — unpack on IO immediately so
+            // AutoMix and Sing work 100% offline from the very first song.
+            request(force = true)
+        }
         scope.launch {
             AppSettings.smartFadeEnabled.collect { on ->
-                // Switching Automix on is the user asking for it now, so a
-                // recent failure does not hold this attempt back.
                 if (on) request(force = true)
             }
         }
@@ -214,6 +220,30 @@ object AutomixModels {
     private fun fetch(model: Model, progress: (Long) -> Unit) {
         val target = fileFor(model) ?: return
         val part = File(target.parentFile, "${model.fileName}.part")
+        // Unpack directly from bundled APK assets first (100% offline, instant).
+        val bundled = runCatching { appAssets?.open(model.fileName) }.getOrNull()
+        if (bundled != null) {
+            Log.i(TAG, "Unpacking bundled ${model.fileName} from APK assets")
+            var read = 0L
+            bundled.use { input ->
+                part.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        out.write(buf, 0, n)
+                        read += n
+                        progress(read)
+                    }
+                }
+            }
+            if (read == model.bytes) {
+                if (target.exists()) target.delete()
+                part.renameTo(target)
+                return
+            }
+            part.delete()
+        }
         val url = RELEASE_URL + model.fileName
         val request = Request.Builder().url(url).build()
         Log.i(TAG, "Fetching $url")

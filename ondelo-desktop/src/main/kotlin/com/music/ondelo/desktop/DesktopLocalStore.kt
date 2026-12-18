@@ -40,9 +40,18 @@ object DesktopLocalStore {
     private val downloadsDir: File
         get() = File(System.getProperty("user.home"), ".local/share/sonora/downloads").apply { mkdirs() }
 
+    private val vaultDir: File
+        get() = File(System.getProperty("user.home"), ".local/share/sonora/offline_vault").apply { mkdirs() }
+
     private val playlistsFile: File get() = File(configDir, "playlists.tsv")
     private val foldersFile: File get() = File(configDir, "local_folders.txt")
     private val downloadsMetaFile: File get() = File(configDir, "downloads.tsv")
+    private val vaultMetaFile: File get() = File(configDir, "offline_vault.tsv")
+    private val vaultLimitFile: File get() = File(configDir, "offline_vault_limit.txt")
+
+    const val VAULT_LIMIT_OFF = 0L
+    const val VAULT_LIMIT_UNLIMITED = -1L
+    const val DEFAULT_VAULT_LIMIT_BYTES = 1024L * 1024L * 1024L // 1 GB
 
     private val likedFile: File get() = File(configDir, "liked.tsv")
     private val historyFile: File get() = File(configDir, "history.tsv")
@@ -72,10 +81,22 @@ object DesktopLocalStore {
     private val _downloadingIds = MutableStateFlow<Set<String>>(emptySet())
     val downloadingIds: StateFlow<Set<String>> = _downloadingIds.asStateFlow()
 
+    private val _vaultSongs = MutableStateFlow<List<Song>>(emptyList())
+    val vaultSongs: StateFlow<List<Song>> = _vaultSongs.asStateFlow()
+
+    private val _vaultLimitBytes = MutableStateFlow(DEFAULT_VAULT_LIMIT_BYTES)
+    val vaultLimitBytes: StateFlow<Long> = _vaultLimitBytes.asStateFlow()
+
+    private val _vaultUsedBytes = MutableStateFlow(0L)
+    val vaultUsedBytes: StateFlow<Long> = _vaultUsedBytes.asStateFlow()
+
+    private val cachingVaultIds = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
     init {
         loadPlaylists()
         loadFolders()
         loadDownloads()
+        loadVault()
         _liked.value = readLines(likedFile).mapNotNull(::parseSongLine)
         _history.value = readLines(historyFile).mapNotNull { line ->
             val at = line.substringBefore('\t').toLongOrNull() ?: return@mapNotNull null
@@ -415,6 +436,164 @@ object DesktopLocalStore {
     private fun saveDownloads() {
         runCatching {
             downloadsMetaFile.writeText(_downloads.value.joinToString("\n") { encodeSongLine(it) })
+        }
+    }
+
+    // ── Offline Vault (automatic song cache) ─────────────────────────────────
+
+    fun vaultFileFor(videoId: String): File? {
+        if (videoId.startsWith("local:")) return null
+        val safeId = sanitizeId(videoId)
+        val found = vaultDir.listFiles()?.firstOrNull { file ->
+            file.isFile && !file.name.endsWith(".part") && file.nameWithoutExtension == safeId && file.length() > 0L
+        }
+        found?.setLastModified(System.currentTimeMillis())
+        return found
+    }
+
+    fun setVaultLimitBytes(bytes: Long) {
+        _vaultLimitBytes.value = bytes
+        runCatching { vaultLimitFile.writeText(bytes.toString()) }
+        scope.launch {
+            if (bytes == VAULT_LIMIT_OFF) {
+                clearVaultInternal()
+            } else {
+                evictVaultIfNeeded()
+            }
+        }
+    }
+
+    fun cacheSongInVault(song: Song) {
+        val limit = _vaultLimitBytes.value
+        if (limit == VAULT_LIMIT_OFF) return
+        if (song.videoId.isBlank() || song.videoId.startsWith("local:")) return
+        if (isDownloaded(song.videoId) || vaultFileFor(song.videoId) != null) return
+        if (!cachingVaultIds.add(song.videoId)) return
+
+        scope.launch {
+            try {
+                val safeId = sanitizeId(song.videoId)
+                val ok = runCatching {
+                    val resolved = DesktopSourceResolver.resolve(song.videoId, forDownload = false)
+                    val reqBuilder = Request.Builder().url(resolved.url)
+                    if (resolved.headers.isNotEmpty()) {
+                        resolved.headers.forEach { (k, v) -> reqBuilder.header(k, v) }
+                    } else if (resolved.sourceLabel == "YouTube Music") {
+                        reqBuilder
+                            .header("Origin", "https://music.youtube.com")
+                            .header("Referer", "https://music.youtube.com/")
+                        Innertube.cookie?.takeIf { it.isNotBlank() }?.let { reqBuilder.header("Cookie", it) }
+                    }
+
+                    Http.client.newCall(reqBuilder.build()).execute().use { resp ->
+                        if (!resp.isSuccessful) return@runCatching false
+                        val body = resp.body
+                        val contentType = resp.header("Content-Type").orEmpty().lowercase()
+                        val codec = resolved.format.codec.orEmpty().lowercase()
+                        val ext = when {
+                            codec == "flac" || contentType.contains("flac") -> "flac"
+                            codec == "alac" || codec == "aac" || contentType.contains("mp4") || contentType.contains("m4a") -> "m4a"
+                            codec == "mp3" || contentType.contains("mpeg") -> "mp3"
+                            codec == "wav" || contentType.contains("wav") -> "wav"
+                            codec == "ogg" || contentType.contains("ogg") -> "ogg"
+                            else -> "webm"
+                        }
+                        val partFile = File(vaultDir, "$safeId.$ext.part")
+                        val finalFile = File(vaultDir, "$safeId.$ext")
+                        body.byteStream().use { input ->
+                            partFile.outputStream().use { output ->
+                                input.copyTo(output, bufferSize = 64 * 1024)
+                            }
+                        }
+                        if (partFile.length() > 0L) {
+                            if (finalFile.exists()) finalFile.delete()
+                            partFile.renameTo(finalFile)
+                            true
+                        } else {
+                            partFile.delete()
+                            false
+                        }
+                    }
+                }.getOrDefault(false)
+
+                if (ok) {
+                    val updated = listOf(song) + _vaultSongs.value.filterNot { it.videoId == song.videoId }
+                    _vaultSongs.value = updated
+                    saveVault()
+                    evictVaultIfNeeded()
+                }
+            } finally {
+                cachingVaultIds.remove(song.videoId)
+            }
+        }
+    }
+
+    fun removeFromVault(videoId: String) {
+        val safeId = sanitizeId(videoId)
+        vaultDir.listFiles()?.filter { it.isFile && it.nameWithoutExtension == safeId }?.forEach { it.delete() }
+        _vaultSongs.value = _vaultSongs.value.filterNot { it.videoId == videoId }
+        saveVault()
+        refreshVaultUsage()
+    }
+
+    fun clearVault() {
+        scope.launch { clearVaultInternal() }
+    }
+
+    private fun clearVaultInternal() {
+        runCatching {
+            vaultDir.listFiles()?.forEach { it.delete() }
+        }
+        _vaultSongs.value = emptyList()
+        _vaultUsedBytes.value = 0L
+        saveVault()
+    }
+
+    private fun evictVaultIfNeeded() {
+        val limit = _vaultLimitBytes.value
+        val files = vaultDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }.orEmpty()
+        var total = files.sumOf { it.length() }
+        if (limit > 0L && total > limit) {
+            val evictedSafeIds = mutableSetOf<String>()
+            for (file in files.sortedBy { it.lastModified() }) {
+                if (total <= limit) break
+                val len = file.length()
+                if (file.delete()) {
+                    total -= len
+                    evictedSafeIds += file.nameWithoutExtension
+                }
+            }
+            if (evictedSafeIds.isNotEmpty()) {
+                _vaultSongs.value = _vaultSongs.value.filterNot { sanitizeId(it.videoId) in evictedSafeIds }
+                saveVault()
+            }
+        }
+        _vaultUsedBytes.value = total.coerceAtLeast(0L)
+    }
+
+    private fun refreshVaultUsage() {
+        val total = vaultDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }?.sumOf { it.length() } ?: 0L
+        _vaultUsedBytes.value = total
+    }
+
+    private fun loadVault() {
+        runCatching {
+            if (vaultLimitFile.exists()) {
+                vaultLimitFile.readText().trim().toLongOrNull()?.let { _vaultLimitBytes.value = it }
+            }
+            if (vaultMetaFile.exists()) {
+                val loaded = vaultMetaFile.readLines()
+                    .mapNotNull { parseSongLine(it) }
+                    .filter { vaultFileFor(it.videoId) != null }
+                _vaultSongs.value = loaded
+            }
+            refreshVaultUsage()
+        }
+    }
+
+    private fun saveVault() {
+        runCatching {
+            vaultMetaFile.writeText(_vaultSongs.value.joinToString("\n") { encodeSongLine(it) })
         }
     }
 

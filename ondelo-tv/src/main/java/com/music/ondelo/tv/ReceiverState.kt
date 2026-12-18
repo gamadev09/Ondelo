@@ -81,7 +81,7 @@ class ReceiverController(context: Context) {
     private val _state = MutableStateFlow(
         ReceiverUiState(
             tvName = prefs.getString(KEY_TV_NAME, DEFAULT_TV_NAME).orEmpty().ifBlank { DEFAULT_TV_NAME },
-            lyricsFontScale = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.85f, 1.5f),
+            lyricsFontScale = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.9f, 2.0f),
             look = runCatching { LookSetting.valueOf(prefs.getString(KEY_LOOK, "AUTO") ?: "AUTO") }
                 .getOrDefault(LookSetting.AUTO),
             dynamicBlur = prefs.getBoolean(KEY_DYNAMIC_BLUR, false),
@@ -123,6 +123,7 @@ class ReceiverController(context: Context) {
                 conn.connectTimeout = 5000
                 conn.readTimeout = 5000
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "Ondelo-TV/$CURRENT_TV_VERSION")
                 if (conn.responseCode != 200) return@runCatching
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 val tag = JSONObject(body).optString("tag_name").removePrefix("v").removePrefix("V")
@@ -156,7 +157,7 @@ class ReceiverController(context: Context) {
     }
 
     fun cycleFontScale() {
-        val scales = listOf(0.9f, 1.05f, 1.2f, 1.35f, 1.5f)
+        val scales = listOf(0.9f, 1.0f, 1.25f, 1.5f, 2.0f)
         val cur = _state.value.lyricsFontScale
         val idx = scales.indexOfFirst { kotlin.math.abs(it - cur) < 0.05f }
         val next = scales[(idx + 1) % scales.size]

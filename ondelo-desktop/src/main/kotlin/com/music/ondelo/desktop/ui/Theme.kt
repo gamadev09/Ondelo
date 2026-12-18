@@ -17,7 +17,7 @@ import com.music.ondelo.ui.components.LocalShelfRowChrome
 /** White at [alpha]: everything drawn on the dark page is one of these greys. */
 internal fun ink(alpha: Float = 1f) = Color.White.copy(alpha = alpha)
 
-internal val PageBackground = Color(0xFF0B0B0D)
+internal val PageBackground = Color(0xFF000000)
 internal val PanelBackground = Color(0xFF1C1C1E)
 internal val Danger = Color(0xFFFF8A80)
 

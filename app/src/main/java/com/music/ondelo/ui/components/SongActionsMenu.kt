@@ -290,7 +290,7 @@ fun SongActionsMenu(
 
         // Everything else this song can do, under a line of its own.
         val extras = signedIn && !isOffline ||
-            onRemoveFromPlaylist != null || onRollbackToOriginal != null || onUpgradeQuality != null ||
+            onRemoveFromPlaylist != null || onRollbackToOriginal != null ||
             onToggleAudioVersion != null || onRemoveFromHistory != null || showSleepTimer ||
             (onUploadToWebDav != null && isOffline)
         if (extras) IosMenuSeparator()
@@ -311,18 +311,11 @@ fun SongActionsMenu(
                 onClick = it,
             )
         }
-        (onRollbackToOriginal ?: onUpgradeQuality)?.let {
+        onRollbackToOriginal?.let {
             ActionRow(
-                icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
-                label = stringResource(
-                    if (onRollbackToOriginal != null) {
-                        R.string.revert_to_original
-                    } else {
-                        R.string.upgrade_quality
-                    },
-                ),
+                icon = SfIcons.Revert,
+                label = stringResource(R.string.revert_to_original),
                 accent = palette.accent,
-                enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
                 onClick = it,
             )
         }
@@ -979,10 +972,9 @@ internal fun ActionRow(
 @Composable
 private fun LoadingActionRow(icon: ImageVector, label: String, palette: ArtworkPalette) {
     IosMenuRow(label = label, icon = icon, onClick = null, enabled = false) {
-        CircularProgressIndicator(
+        com.music.ondelo.ui.components.OndeloLoadingMark(
+            size = 18.dp,
             color = palette.onBackgroundVariant,
-            strokeWidth = 2.dp,
-            modifier = Modifier.size(16.dp),
         )
     }
 }

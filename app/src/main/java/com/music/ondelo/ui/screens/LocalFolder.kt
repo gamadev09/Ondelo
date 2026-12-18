@@ -909,9 +909,8 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
-            is DownloadState.Queued -> CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
+            is DownloadState.Queued -> com.music.ondelo.ui.components.OndeloLoadingMark(
+                size = 20.dp,
                 color = palette.accent,
             )
             is DownloadState.Running -> if (state.fraction > 0f) {
@@ -922,9 +921,8 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
                     color = palette.accent,
                 )
             } else {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
+                com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = 20.dp,
                     color = palette.accent,
                 )
             }

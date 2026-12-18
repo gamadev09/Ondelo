@@ -10,7 +10,7 @@ interface SettingsViewProps {
   onUpdate: (patch: Partial<TizenSettings>) => void;
 }
 
-const FONT_SCALES = [0.9, 1.05, 1.2, 1.35, 1.5];
+const FONT_SCALES = [0.9, 1.0, 1.25, 1.5, 2.0];
 const LANGUAGE_CHOICES: string[] = ['auto', ...LANGUAGES.map((l) => l.code)];
 const LOOK_CHOICES = ['auto', 'full', 'light'] as const;
 

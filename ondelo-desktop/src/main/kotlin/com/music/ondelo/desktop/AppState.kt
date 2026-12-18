@@ -51,6 +51,7 @@ internal sealed interface Page {
     data object Library : Page
     data object Liked : Page
     data object Downloads : Page
+    data object Vault : Page
     data object History : Page
     data object Sources : Page
     data class Playlist(val id: String) : Page
@@ -240,14 +241,35 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         )
     }
 
+    private var topPickJob: Job? = null
+
     fun open(pick: TopPick) {
         val album = pick.browseId
         if (pick.kind == TopPickKind.LATEST_RELEASE && album != null) {
             return open(Page.Collection(album, pick.title, pick.subtitle, pick.images.firstOrNull()))
         }
-        scope.launch {
-            val songs = TopPicks.queue(pick).getOrNull().orEmpty()
-            if (songs.isEmpty()) message = "Couldn't start ${pick.title.ifBlank { "that station" }}" else play(songs)
+        topPickJob?.cancel()
+        topPickJob = scope.launch {
+            var songs = TopPicks.queue(pick).getOrNull().orEmpty()
+            if (songs.isEmpty() && pick.kind == TopPickKind.PERSONAL_STATION) {
+                songs = (store.history.value.map { it.song } + store.liked.value + store.vaultSongs.value + store.downloads.value)
+                    .distinctBy { it.videoId }
+                    .shuffled()
+            }
+            if (songs.isEmpty()) {
+                message = "Couldn't start ${pick.title.ifBlank { "that station" }}"
+                return@launch
+            }
+            if (pick.kind == TopPickKind.PERSONAL_STATION || pick.kind == TopPickKind.DISCOVERY_STATION) {
+                val currentId = player.currentSong.value?.videoId
+                val shuffled = songs.shuffled()
+                songs = if (shuffled.size > 1 && shuffled.first().videoId == currentId) {
+                    shuffled.drop(1) + shuffled.first()
+                } else {
+                    shuffled
+                }
+            }
+            play(songs)
         }
     }
 

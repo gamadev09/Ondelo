@@ -91,7 +91,7 @@ export function SetupView({ onUpdateSettings, onComplete }: SetupViewProps) {
           </svg>
         </div>
         <h1 class="setup-title">You&apos;re All Set</h1>
-        <p class="setup-msg">Now play something in Sonora and choose Sonora TV from AirPlay or Output.</p>
+        <p class="setup-msg">Now play something in Ondelo and choose Ondelo TV from AirPlay or Output.</p>
         <div class="setup-stack">
           <button class="setup-btn primary focusable" onClick={onComplete}>
             Done

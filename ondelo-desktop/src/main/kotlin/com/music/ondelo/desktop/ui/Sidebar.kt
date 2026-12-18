@@ -26,11 +26,13 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -79,8 +81,9 @@ internal fun Sidebar(app: AppState) {
 
             item { Caption(s.library) }
             item { PageEntry(app, s.overview, Icons.Rounded.LibraryMusic, Page.Library) }
-            item { PageEntry(app, s.likedSongs, BitChordIcons.Heart, Page.Liked) }
+            item { PageEntry(app, s.likedSongs, BitChordIcons.Check, Page.Liked) }
             item { PageEntry(app, s.downloads, Icons.Rounded.FileDownload, Page.Downloads) }
+            item { PageEntry(app, "Offline Vault", Icons.Rounded.Storage, Page.Vault) }
             item { PageEntry(app, s.history, Icons.Rounded.History, Page.History) }
             item { PageEntry(app, s.localFiles, Icons.Rounded.Dns, Page.Sources) }
 
@@ -154,6 +157,8 @@ private fun AccountRow(app: AppState) {
         }
         GlassMenu(menu, onDismiss = { menu = false }, width = 220.dp) {
             account?.email?.takeIf { it.isNotBlank() }?.let { MenuCaption(it) }
+            MenuRow(DesktopI18n.current.settings, Icons.Rounded.Settings) { menu = false; app.settingsOpen = true }
+            MenuDivider()
             MenuRow("Switch Account…", Icons.Rounded.SwitchAccount) { menu = false; app.startSignIn() }
             MenuRow("Sign Out", Icons.AutoMirrored.Rounded.Logout) { menu = false; app.auth.signOut() }
         }

@@ -194,10 +194,9 @@ internal fun UnifiedAudioOutputSheet(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     if (searching) {
-                        CircularProgressIndicator(
-                            Modifier.size(22.dp),
+                        com.music.ondelo.ui.components.OndeloLoadingMark(
+                            size = 24.dp,
                             color = Color.White.copy(alpha = 0.72f),
-                            strokeWidth = 2.dp,
                         )
                         Spacer(Modifier.height(10.dp))
                     }

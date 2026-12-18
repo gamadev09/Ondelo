@@ -1888,10 +1888,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadAccount() {
         val identity = listenerKey()
+        if (_account.value == null) {
+            val savedSession = _activeAccountId.value?.let { id -> authStore.sessions.firstOrNull { it.accountId == id } }
+                ?: authStore.sessions.firstOrNull()
+            val savedProfile = savedSession?.profiles?.firstOrNull { it.profileId == _activeProfileId.value }
+                ?: savedSession?.profiles?.firstOrNull()
+            if (savedSession != null) {
+                _account.value = Account(
+                    name = savedProfile?.name ?: savedSession.name,
+                    email = savedProfile?.handle ?: savedSession.email,
+                    thumbnailUrl = savedProfile?.avatar,
+                )
+            }
+        }
         viewModelScope.launch {
             val account = YtMusicRepository.account().getOrNull()
             if (identity != listenerKey()) return@launch
-            _account.value = account
+            if (account != null) _account.value = account
             // A channel picked in the in-app browser arrives as ids and nothing
             // else — the page's `ytcfg` never says what the channel is called.
             // The account menu, asked *as* that channel, answers with its name,
@@ -2021,24 +2034,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
         if (generation != categoriesLoadGeneration.get()) return
         _explore.value = state
-        (state as? UiState.Success)?.data?.let(::loadMoodGenreArtwork)
     }
 
     private suspend fun fetchNewReleases() = coroutineScope {
         val identity = listenerKey()
         val generation = newLoadGeneration.incrementAndGet()
-        val responses = YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.map { browseId ->
-            async { YtMusicRepository.homeSupplement(browseId) }
-        }.map { it.await() }
-        if (identity != listenerKey() || generation != newLoadGeneration.get()) return@coroutineScope
-        val fetchedNew = responses.flatMap { it.getOrDefault(emptyList()) }
-            .distinctBy { it.title.lowercase(Locale.ROOT) }
-        if (fetchedNew.isEmpty() && responses.any { it.isFailure }) {
-            _newReleases.value = UiState.Error(responses.first { it.isFailure }.exceptionOrNull()!!.friendly())
-            return@coroutineScope
+        val collected = java.util.Collections.synchronizedList(mutableListOf<HomeShelf>())
+        val failures = java.util.Collections.synchronizedList(mutableListOf<Throwable>())
+        val jobs = YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.map { browseId ->
+            launch {
+                YtMusicRepository.homeSupplement(browseId)
+                    .onSuccess { shelves ->
+                        if (identity != listenerKey() || generation != newLoadGeneration.get()) return@onSuccess
+                        if (shelves.isEmpty()) return@onSuccess
+                        val snapshot = synchronized(collected) {
+                            collected.addAll(shelves)
+                            collected.distinctBy { it.title.lowercase(Locale.ROOT) }
+                        }
+                        rawNewShelves = snapshot
+                        personalizeNewFeed(snapshot)
+                    }
+                    .onFailure { failures.add(it) }
+            }
         }
-        rawNewShelves = fetchedNew
-        personalizeNewFeed(fetchedNew)
+        jobs.forEach { it.join() }
+        if (identity != listenerKey() || generation != newLoadGeneration.get()) return@coroutineScope
+        if (collected.isEmpty() && failures.isNotEmpty()) {
+            _newReleases.value = UiState.Error(failures.first().friendly())
+        }
     }
 
     private fun personalizeNewFeed(shelves: List<HomeShelf>) {
@@ -2149,6 +2172,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                             homePagination.reset(feed.continuation)
                             publishHomeShelves(feed.shelves)
+                            // Warm New & Mixes right after Home renders so tab switches feel instant.
+                            onExploreShown()
+                            onMixesShown()
                         }
                         .onFailure { failure ->
                             if (isCurrentHomeLoad(identity, generation) && _home.value !is UiState.Success) {

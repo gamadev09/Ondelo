@@ -10,6 +10,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -646,9 +647,8 @@ private fun SongRowContent(
         }
         if (matching) {
             Spacer(Modifier.width(8.dp))
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                strokeWidth = 2.dp,
+            OndeloLoadingMark(
+                size = 18.dp,
                 color = subtitleColor,
             )
         } else {
@@ -950,6 +950,128 @@ fun SignInBanner(
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+/**
+ * Ondelo's signature Orbital Split-Arcs loading indicator (icon only, no text):
+ * outer Split-Circle Wave arcs rotate clockwise while the inner arcs counter-rotate
+ * and gently breathe.
+ */
+@Composable
+fun OndeloLoadingMark(
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    color: Color = MaterialTheme.colorScheme.onBackground,
+) {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "ondeloLoading")
+    val outerAngle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 2100,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+            ),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+        ),
+        label = "outerAngle",
+    )
+    val innerAngle by transition.animateFloat(
+        initialValue = 360f,
+        targetValue = 0f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 1500,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+            ),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+        ),
+        label = "innerAngle",
+    )
+    val innerAlpha by transition.animateFloat(
+        initialValue = 0.48f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 750,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+            ),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "innerAlpha",
+    )
+
+    Canvas(modifier = modifier.size(size)) {
+        val strokeWidth = this.size.minDimension * 0.115f
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = strokeWidth,
+            cap = androidx.compose.ui.graphics.StrokeCap.Butt,
+        )
+        val outerInset = strokeWidth / 2f
+        val outerSize = Size(this.size.width - strokeWidth, this.size.height - strokeWidth)
+        val outerTopLeft = Offset(outerInset, outerInset)
+
+        // Outer split arcs (top-left & bottom-right quadrants of Ondelo mark)
+        drawArc(
+            color = color,
+            startAngle = 180f + outerAngle,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = outerTopLeft,
+            size = outerSize,
+            style = stroke,
+        )
+        drawArc(
+            color = color,
+            startAngle = 0f + outerAngle,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = outerTopLeft,
+            size = outerSize,
+            style = stroke,
+        )
+
+        // Inner split arcs (top-right & bottom-left quadrants, ~55% radius)
+        val innerDiameter = outerSize.minDimension * 0.55f
+        val innerOffset = (this.size.minDimension - innerDiameter) / 2f
+        val innerTopLeft = Offset(innerOffset, innerOffset)
+        val innerSize = Size(innerDiameter, innerDiameter)
+        val innerColor = color.copy(alpha = color.alpha * innerAlpha)
+        drawArc(
+            color = innerColor,
+            startAngle = 270f + innerAngle,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = innerTopLeft,
+            size = innerSize,
+            style = stroke,
+        )
+        drawArc(
+            color = innerColor,
+            startAngle = 90f + innerAngle,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = innerTopLeft,
+            size = innerSize,
+            style = stroke,
+        )
+    }
+}
+
+@Composable
+fun OndeloLoadingState(
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    color: Color = MaterialTheme.colorScheme.onBackground,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 72.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        OndeloLoadingMark(size = size, color = color)
     }
 }
 

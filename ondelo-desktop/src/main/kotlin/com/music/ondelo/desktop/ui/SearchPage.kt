@@ -137,13 +137,6 @@ private fun LazyListScope.browse(app: AppState, moods: UiState<List<MoodGenreSec
             TermRow(Icons.Rounded.History, term, onRemove = { RecentSearches.remove(term) }) { onSearch(term) }
         }
     }
-    when (moods) {
-        is UiState.Loading -> item { LoadingState() }
-        is UiState.Error -> Unit
-        is UiState.Success -> moods.data.forEach { section ->
-            item(key = "moods:${section.title}") { MoodSection(section) { app.open(Page.Mood(it.browseId, it.params, it.title)) } }
-        }
-    }
 }
 
 /** Plain tiles with the stripe YouTube Music gives each mood. */

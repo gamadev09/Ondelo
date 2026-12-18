@@ -699,10 +699,9 @@ private fun LyricsProviderRow(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                state == LyricsProviderState.FETCHING -> CircularProgressIndicator(
+                state == LyricsProviderState.FETCHING -> com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = 20.dp,
                     color = Color.White.copy(alpha = 0.8f),
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(20.dp),
                 )
                 current || state == LyricsProviderState.FOUND -> Icon(
                     imageVector = Icons.Rounded.Check,

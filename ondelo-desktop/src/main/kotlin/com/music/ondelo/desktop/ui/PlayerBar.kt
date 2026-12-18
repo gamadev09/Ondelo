@@ -81,7 +81,7 @@ internal fun PlayerBar(app: AppState, modifier: Modifier = Modifier) {
                 song?.let { playing ->
                     IconAction(Icons.Rounded.MoreHoriz, "More") { app.songMenu = playing }
                     val liked = app.isLiked(playing)
-                    IconAction(if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart, if (liked) "Remove From Liked" else "Like", size = 18.dp) { app.toggleLike(playing) }
+                    IconAction(if (liked) BitChordIcons.Check else BitChordIcons.Plus, if (liked) "Remove From Liked" else "Like", size = 18.dp) { app.toggleLike(playing) }
                 }
                 if (roomy) VolumeSlider(app, Modifier.width(136.dp).padding(end = 6.dp)) else VolumeButton(app)
                 IconAction(BitChordIcons.LyricsQuote, "Lyrics", size = 18.dp, active = app.drawer == Drawer.Lyrics) { app.toggle(Drawer.Lyrics) }

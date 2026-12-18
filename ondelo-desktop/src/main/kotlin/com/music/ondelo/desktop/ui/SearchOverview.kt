@@ -113,7 +113,7 @@ private fun TopSong(app: AppState, songs: List<Song>) {
         queue = songs, listed = songs.drop(1), onOpen = { app.play(songs) }, onMenu = { app.songMenu = best },
     ) {
         val liked = app.isLiked(best)
-        IconAction(if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart, if (liked) "Remove From Liked" else "Like", size = 18.dp) { app.toggleLike(best) }
+        IconAction(if (liked) BitChordIcons.Check else BitChordIcons.Plus, if (liked) "Remove From Liked" else "Like", size = 18.dp) { app.toggleLike(best) }
         IconAction(Icons.Rounded.MoreHoriz, "More", size = 18.dp) { app.songMenu = best }
         if (songs.size > 1) PillButton("See All") { app.search(by = SearchFilter.SONGS) }
     }
@@ -198,7 +198,7 @@ private fun SongTile(app: AppState, song: Song, modifier: Modifier, onClick: () 
         val busy = song.videoId in downloading
         IconAction(if (saved) Icons.Rounded.Check else Icons.Rounded.ArrowDownward, if (saved) "Downloaded" else if (busy) "Downloading…" else "Download", size = 16.dp, enabled = !saved && !busy) { app.download(song) }
         val liked = app.isLiked(song)
-        IconAction(if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart, if (liked) "Remove From Liked" else "Like", size = 16.dp) { app.toggleLike(song) }
+        IconAction(if (liked) BitChordIcons.Check else BitChordIcons.Plus, if (liked) "Remove From Liked" else "Like", size = 16.dp) { app.toggleLike(song) }
         IconAction(Icons.Rounded.MoreHoriz, "More", size = 17.dp, onClick = menu)
     }
 }

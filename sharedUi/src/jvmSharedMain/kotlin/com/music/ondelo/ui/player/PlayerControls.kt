@@ -788,10 +788,9 @@ internal fun SingleRowPlaybackControls(
         )
         if (isLoading) {
             Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
+                com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = 36.dp,
                     color = Color.White,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(34.dp),
                 )
             }
         } else {
@@ -1163,7 +1162,7 @@ internal fun PlayerGlassActionRow(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
+                                imageVector = if (liked) BitChordIcons.Check else BitChordIcons.Plus,
                                 contentDescription = stringResource(
                                     if (liked) Res.string.remove_from_liked else Res.string.like,
                                 ),
@@ -1341,10 +1340,9 @@ internal fun TransportRow(
             // Same footprint as the play/pause target — a smaller box here
             // would shunt everything below it on every load.
             Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
+                com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = if (compact) 32.dp else 40.dp,
                     color = Color.White,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                 )
             }
         } else {
@@ -2228,10 +2226,9 @@ private fun PillSegment(
             label = "pillSegmentLoading",
         ) { isLoading ->
             if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(17.dp),
+                com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = 19.dp,
                     color = Color.White,
-                    strokeWidth = 2.dp,
                 )
             } else if (icon != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

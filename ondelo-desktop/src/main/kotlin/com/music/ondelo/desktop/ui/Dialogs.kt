@@ -16,13 +16,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,7 +44,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.music.ondelo.desktop.AppState
+import com.music.ondelo.desktop.DesktopEqualizer
+import com.music.ondelo.desktop.DesktopLocalStore
 import com.music.ondelo.desktop.LyricsSettings
+import com.music.ondelo.playback.EqLayout
+import com.music.ondelo.playback.EqualizerPreset
+import kotlin.math.roundToInt
 import com.music.ondelo.desktop.Page
 import com.music.ondelo.data.model.Song
 
@@ -146,7 +157,18 @@ internal fun Dialogs(app: AppState) {
 internal fun SettingsDialog(app: AppState) {
     val account by app.auth.account.collectAsState()
     val s = DesktopI18n.current
+    var showEqualizer by remember { mutableStateOf(false) }
+    if (showEqualizer) {
+        EqualizerDialog(onBack = { showEqualizer = false }, onDismiss = { app.settingsOpen = false })
+        return
+    }
+    val eqEnabled by DesktopEqualizer.enabled.collectAsState()
+    val eqPreset by DesktopEqualizer.preset.collectAsState()
     Panel(s.settings, onDismiss = { app.settingsOpen = false }, width = 440.dp) {
+        Column(
+            Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
         SettingsGroup(s.audioPlayback) {
             SettingsToggleRow(
                 title = s.premiumAudio,
@@ -168,6 +190,25 @@ internal fun SettingsDialog(app: AppState) {
                 checked = app.autoMix,
                 onCheckedChange = { app.toggleAutoMix() },
             )
+            SettingsDivider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { showEqualizer = true }
+                    .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Equalizer", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                    Text(
+                        if (eqEnabled) DesktopEqualizer.presetLabel(eqPreset) else "Off",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ink(0.55f),
+                    )
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.45f), modifier = Modifier.size(18.dp))
+            }
         }
         SettingsGroup(s.lyrics) {
             SettingsToggleRow(
@@ -176,6 +217,74 @@ internal fun SettingsDialog(app: AppState) {
                 checked = LyricsSettings.wordByWord,
                 onCheckedChange = LyricsSettings::changeWordByWord,
             )
+        }
+        val vaultLimit by app.store.vaultLimitBytes.collectAsState()
+        val vaultUsed by app.store.vaultUsedBytes.collectAsState()
+        val vaultSongs by app.store.vaultSongs.collectAsState()
+        val vaultStops = remember {
+            listOf(
+                DesktopLocalStore.VAULT_LIMIT_OFF to "Off",
+                256L * 1024L * 1024L to "256 MB",
+                512L * 1024L * 1024L to "512 MB",
+                1024L * 1024L * 1024L to "1 GB",
+                2L * 1024L * 1024L * 1024L to "2 GB",
+                4L * 1024L * 1024L * 1024L to "4 GB",
+                8L * 1024L * 1024L * 1024L to "8 GB",
+                DesktopLocalStore.VAULT_LIMIT_UNLIMITED to "Unlimited",
+            )
+        }
+        val currentStopIndex = remember(vaultLimit) {
+            val exact = vaultStops.indexOfFirst { it.first == vaultLimit }
+            if (exact >= 0) exact else 3
+        }
+        SettingsGroup("Offline Vault") {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 6.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Offline Vault limit", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                    Text(vaultStops[currentStopIndex].second, style = MaterialTheme.typography.bodySmall, color = ink(0.75f))
+                }
+                Text(
+                    "Automatically saves played songs for instant offline playback.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ink(0.55f),
+                )
+                Slider(
+                    value = currentStopIndex.toFloat(),
+                    onValueChange = { idx ->
+                        val stop = vaultStops[idx.roundToInt().coerceIn(0, vaultStops.lastIndex)]
+                        app.store.setVaultLimitBytes(stop.first)
+                    },
+                    valueRange = 0f..vaultStops.lastIndex.toFloat(),
+                    steps = vaultStops.size - 2,
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = Color.White,
+                        inactiveTrackColor = ink(0.22f),
+                        activeTickColor = Color.Transparent,
+                        inactiveTickColor = Color.Transparent,
+                    ),
+                )
+            }
+            SettingsDivider()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Vault storage", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                    Text(
+                        "${countOf(vaultSongs.size)} · ${formatBytes(vaultUsed)} used",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ink(0.55f),
+                    )
+                }
+                PillButton("Clear") { app.store.clearVault() }
+            }
         }
         SettingsGroup(s.account) {
             Row(
@@ -196,6 +305,91 @@ internal fun SettingsDialog(app: AppState) {
                     PillButton(s.signOut) { app.auth.signOut() }
                 } else {
                     PillButton(s.signIn, primary = true) { app.settingsOpen = false; app.startSignIn() }
+                }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun EqualizerDialog(onBack: () -> Unit, onDismiss: () -> Unit) {
+    val enabled by DesktopEqualizer.enabled.collectAsState()
+    val bands by DesktopEqualizer.bands.collectAsState()
+    val currentPreset by DesktopEqualizer.preset.collectAsState()
+    val presets = remember { EqualizerPreset.entries.filter { it != EqualizerPreset.CUSTOM } }
+
+    Panel("Equalizer", onDismiss = onDismiss, width = 460.dp, onBack = onBack) {
+        Column(
+            Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SettingsGroup("Status") {
+                SettingsToggleRow(
+                    title = "Enable Equalizer",
+                    subtitle = "7-band parametric EQ with automatic headroom protection",
+                    checked = enabled,
+                    onCheckedChange = DesktopEqualizer::setEnabled,
+                )
+            }
+            SettingsGroup("Presets") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    presets.forEach { preset ->
+                        val selected = enabled && currentPreset == preset
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (selected) Color.White else ink(0.10f))
+                                .clickable { DesktopEqualizer.applyPreset(preset) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                DesktopEqualizer.presetLabel(preset),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) Color.Black else Color.White,
+                            )
+                        }
+                    }
+                }
+            }
+            SettingsGroup("Bands") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DesktopEqualizer.bandLabels.forEachIndexed { i, label ->
+                        val gain = bands.getOrElse(i) { 0f }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelMedium, color = ink(0.75f), modifier = Modifier.width(50.dp))
+                            Slider(
+                                value = gain,
+                                onValueChange = { DesktopEqualizer.setBand(i, (it * 2f).roundToInt() / 2f) },
+                                valueRange = -EqLayout.MANUAL_RANGE_DB..EqLayout.MANUAL_RANGE_DB,
+                                modifier = Modifier.weight(1f),
+                                colors = SliderDefaults.colors(
+                                    thumbColor = if (enabled) Color.White else ink(0.45f),
+                                    activeTrackColor = if (enabled) Color.White else ink(0.35f),
+                                    inactiveTrackColor = ink(0.18f),
+                                ),
+                            )
+                            Text(
+                                String.format(java.util.Locale.US, "%+.1f", gain),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ink(0.65f),
+                                modifier = Modifier.width(42.dp),
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+                        PillButton("Reset Flat") { DesktopEqualizer.reset() }
+                    }
                 }
             }
         }
@@ -257,3 +451,10 @@ private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean,
 }
 
 internal fun countOf(songs: Int) = if (songs == 1) "1 song" else "$songs songs"
+
+internal fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L * 1024L -> String.format("%.1f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    bytes >= 1024L * 1024L -> "${bytes / (1024L * 1024L)} MB"
+    bytes >= 1024L -> "${bytes / 1024L} KB"
+    else -> "$bytes B"
+}

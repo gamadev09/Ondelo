@@ -65,7 +65,7 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.cached_songs),
             stringResource(R.string.cached_songs_subtitle),
             CACHE_FOLDER_BROWSE_ID,
-        ).takeIf { offline },
+        ),
         // Only once set up in Sources; unconfigured, they'd just be dead ends.
         link(
             stringResource(R.string.webdav),

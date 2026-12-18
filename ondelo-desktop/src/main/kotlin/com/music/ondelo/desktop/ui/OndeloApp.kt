@@ -81,6 +81,7 @@ internal fun SonoraApp(app: AppState) {
     // Not state: nothing is drawn from it until a menu opens.
     val pointer = remember { arrayOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
+    val appGlass = remember { HazeState() }
     val clip = rememberCoverClip(app)
     // Also takes the keyboard from a text field the full player has just covered.
     LaunchedEffect(app.fullPlayer) { focus.requestFocus() }
@@ -104,12 +105,12 @@ internal fun SonoraApp(app: AppState) {
     ) {
         Row {
             AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Sidebar(app) }
-            PageArea(app, clip, Modifier.weight(1f).fillMaxHeight())
+            PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
         }
         val song by app.player.currentSong.collectAsState()
         val fullPlayerVisible = app.fullPlayer && song != null
         AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) { FullPlayer(app, clip) }
-        if (!fullPlayerVisible) SongMenu(app) { pointer[0] }
+        if (!fullPlayerVisible) SongMenu(app, hazeState = appGlass) { pointer[0] }
         Dialogs(app)
         AirPlayPrompt()
         Message(app, Modifier.align(Alignment.TopCenter))
@@ -117,11 +118,10 @@ internal fun SonoraApp(app: AppState) {
 }
 
 @Composable
-private fun PageArea(app: AppState, clip: ImageBitmap?, modifier: Modifier) {
-    val glass = remember { HazeState() }
+private fun PageArea(app: AppState, clip: ImageBitmap?, glass: HazeState, modifier: Modifier) {
     val pages = rememberSaveableStateHolder()
     Box(modifier) {
-        Box(Modifier.fillMaxSize().hazeSource(glass).background(PageBackground).padding(end = if (app.drawer != null) DrawerWidth + DrawerMargin else 0.dp)) {
+        Box(Modifier.fillMaxSize().hazeSource(glass).background(PageBackground)) {
             AnimatedContent(app.page, transitionSpec = { fadeIn() togetherWith fadeOut() }) { page ->
                 // Keeps each page's place in its list for when you come back to it.
                 pages.SaveableStateProvider(page.toString()) { PageContent(app, page) }
@@ -153,6 +153,7 @@ private fun PageContent(app: AppState, page: Page) {
         Page.Library -> LibraryPage(app, padding)
         Page.Liked -> LikedPage(app, padding)
         Page.Downloads -> DownloadsPage(app, padding)
+        Page.Vault -> VaultPage(app, padding)
         Page.History -> HistoryPage(app, padding)
         Page.Sources -> SourcesPage(app, padding)
         is Page.Playlist -> PlaylistPage(app, page, padding)
@@ -171,6 +172,7 @@ private val Page.title: String?
         Page.Library -> "Library"
         Page.Liked -> "Liked Songs"
         Page.Downloads -> "Downloads"
+        Page.Vault -> "Offline Vault"
         Page.History -> "History"
         Page.Sources -> "Local Files"
         is Page.Mood -> title

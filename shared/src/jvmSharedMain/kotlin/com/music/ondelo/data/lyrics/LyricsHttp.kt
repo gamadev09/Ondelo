@@ -27,7 +27,7 @@ private const val LYRICS_TIMEOUT_SECONDS = 6L
 private const val MAX_TRANSIENT_RETRIES = 1
 private const val MAX_RETRY_AFTER_MS = 2_500L
 
-internal const val LYRICS_AGENT = "Sonora (https://github.com/gamadev09/Sonora)"
+internal const val LYRICS_AGENT = "Ondelo (https://github.com/gamadev09/Ondelo)"
 
 val lyricsJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

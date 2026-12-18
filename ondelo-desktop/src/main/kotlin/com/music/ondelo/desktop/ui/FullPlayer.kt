@@ -75,6 +75,7 @@ private val ButtonsTop = 44.dp
 @Composable
 internal fun FullPlayer(app: AppState, clip: ImageBitmap?) {
     val song = app.player.currentSong.collectAsState().value ?: return
+    val buttonsTop = if (LocalChrome.current.captionInset > 0.dp) ToolbarHeight + 8.dp else ButtonsTop
     var pane by rememberSaveable { mutableStateOf<Drawer?>(Drawer.Lyrics) }
     val playerGlass = remember { HazeState() }
     var moreAnchor by remember { mutableStateOf(IntOffset.Zero) }
@@ -90,7 +91,7 @@ internal fun FullPlayer(app: AppState, clip: ImageBitmap?) {
                         Deck(app, song, clip, cover, onMorePositioned = { moreAnchor = it })
                     }
                     AnimatedVisibility(pane != null, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-                        Box(Modifier.width(windowWidth * 0.52f).fillMaxHeight().padding(end = 48.dp, top = ButtonsTop, bottom = 24.dp)) {
+                        Box(Modifier.width(windowWidth * 0.52f).fillMaxHeight().padding(end = 48.dp, top = buttonsTop, bottom = 24.dp)) {
                             if (pane == Drawer.Queue) {
                                 Column(Modifier.padding(top = 48.dp)) {
                                     Text("Queue", style = MaterialTheme.typography.headlineMedium, color = Color.White, modifier = Modifier.padding(8.dp))
@@ -104,9 +105,9 @@ internal fun FullPlayer(app: AppState, clip: ImageBitmap?) {
                 }
             }
         }
-        DragArea(Modifier.fillMaxWidth().height(ButtonsTop)) {}
-        // Clear of the window's own buttons on Windows, which are shorter than ButtonsTop.
-        Row(Modifier.align(Alignment.TopEnd).padding(top = ButtonsTop, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        DragArea(Modifier.fillMaxWidth().height(buttonsTop)) {}
+        // Clear of the window's own caption buttons on Windows.
+        Row(Modifier.align(Alignment.TopEnd).padding(top = buttonsTop, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             fun toggle(which: Drawer) { pane = if (pane == which) null else which }
             GlassDisc("Lyrics", BitChordIcons.LyricsQuote, active = pane == Drawer.Lyrics) { toggle(Drawer.Lyrics) }
             GlassDisc("Queue", BitChordIcons.Queue, active = pane == Drawer.Queue) { toggle(Drawer.Queue) }
@@ -141,7 +142,7 @@ private fun Deck(app: AppState, song: Song, clip: ImageBitmap?, side: Dp, onMore
                 Text(song.leadArtist, style = MaterialTheme.typography.titleMedium, color = ink(0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val liked = app.isLiked(song)
-            GlassDisc(if (liked) "Remove From Liked" else "Like", if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart, active = liked) { app.toggleLike(song) }
+            GlassDisc(if (liked) "Remove From Liked" else "Like", if (liked) BitChordIcons.Check else BitChordIcons.Plus, active = liked) { app.toggleLike(song) }
             Box(
                 Modifier.onGloballyPositioned { coords ->
                     val bounds = coords.boundsInRoot()

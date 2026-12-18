@@ -98,12 +98,11 @@ object TopPicks {
         val mixes = mixesAsync.await()
         Log.d(TAG, "topPicks: history=${history.size} artists=${artists.map { it.name }} mixes=${mixes.keys}")
 
-        // The first card is always the new release when there is one, as on
-        // Apple Music; the rest come in a different order every build.
+        // Your Station is always the first big tile, followed by the latest release
+        // when there is one, then the rest in a fresh order every build.
+        val station = personalStation(mixes, history, local)
         val lead = latestRelease(artists)
         val rest = buildList {
-            personalStation(mixes, history, local)?.let(::add)
-            add(moodPick(now, local))
             artists.getOrNull(0)?.let { andSimilar(it, photos) }?.let(::add)
             artists.getOrNull(1)?.let { featured(it, photos) }?.let(::add)
             mixes[Mix.NEW_RELEASE]?.let { mix ->
@@ -120,7 +119,7 @@ object TopPicks {
             artists.getOrNull(2)?.let { andSimilar(it, photos) }?.let(::add)
             discoveryStation(mixes, artists, history)?.let(::add)
         }.shuffled()
-        listOfNotNull(lead) + rest
+        listOfNotNull(station, lead) + rest
     }
 
     /**

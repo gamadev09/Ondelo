@@ -594,7 +594,7 @@ internal fun LandscapeCredits(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
+                        imageVector = if (liked) BitChordIcons.Check else BitChordIcons.Plus,
                         contentDescription = stringResource(
                             if (liked) Res.string.remove_from_liked else Res.string.like,
                         ),

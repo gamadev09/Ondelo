@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -131,6 +132,31 @@ internal fun DownloadsPage(app: AppState, padding: PaddingValues) {
             Text("Downloading ${countOf(active.size)}…", style = MaterialTheme.typography.bodyMedium, color = ink(0.65f), modifier = Modifier.padding(horizontal = Gutter, vertical = 8.dp))
         }),
         rowTools = { index -> IconAction(Icons.Rounded.Delete, "Remove Download", size = 16.dp) { app.store.deleteDownload(songs[index].videoId) } },
+    )
+}
+
+@Composable
+internal fun VaultPage(app: AppState, padding: PaddingValues) {
+    val songs by app.store.vaultSongs.collectAsState()
+    val usedBytes by app.store.vaultUsedBytes.collectAsState()
+    SongListPage(
+        app, songs, padding,
+        empty = Triple(Icons.Rounded.Storage, "Offline Vault is Empty", "Songs you play are saved here automatically for instant offline playback."),
+        header = if (songs.isEmpty()) null else ({
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    "${countOf(songs.size)} · ${formatBytes(usedBytes)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ink(0.65f),
+                )
+                PillButton("Clear Offline Vault", onClick = app.store::clearVault)
+            }
+        }),
+        rowTools = { index -> IconAction(Icons.Rounded.Delete, "Remove From Offline Vault", size = 16.dp) { app.store.removeFromVault(songs[index].videoId) } },
     )
 }
 

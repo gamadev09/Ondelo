@@ -75,7 +75,7 @@
     <string name="password">Contraseña</string>
     <string name="username">Nombre de usuario</string>
     <string name="login_failed">Error al iniciar sesión</string>
-    <string name="song_cache_cleared">Caché de canciones borrada</string>
+    <string name="song_cache_cleared">Bóveda sin conexión borrada</string>
     <string name="image_cache_cleared">Caché de imágenes borrada</string>
     <string name="no_equalizer">No hay ecualizador del sistema en este dispositivo</string>
     <string name="update_available">Actualización disponible: v%1$s</string>
@@ -174,8 +174,8 @@
     <string name="reduce_dynamic_blur_subtitle">Cambia el cristal esmerilado por fondos sólidos</string>
     <string name="animated_cover_art">Portada animada</string>
     <string name="lyrics_sources">Fuentes de letras</string>
-    <string name="song_cache_limit">Límite de caché de canciones</string>
-    <string name="clear_song_cache">Borrar caché de canciones</string>
+    <string name="song_cache_limit">Límite de Bóveda sin conexión</string>
+    <string name="clear_song_cache">Borrar Bóveda sin conexión</string>
     <string name="clear_song_cache_subtitle">Libera espacio usado por el audio descargado</string>
     <string name="clear_image_cache">Borrar caché de imágenes</string>
     <string name="clear_image_cache_subtitle">Libera espacio usado por las portadas</string>
@@ -238,7 +238,7 @@
     <string name="no_results">No hay resultados</string>
     <string name="downloaded_playlist_empty">Ya no queda ninguna canción de esta playlist en el dispositivo</string>
     <string name="no_local_audio_found">No se encontraron archivos de audio en este dispositivo</string>
-    <string name="no_internet_connection">Sin conexión a Internet</string>
+    <string name="no_internet_connection">Sin conexión a Internet\nAbre tu biblioteca para ver las canciones en caché y descargadas</string>
     <string name="youtube_request_rejected">YouTube Music rechazó la solicitud. Intenta iniciar sesión de nuevo.</string>
     <string name="something_went_wrong">Algo salió mal</string>
     <string name="unknown_artist">Artista desconocido</string>
@@ -852,7 +852,7 @@
     <string name="source_downloads_off">Solo streaming</string>
     <string name="lossless_output_permission">Comprobar códec Bluetooth</string>
     <string name="lossless_output_permission_detail">Permite Dispositivos cercanos para que los auriculares LDAC o LHDC desbloqueen los complementos sin pérdida</string>
-    <string name="cached_songs">Canciones en caché</string>
+    <string name="cached_songs">Offline Vault</string>
     <string name="cached_songs_subtitle">Canciones de YouTube y JioSaavn en la caché de canciones</string>
     <string name="cached_songs_empty">Aún no hay canciones en caché. Las canciones que reproduzcas desde YouTube o JioSaavn aparecerán aquí.</string>
     <string name="cached_song_partial">Parcial</string>

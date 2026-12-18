@@ -637,11 +637,9 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
         ) {
             val indicatorModifier = Modifier.size(22.dp)
             if (refreshing) {
-                CircularProgressIndicator(
-                    modifier = indicatorModifier,
+                com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = 24.dp,
                     color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.5.dp,
-                    strokeCap = StrokeCap.Round,
                 )
             } else {
                 CircularProgressIndicator(

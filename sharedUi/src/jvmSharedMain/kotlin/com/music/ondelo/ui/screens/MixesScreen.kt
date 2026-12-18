@@ -126,7 +126,9 @@ fun MixesScreen(
                 return@LazyColumn
             }
             when (state) {
-                is UiState.Loading -> feedSkeleton()
+                is UiState.Loading -> item(key = "mixes:loading", contentType = "loading") {
+                    com.music.ondelo.ui.components.OndeloLoadingState()
+                }
                 is UiState.Error -> item(key = "error", contentType = "message") {
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }

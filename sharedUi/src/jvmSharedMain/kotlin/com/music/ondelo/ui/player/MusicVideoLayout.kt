@@ -199,10 +199,9 @@ internal fun FullscreenVideoPlayer(
 @Composable
 internal fun VideoLoadingBackdrop(modifier: Modifier = Modifier) {
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
+        com.music.ondelo.ui.components.OndeloLoadingMark(
+            size = 38.dp,
             color = Color.White,
-            strokeWidth = 3.dp,
-            modifier = Modifier.size(36.dp),
         )
     }
 }

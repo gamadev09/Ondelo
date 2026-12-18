@@ -164,8 +164,11 @@ class DesktopAudioPlayer {
         return "http://127.0.0.1:$proxyPort/stream?id=$encoded"
     }
 
-    /** [song] on this computer: a file of yours, a download, or an addon's copy fetched earlier. */
-    private fun fileFor(song: Song): File? = DesktopLocalStore.downloadedFileFor(song.videoId) ?: BetterCopies.existing(song)
+    /** [song] on this computer: a file of yours, a download, Offline Vault, or an addon's copy fetched earlier. */
+    private fun fileFor(song: Song): File? =
+        DesktopLocalStore.downloadedFileFor(song.videoId)
+            ?: DesktopLocalStore.vaultFileFor(song.videoId)
+            ?: BetterCopies.existing(song)
 
     /** Says what's playing, as the file itself has it. */
     private fun describe(song: Song, file: File) {
@@ -184,6 +187,7 @@ class DesktopAudioPlayer {
         val next = _queue.value.getOrNull(_queueIndex.value + 1)
         BetterCopies.keepOnly(listOfNotNull(song, next))
         improveJob = scope.launch {
+            DesktopLocalStore.cacheSongInVault(song)
             val file = fileFor(song)
             if (file != null) describe(song, file) else BetterCopies.fetch(song)?.let { changeOver(song, it) }
             if (next != null && fileFor(next) == null) BetterCopies.fetch(next)
@@ -222,7 +226,9 @@ class DesktopAudioPlayer {
                         return@createContext
                     }
 
-                    val localFile = DesktopLocalStore.downloadedFileFor(videoId) ?: File(videoId).takeIf { it.exists() }
+                    val localFile = DesktopLocalStore.downloadedFileFor(videoId)
+                        ?: DesktopLocalStore.vaultFileFor(videoId)
+                        ?: File(videoId).takeIf { it.exists() }
                     if (localFile != null && localFile.isFile) {
                         serveLocalFile(exchange, localFile)
                         return@createContext
@@ -432,7 +438,18 @@ class DesktopAudioPlayer {
         }
     }
 
+    private fun fullAfFilter(eq: String = DesktopEqualizer.mpvAfFilter()): String =
+        if (eq.isBlank()) MIX_FILTER else "$MIX_FILTER,$eq"
+
+    private fun applyEqualizerFilter(eq: String) {
+        val af = fullAfFilter(eq).replace("\\", "\\\\").replace("\"", "\\\"")
+        scope.launch {
+            sendCommand("""{"command":["set_property","af","$af"]}""")
+        }
+    }
+
     private fun launchMpv(socket: String, vararg more: String): Process {
+        DesktopEqualizer.onChanged = ::applyEqualizerFilter
         cleanupIpcPath(socket)
         return ProcessBuilder(
             DesktopBinaries.mpv,
@@ -447,7 +464,7 @@ class DesktopAudioPlayer {
             "--cache-pause=no",
             "--demuxer-readahead-secs=15",
             "--input-ipc-server=$socket",
-            "--af=$MIX_FILTER",
+            "--af=${fullAfFilter()}",
             "--really-quiet",
             // Sonora shows itself in Windows' media controls (WindowsMediaControls), not mpv.
             *(if (isWindows) arrayOf("--media-controls=no") else emptyArray()),

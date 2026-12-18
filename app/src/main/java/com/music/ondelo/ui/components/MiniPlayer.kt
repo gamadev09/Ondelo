@@ -510,10 +510,9 @@ fun MiniPlayer(
             Spacer(Modifier.width(TRANSPORT_GAP))
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
+                    com.music.ondelo.ui.components.OndeloLoadingMark(
+                        size = SPINNER_SIZE + 4.dp,
                         color = MaterialTheme.colorScheme.onBackground,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(SPINNER_SIZE),
                     )
                 }
             } else {

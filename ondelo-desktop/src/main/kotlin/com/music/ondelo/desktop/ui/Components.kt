@@ -644,7 +644,7 @@ internal fun Modifier.centred(padding: PaddingValues): Modifier = fillMaxSize().
 @Composable
 internal fun LoadingState(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(64.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = ink(0.7f), strokeWidth = 2.5.dp, modifier = Modifier.size(26.dp))
+        com.music.ondelo.ui.components.OndeloLoadingMark(size = 40.dp, color = Color.White)
     }
 }
 

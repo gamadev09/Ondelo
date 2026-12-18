@@ -11,11 +11,10 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.MicNone
+import com.music.ondelo.ui.icons.BitChordIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,7 +65,7 @@ internal fun SongMenuOverlay(
         Action("Add to Queue", Icons.AutoMirrored.Outlined.QueueMusic) { app.player.appendToQueue(listOf(song)) }
         MenuDivider()
         val liked = app.isLiked(song)
-        Action(if (liked) "Remove From Liked" else "Like", Icons.Outlined.FavoriteBorder) { app.toggleLike(song) }
+        Action(if (liked) "Remove From Liked" else "Like", if (liked) BitChordIcons.Check else BitChordIcons.Plus) { app.toggleLike(song) }
         Action("Add to Playlist…", Icons.AutoMirrored.Outlined.PlaylistAdd) { app.addingToPlaylist = song }
         if (online) {
             when {
@@ -75,7 +74,7 @@ internal fun SongMenuOverlay(
                 else -> Action("Download", Icons.Outlined.FileDownload) { app.download(song) }
             }
             MenuDivider()
-            Action("Go to Artist", Icons.Outlined.MicNone) { app.openArtist(song) }
+            Action("Go to Artist", BitChordIcons.Artist) { app.openArtist(song) }
             Action("Go to Album", Icons.Outlined.Album) { app.openAlbum(song) }
             Action("Copy Link", Icons.Outlined.Link) { app.copyLink(song) }
         }

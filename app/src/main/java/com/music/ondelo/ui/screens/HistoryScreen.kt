@@ -67,7 +67,9 @@ fun HistoryScreen(
             Spacer(Modifier.height(12.dp))
         }
         when (state) {
-            is UiState.Loading -> songListSkeleton(count = 10, keyPrefix = "skeleton:history")
+            is UiState.Loading -> item(key = "history:loading", contentType = "loading") {
+                com.music.ondelo.ui.components.OndeloLoadingState()
+            }
 
             is UiState.Error -> item(key = "history:message") {
                 MessageState(

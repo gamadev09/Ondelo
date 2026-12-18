@@ -110,8 +110,14 @@ internal fun MoodPage(app: AppState, page: Page.Mood, padding: PaddingValues) {
 /** Anything the account is needed for says so, and offers the way in. */
 @Composable
 internal fun ErrorState(app: AppState, error: UiState.Error, padding: PaddingValues, again: () -> Unit) {
-    if ("401" in error.message || "sign in" in error.message.lowercase()) {
+    val msg = error.message.lowercase()
+    val isOffline = "resolve host" in msg || "unable to resolve" in msg || "unknownhost" in msg ||
+        "failed to connect" in msg || "network is unreachable" in msg || "no route to host" in msg ||
+        "sockettimeout" in msg || "connectexception" in msg || "no internet" in msg
+    if ("401" in error.message || "sign in" in msg) {
         MessageState(Icons.Rounded.AccountCircle, "Log In to Your Account", "YouTube Music only shows this to people who are logged in.", Modifier.centred(padding), "Log In", app::startSignIn)
+    } else if (isOffline) {
+        MessageState(Icons.Rounded.CloudOff, "No internet connection", "Open your library to see Offline Vault and downloaded songs", Modifier.centred(padding), "Try Again", again)
     } else {
         MessageState(Icons.Rounded.CloudOff, "Couldn't Load This", error.message, Modifier.centred(padding), "Try Again", again)
     }

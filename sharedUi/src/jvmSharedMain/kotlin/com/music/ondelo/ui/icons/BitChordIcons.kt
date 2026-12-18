@@ -569,6 +569,39 @@ object BitChordIcons {
         }.build()
     }
 
+    /** Tilted stage microphone — matching Android's SF music.microphone artist glyph. */
+    val Artist: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_artist",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            // Mic grille head (circle centered at 15.5, 8.5, radius 3.6)
+            path(
+                stroke = stroke,
+                strokeLineWidth = STROKE,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(19.1f, 8.5f)
+                arcTo(3.6f, 3.6f, 0f, true, true, 11.9f, 8.5f)
+                arcTo(3.6f, 3.6f, 0f, true, true, 19.1f, 8.5f)
+                close()
+                // Diagonal band across grille
+                moveTo(13.0f, 6.0f)
+                lineTo(18.0f, 11.0f)
+                // Tapered handle going down-left
+                moveTo(12.8f, 11.0f)
+                lineTo(5.6f, 16.6f)
+                lineTo(7.4f, 18.4f)
+                lineTo(13.0f, 11.2f)
+                // Cord tail
+                moveTo(6.3f, 17.7f)
+                lineTo(4.5f, 19.5f)
+            }
+        }.build()
+    }
+
     /** Arrow pointing down into a tray — offline download. */
     val Download: ImageVector by lazy {
         ImageVector.Builder(

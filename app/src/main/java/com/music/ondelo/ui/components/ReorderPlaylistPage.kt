@@ -134,10 +134,9 @@ fun ReorderPlaylistPage(
                 ),
             ) {
                 if (saving) {
-                    CircularProgressIndicator(
-                        strokeWidth = 2.dp,
+                    com.music.ondelo.ui.components.OndeloLoadingMark(
+                        size = 18.dp,
                         color = palette.onBackground,
-                        modifier = Modifier.size(16.dp),
                     )
                 } else {
                     Text(stringResource(R.string.save_order))
@@ -153,10 +152,9 @@ fun ReorderPlaylistPage(
                     .height(200.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator(
-                    strokeWidth = 2.5.dp,
+                com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = 28.dp,
                     color = palette.onBackground,
-                    modifier = Modifier.size(26.dp),
                 )
             }
 

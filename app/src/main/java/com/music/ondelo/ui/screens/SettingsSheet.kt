@@ -164,7 +164,6 @@ import com.music.ondelo.data.sources.DeviceCodecs
 import com.music.ondelo.data.settings.AudioQuality
 import com.music.ondelo.data.settings.DownloadQuality
 import com.music.ondelo.data.settings.ThemeMode
-import com.music.ondelo.data.settings.PlayerTheme
 import com.music.ondelo.data.stats.Backup
 import com.music.ondelo.playback.AudioCache
 import kotlinx.coroutines.launch
@@ -227,7 +226,6 @@ fun SettingsScreen(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
-    val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
@@ -371,7 +369,7 @@ fun SettingsScreen(
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
                 // them is named on the row itself.
-                row(accountTitle, "scrobbling", "last.fm", "listenbrainz", "profile", "sync") {
+                row(accountTitle, "profile", "sync", "youtube") {
                     val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
                     SettingsRow(
                         icon = SfIcons.Person,
@@ -425,45 +423,6 @@ fun SettingsScreen(
                     badge = stringResource(R.string.in_use).takeIf { metered == true },
                     value = cellularQuality.localizedLabel(),
                     onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_CELLULAR) },
-                )
-            }
-            val dolbyAtmosTitle = stringResource(R.string.dolby_atmos)
-            row(dolbyAtmosTitle, "surround", "e-ac-3", "audio format") {
-                SettingsRow(
-                    iconPainter = painterResource(R.drawable.ic_dolby_atmos),
-                    title = dolbyAtmosTitle,
-                    subtitle = stringResource(
-                        if (dolbyAtmosSupported) {
-                            R.string.dolby_atmos_subtitle
-                        } else {
-                            R.string.dolby_atmos_unavailable
-                        },
-                    ),
-                    enabled = dolbyAtmosSupported,
-                    trailing = {
-                        IosSwitch(
-                            checked = dolbyAtmos && dolbyAtmosSupported,
-                            onCheckedChange = AppSettings::setDolbyAtmos,
-                            enabled = dolbyAtmosSupported,
-                        )
-                    },
-                    onClick = { AppSettings.setDolbyAtmos(!dolbyAtmos) },
-                )
-            }
-        }
-
-        if (shows(SettingsCategory.MUSIC_SOURCES)) SearchableSettingsGroup(
-            search,
-            header = stringResource(R.string.settings_music_sources),
-        ) {
-            val sourceTitle = stringResource(R.string.source)
-            val sourceSubtitle = stringResource(R.string.sources_subtitle)
-            row(sourceTitle, sourceSubtitle, "addon", "lossless", "music sources") {
-                SettingsRow(
-                    icon = SfIcons.Extension,
-                    title = sourceTitle,
-                    subtitle = sourceSubtitle,
-                    onClick = onSources,
                 )
             }
         }
@@ -755,46 +714,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.LYRICS_CHORDS)) SearchableSettingsGroup(
-            search,
-            header = stringResource(R.string.settings_lyrics_chords),
-        ) {
-            val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
-            row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch", "providers") {
-                SettingsRow(
-                    icon = SfIcons.Language,
-                    title = lyricsSourcesTitle,
-                    subtitle = lyricsSources
-                        .sortedBy { it.ordinal }
-                        .joinToString(", ") { it.label }
-                        .ifEmpty { stringResource(R.string.no_lyrics_sources_enabled) },
-                    trailing = { Chevron() },
-                    onClick = onLyricsSources,
-                )
-            }
-            val translationLanguageTitle = stringResource(R.string.translation_language)
-            row(translationLanguageTitle, "lyrics", "translate", "romanisation") {
-                SettingsRow(
-                    icon = SfIcons.Translate,
-                    title = translationLanguageTitle,
-                    subtitle = if (translationLanguage.isBlank()) {
-                        stringResource(R.string.translation_language_subtitle)
-                    } else {
-                        translationLanguageName(
-                            translationLanguage,
-                            AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault(),
-                        )
-                    },
-                    trailing = { Chevron() },
-                    onClick = onTranslationLanguage,
-                )
-            }
-        }
-
-        if (shows(SettingsCategory.PERSONALISATION)) SearchableSettingsGroup(
-            search,
-            header = stringResource(R.string.settings_personalisation),
-        ) {
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             val selectedTasteGenres by com.music.ondelo.data.recommendations.TastePreferences.selectedGenres.collectAsStateWithLifecycle()
             val favGenresTitle = stringResource(R.string.settings_favourite_genres)
             row(favGenresTitle, "genres", "taste", "home", "new", "recommendations", "personalisation") {
@@ -834,9 +754,6 @@ fun SettingsScreen(
                     }
                 }
             }
-        }
-
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
@@ -875,20 +792,6 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setReduceDynamicBlur(!reduceDynamicBlur) },
-                )
-            }
-            val playerThemeTitle = stringResource(R.string.player_theme)
-            row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur") {
-                SettingsRow(
-                    icon = SfIcons.Gradient,
-                    title = playerThemeTitle,
-                    subtitle = playerTheme.description(),
-                )
-                SegmentedControl(
-                    options = PlayerTheme.entries.map { it.localizedLabel() },
-                    selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
-                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
@@ -1333,24 +1236,6 @@ private fun ThemeMode.localizedLabel(): String = stringResource(
         ThemeMode.SYSTEM -> R.string.system
         ThemeMode.LIGHT -> R.string.light
         ThemeMode.DARK -> R.string.dark
-    },
-)
-
-@Composable
-private fun PlayerTheme.localizedLabel(): String = stringResource(
-    when (this) {
-        PlayerTheme.DEFAULT -> R.string.player_theme_default
-        PlayerTheme.LEGACY -> R.string.player_theme_legacy
-        PlayerTheme.SIMPLE -> R.string.player_theme_simple
-    },
-)
-
-@Composable
-private fun PlayerTheme.description(): String = stringResource(
-    when (this) {
-        PlayerTheme.DEFAULT -> R.string.player_theme_default_subtitle
-        PlayerTheme.LEGACY -> R.string.player_theme_legacy_subtitle
-        PlayerTheme.SIMPLE -> R.string.player_theme_simple_subtitle
     },
 )
 

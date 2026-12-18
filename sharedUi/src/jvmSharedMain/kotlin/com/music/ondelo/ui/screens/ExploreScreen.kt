@@ -112,7 +112,7 @@ fun ExploreScreen(
                 }
                 when (state) {
                     UiState.Loading -> item(key = "skeleton", contentType = "skeleton") {
-                        ExploreSkeletonRows(columns)
+                        com.music.ondelo.ui.components.OndeloLoadingState()
                     }
                     is UiState.Error -> item(key = "error", contentType = "error") {
                         MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
@@ -128,14 +128,6 @@ fun ExploreScreen(
                             ) { shelf ->
                                 Shelf(shelf = shelf, onItemClick = onShelfItemClick)
                             }
-                        }
-                        // Moods and genres grid.
-                        items(
-                            items = rows,
-                            key = { row -> row.first().let { "${it.browseId}|${it.params}" } },
-                            contentType = { "mood-row" },
-                        ) { row ->
-                            MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
                         }
                         // Tier 5: Global new releases & worldwide charts, clearly separated at the bottom.
                         if (onShelfItemClick != null && globalNewShelves.isNotEmpty()) {

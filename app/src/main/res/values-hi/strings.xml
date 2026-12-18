@@ -236,7 +236,7 @@
     <string name="no_results">कोई नतीजे नहीं मिले</string>
     <string name="downloaded_playlist_empty">इस प्लेलिस्ट का कुछ भी इस डिवाइस पर मौजूद नहीं है</string>
     <string name="no_local_audio_found">इस डिवाइस पर कोई ऑडियो फ़ाइल नहीं मिली</string>
-    <string name="no_internet_connection">इंटरनेट कनेक्शन नहीं है</string>
+    <string name="no_internet_connection">इंटरनेट कनेक्शन नहीं है\nकैश किए गए और डाउनलोड किए गए गाने देखने के लिए अपनी लाइब्रेरी खोलें</string>
     <string name="youtube_request_rejected">YouTube Music ने अनुरोध अस्वीकार कर दिया। फिर से साइन इन करने की कोशिश करें।</string>
     <string name="something_went_wrong">कुछ गड़बड़ हो गई</string>
     <string name="unknown_artist">अज्ञात कलाकार</string>

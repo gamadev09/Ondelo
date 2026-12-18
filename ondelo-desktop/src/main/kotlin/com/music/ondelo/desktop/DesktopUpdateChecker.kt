@@ -28,6 +28,7 @@ internal object DesktopUpdateChecker {
             val req = Request.Builder()
                 .url(LATEST_RELEASE_URL)
                 .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "Ondelo-Desktop/$CURRENT_VERSION")
                 .build()
             val body = Http.client.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) resp.body?.string() else null
@@ -48,7 +49,7 @@ internal object DesktopUpdateChecker {
     private fun pickAssetForCurrentOs(release: JsonObject): String? {
         val os = System.getProperty("os.name").orEmpty().lowercase(Locale.ROOT)
         val extensions = when {
-            "win" in os -> listOf(".msi", ".exe")
+            "win" in os -> listOf(".exe", ".msi")
             "mac" in os -> listOf(".dmg", ".pkg")
             else -> listOf(".appimage", ".deb", ".rpm")
         }

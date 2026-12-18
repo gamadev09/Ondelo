@@ -2082,9 +2082,11 @@ class PlaybackService : MediaLibraryService() {
         latestAirPlayMetadata = initialAirPlay
         latestDlnaMetadata = initialDlna
         if (AirPlayController.isStreaming) {
+            spare?.volume = 0f
             AirPlayController.onTrackChanged(initialAirPlay)
         }
         if (DlnaController.isStreaming) {
+            spare?.volume = 0f
             DlnaController.onTrackChanged(initialDlna)
         }
         if (song.thumbnailUrl == null && (song.videoId.startsWith("webdav:") || song.videoId.startsWith("smb:"))) {
@@ -2288,7 +2290,12 @@ class PlaybackService : MediaLibraryService() {
                     }
                 }
             },
-            versionSwapActive = { versionSwapJob?.isActive == true },
+            versionSwapActive = {
+                versionSwapJob?.isActive == true ||
+                    speakers.active ||
+                    AirPlayController.isStreaming ||
+                    DlnaController.isStreaming
+            },
             // Direct Source Stream fetches the next track only in the last
             // seconds before the blend, so the marker waits for its audio:
             // a window shown over a track that may still fall back to YouTube

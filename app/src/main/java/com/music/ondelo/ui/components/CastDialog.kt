@@ -600,10 +600,9 @@ private fun CastDeviceRow(
             }
         }
         when {
-            connecting -> CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
+            connecting -> com.music.ondelo.ui.components.OndeloLoadingMark(
+                size = 18.dp,
                 color = Color.White.copy(alpha = 0.8f),
-                strokeWidth = 1.75.dp,
             )
             connected -> Icon(
                 imageVector = Icons.Rounded.Check,
@@ -624,10 +623,9 @@ private fun SearchingRow() {
             .padding(horizontal = 24.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(20.dp),
+        com.music.ondelo.ui.components.OndeloLoadingMark(
+            size = 22.dp,
             color = Color.White.copy(alpha = 0.7f),
-            strokeWidth = 2.dp,
         )
         Spacer(Modifier.height(12.dp))
         Text(

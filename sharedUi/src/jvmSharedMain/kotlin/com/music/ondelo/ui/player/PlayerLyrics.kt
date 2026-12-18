@@ -1567,10 +1567,9 @@ internal fun TranslationToggleButton(
         onClick = onClick,
     ) {
         if (state is LyricsTranslationUiState.Loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
+            com.music.ondelo.ui.components.OndeloLoadingMark(
+                size = 18.dp,
                 color = tint,
-                strokeWidth = 1.7.dp,
             )
         } else {
             Icon(
@@ -1605,10 +1604,9 @@ internal fun RomanizationToggleButton(
         onClick = onClick,
     ) {
         if (state is LyricsTranslationUiState.Loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
+            com.music.ondelo.ui.components.OndeloLoadingMark(
+                size = 18.dp,
                 color = tint,
-                strokeWidth = 1.7.dp,
             )
         } else {
             Text(
@@ -1664,10 +1662,9 @@ internal fun VocalSeparationToggleButton(
                     strokeWidth = 1.7.dp,
                 )
             } else {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
+                com.music.ondelo.ui.components.OndeloLoadingMark(
+                    size = 18.dp,
                     color = tint,
-                    strokeWidth = 1.7.dp,
                 )
             }
         } else {

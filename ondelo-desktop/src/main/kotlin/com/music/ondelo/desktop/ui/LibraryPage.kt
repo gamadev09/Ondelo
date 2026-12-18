@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,13 +49,15 @@ import com.music.ondelo.ui.icons.BitChordIcons
 internal fun LibraryPage(app: AppState, padding: PaddingValues) {
     val playlists by app.store.playlists.collectAsState()
     val downloads by app.store.downloads.collectAsState()
+    val vault by app.store.vaultSongs.collectAsState()
     val files by app.store.localSongs.collectAsState()
     val account = (app.library as? UiState.Success)?.data
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         item(key = "lists") {
             Column(Modifier.padding(horizontal = Gutter)) {
-                ListRow("Liked Songs", BitChordIcons.HeartFilled, app.liked.size) { app.open(Page.Liked) }
+                ListRow("Liked Songs", BitChordIcons.Check, app.liked.size) { app.open(Page.Liked) }
                 ListRow("Downloads", Icons.Rounded.FileDownload, downloads.size) { app.open(Page.Downloads) }
+                ListRow("Offline Vault", Icons.Rounded.Storage, vault.size) { app.open(Page.Vault) }
                 ListRow("History", Icons.Rounded.History) { app.open(Page.History) }
                 ListRow("Local Files", Icons.Rounded.Dns, files.size) { app.open(Page.Sources) }
             }
