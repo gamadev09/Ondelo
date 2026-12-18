@@ -1,0 +1,21 @@
+name: OndeloWatch
+options:
+  bundleIdPrefix: com.gamadev09.ondelo
+  deploymentTarget:
+    watchOS: "10.0"
+
+targets:
+  OndeloWatch:
+    type: application.watchapp2-container
+    platform: watchOS
+    sources:
+      - path: OndeloWatch
+    info:
+      path: OndeloWatch/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gamadev09.ondelo.ios.watchkitapp
+        PRODUCT_NAME: Ondelo
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "5.9"

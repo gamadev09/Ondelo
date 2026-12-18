@@ -1,0 +1,1440 @@
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  background: #0a0a0e;
+  color: #f5f5f7;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #0a0a0e;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tv-canvas {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #0a0a0e;
+}
+
+/* ── Floating Top Bar (matches TvApp.kt TvTopBar) ─────────────────────── */
+.tv-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 28px 64px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #0a0a0e 0%,
+    rgba(10, 10, 14, 0.96) 65%,
+    rgba(10, 10, 14, 0) 100%
+  );
+}
+
+.tv-topbar > * {
+  pointer-events: auto;
+}
+
+.tv-logo-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+}
+
+.tv-logo-mark i {
+  display: block;
+  width: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.tv-logo-mark i:nth-child(1) { height: 12px; }
+.tv-logo-mark i:nth-child(2) { height: 22px; }
+.tv-logo-mark i:nth-child(3) { height: 32px; }
+.tv-logo-mark i:nth-child(4) { height: 20px; }
+.tv-logo-mark i:nth-child(5) { height: 13px; }
+
+/* Single unified floating capsule */
+.tv-pill-bar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  padding: 6px;
+  border-radius: 999px;
+  background: #1c1c24;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tv-pill-bar > * + * {
+  margin-left: 6px;
+}
+
+.tv-tab-pill {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  border: none;
+  border-radius: 999px;
+  padding: 13px 28px;
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+}
+
+.tv-tab-pill.selected {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.tv-avatar-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.76);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+}
+
+.tv-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tv-tab-pill:focus,
+.tv-avatar-btn:focus,
+.tv-retry-btn:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+  transform: scale(1.05);
+}
+
+/* ── Home Feed (scrolls under floating top bar) ───────────────────────── */
+.tv-page {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.tv-page::-webkit-scrollbar,
+.tv-row::-webkit-scrollbar {
+  display: none;
+}
+
+.tv-feed {
+  padding: 144px 64px 72px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tv-feed > * + * {
+  margin-top: 52px;
+}
+
+.tv-shelf-title {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin-bottom: 20px;
+}
+
+.tv-row {
+  display: flex;
+  overflow-x: auto;
+  padding: 14px 10px 20px;
+  scrollbar-width: none;
+}
+
+.tv-row > * + * {
+  margin-left: 30px;
+}
+
+/* First shelf: Top Picks featured cards (TvCard) */
+.tv-pick-card {
+  flex: 0 0 330px;
+  width: 330px;
+  min-width: 330px;
+  max-width: 330px;
+  height: 420px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.10);
+  background: #17171f;
+  color: #ffffff;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+}
+
+.tv-pick-card:focus {
+  outline: none;
+  transform: scale(1.04);
+  border-color: #ffffff;
+}
+
+.tv-pick-art {
+  width: 330px;
+  height: 318px;
+  background: #1a1a22;
+}
+
+.tv-pick-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tv-pick-footer {
+  flex: 1;
+  padding: 16px 18px;
+  background: #181822;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tv-pick-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-pick-sub {
+  margin-top: 5px;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Subsequent shelves: Square lockups (TvLockup) */
+.tv-lockup {
+  flex: 0 0 286px;
+  width: 286px;
+  min-width: 286px;
+  max-width: 286px;
+  overflow: hidden;
+  background: transparent;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+}
+
+.tv-lockup:focus {
+  outline: none;
+  transform: scale(1.04);
+}
+
+.tv-lockup-art {
+  width: 286px;
+  height: 286px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #1a1a22;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 14px;
+}
+
+.tv-lockup:focus .tv-lockup-art {
+  border-color: #ffffff;
+}
+
+.tv-lockup-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tv-lockup-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-lockup-sub {
+  margin-top: 5px;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.76);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Skeletons & Empty States */
+.skeleton {
+  background: rgba(255, 255, 255, 0.07);
+  border: none;
+}
+
+.tv-skeleton-title {
+  width: 220px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.09);
+  margin-bottom: 18px;
+}
+
+.tv-skeleton-line {
+  width: 180px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.tv-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.tv-empty-title {
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.tv-empty-msg {
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.62);
+  max-width: 560px;
+}
+
+.tv-retry-btn {
+  margin-top: 10px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── Setup Wizard (Welcome → QR Sign-In → Listening) ──────────────────── */
+.setup-root {
+  width: 100vw;
+  height: 100vh;
+  padding: 56px 64px 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 10%, rgba(112, 82, 198, 0.32), transparent 65%),
+    #0a0a0e;
+}
+
+.setup-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 960px;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+}
+
+.setup-page > :first-child {
+  margin-top: auto;
+}
+
+.setup-page > * + * {
+  margin-top: 22px;
+}
+
+.setup-hero {
+  margin-bottom: 6px;
+}
+
+.setup-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 28px;
+  width: 340px;
+}
+
+.setup-stack > * + * {
+  margin-top: 12px;
+}
+
+.setup-stack .setup-btn {
+  width: 100%;
+}
+
+.setup-title {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.setup-msg {
+  font-size: 22px;
+  color: rgba(255, 255, 255, 0.66);
+  max-width: 720px;
+  line-height: 1.4;
+}
+
+.setup-qr-card {
+  display: flex;
+  align-items: center;
+  padding: 32px 40px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.setup-qr-card > * + * {
+  margin-left: 40px;
+}
+
+.setup-qr-steps {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  max-width: 440px;
+}
+
+.setup-qr-steps > * + * {
+  margin-top: 18px;
+}
+
+.setup-step-line {
+  display: flex;
+  align-items: center;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.setup-step-line span {
+  width: 32px;
+  height: 32px;
+  margin-right: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.setup-btn {
+  padding: 15px 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+  font-size: 21px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.setup-btn.primary {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.setup-btn:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+  transform: scale(1.07);
+}
+
+.tv-mood-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tv-mood-card {
+  width: 340px;
+  height: 82px;
+  margin: 0 20px 20px 0;
+  padding: 0 24px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  border-left-width: 8px;
+  background: #17171f;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 22px;
+  font-weight: 600;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+}
+
+.tv-mood-card span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-mood-card:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+  border-color: #ffffff;
+  transform: scale(1.04);
+}
+
+/* ── Search Tab (Tizen 5.5 safe, no flex gap) ─────────────────────────── */
+.search-layout {
+  padding: 144px 64px 64px;
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+}
+
+.search-left {
+  width: 560px;
+  flex-shrink: 0;
+}
+
+.search-box {
+  padding: 18px 24px;
+  border-radius: 16px;
+  background: #17171f;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  font-size: 26px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.kb-key {
+  width: 68px;
+  height: 60px;
+  margin: 0 10px 10px 0;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  background: #1b1b24;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kb-actions {
+  display: flex;
+  margin-top: 8px;
+}
+
+.kb-key.wide {
+  width: auto;
+  padding: 0 22px;
+}
+
+.kb-key.primary {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.kb-key:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+  border-color: #ffffff;
+}
+
+.search-right {
+  flex: 1;
+  margin-left: 48px;
+}
+
+.search-results {
+  display: flex;
+  flex-direction: column;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background: #15151d;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-row:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+}
+
+.search-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  margin-right: 18px;
+  flex-shrink: 0;
+}
+
+.search-meta {
+  min-width: 0;
+}
+
+.search-title {
+  font-size: 25px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-artist {
+  margin-top: 5px;
+  font-size: 20px;
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty-state {
+  font-size: 26px;
+  color: rgba(255, 255, 255, 0.78);
+  padding-top: 24px;
+}
+
+/* ── Settings Tab (Apple TV Split View) ───────────────────────────────── */
+.settings-split {
+  padding: 144px 72px 64px;
+  display: flex;
+  align-items: flex-start;
+  min-height: 100%;
+}
+
+.settings-hero {
+  width: 460px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 48px;
+  margin-right: 64px;
+}
+
+.settings-blurb {
+  margin-top: 28px;
+  font-size: 25px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 420px;
+}
+
+.settings-list {
+  flex: 1;
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-header {
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.68);
+  margin: 24px 0 12px 8px;
+}
+
+.settings-header:first-child {
+  margin-top: 0;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 30px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: #17171f;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setting-row:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+  border-color: #ffffff;
+}
+
+.setting-val {
+  opacity: 0.84;
+}
+
+.np-empty {
+  width: 100vw;
+  height: 100vh;
+  background: #0a0a0e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.np-empty .pill-btn {
+  margin-top: 24px;
+  padding: 14px 32px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: #1c1c24;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.np-empty .pill-btn:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+}
+
+/* ── Album / Playlist / Artist Detail Screen ──────────────────────────── */
+.detail-root {
+  padding: 144px 64px 72px;
+  min-height: 100%;
+}
+
+.detail-split {
+  display: flex;
+  align-items: flex-start;
+}
+
+.detail-left {
+  width: 400px;
+  flex-shrink: 0;
+  margin-right: 56px;
+}
+
+.detail-art {
+  width: 380px;
+  height: 380px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #1a1a22;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.detail-art.artist {
+  border-radius: 999px;
+}
+
+.detail-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-title {
+  margin-top: 24px;
+  font-size: 36px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.detail-sub {
+  margin-top: 10px;
+  font-size: 21px;
+  color: rgba(255, 255, 255, 0.76);
+  line-height: 1.35;
+}
+
+.detail-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.detail-btn {
+  padding: 14px 30px;
+  margin: 0 12px 12px 0;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: #1c1c24;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.detail-btn.primary {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.detail-btn:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+  border-color: #ffffff;
+}
+
+.detail-right {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-tracks {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-track {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background: #15151d;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.detail-track:focus {
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+}
+
+.detail-track-num {
+  width: 40px;
+  font-size: 20px;
+  font-weight: 600;
+  opacity: 0.68;
+  flex-shrink: 0;
+}
+
+.detail-track-thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  object-fit: cover;
+  margin-right: 18px;
+  flex-shrink: 0;
+}
+
+.detail-track-meta {
+  min-width: 0;
+}
+
+.detail-track-title {
+  font-size: 23px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-track-artist {
+  margin-top: 4px;
+  font-size: 19px;
+  opacity: 0.78;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-shelves {
+  margin-top: 44px;
+}
+
+/* ==========================================================================
+   Full player: the Mac app's FullPlayerView on a TV.
+   No flex `gap`, `inset` or `aspect-ratio`: the TV's browser (Chromium 69) predates them.
+   ========================================================================== */
+
+.fp-root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  color: #fff;
+  /* Under the blurred backdrop, for the moment before the cover arrives: the desktop's colour. */
+  background: #000;
+}
+
+/* The cover, and its clip when it has one, blurred behind everything: the desktop's
+   ArtworkBackdrop. Drawn into a 320x180 box and scaled 8.1 times (1920/320, then the desktop's
+   1.35 overscan); 12.5px of blur at that size is the desktop's 75px at full size. */
+.fp-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 72px;
+  box-sizing: border-box;
+}
+
+.fp-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 620px;
+  margin: 0 auto;
+}
+
+.fp-stage.fp-solo .fp-deck {
+  width: 680px;
+}
+
+.fp-cover {
+  width: 620px;
+  height: 620px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.fp-stage.fp-solo .fp-cover {
+  width: 680px;
+  height: 680px;
+}
+
+.fp-cover {
+  position: relative;
+}
+
+.fp-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* The animated artwork, over the still cover and hidden until its first frame is playing. */
+.fp-cover-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.fp-cover-canvas.ready {
+  opacity: 1;
+}
+
+.fp-meta {
+  margin-top: 30px;
+}
+
+.fp-title {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fp-artist {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fp-scrubber {
+  margin-top: 26px;
+  padding: 12px 0 4px;
+  border-radius: 14px;
+  outline: none;
+}
+
+.fp-scrubber-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+  transition: height 0.15s ease;
+}
+
+.fp-scrubber:focus .fp-scrubber-track {
+  height: 14px;
+}
+
+.fp-scrubber-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.fp-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 20px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.fp-transport {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.fp-transport-btn {
+  width: 92px;
+  height: 92px;
+  margin: 0 22px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.fp-transport-btn.fp-play {
+  width: 112px;
+  height: 112px;
+}
+
+.fp-transport-btn:focus,
+.fp-disc:focus,
+.fp-queue-row:focus {
+  outline: none;
+  background: #fff;
+  color: #0a0a0e;
+  transform: scale(1.06);
+}
+
+.fp-pane {
+  position: relative;
+  width: 52%;
+  height: 100%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 130px 0 60px 40px;
+}
+
+/* --- Lyrics --- */
+
+.fp-lyrics {
+  overflow: hidden;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+}
+
+.fp-lyrics-empty {
+  display: flex;
+  align-items: center;
+  font-size: 30px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* Each row's fade, blur, size and scroll are set inline (see LyricsPane): the phone's falloff
+   and handover. What is left here is colour: sung white, not yet sung held back at 45%. */
+.fp-line {
+  margin-bottom: 0.5em;
+  color: #fff;
+}
+
+.fp-line.future {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.fp-line.fp-line-end {
+  text-align: right;
+}
+
+.fp-word {
+  display: inline-block;
+}
+
+/* The line being sung: each word waits grey, then fades to white over the time it's sung.
+   The fade's length is set per word as it starts (LyricsPane). */
+.fp-line.singing .fp-word {
+  color: rgba(255, 255, 255, 0.45);
+  transition-property: color, text-shadow;
+  transition-timing-function: ease-out;
+}
+
+.fp-line.singing .fp-word.lit {
+  color: #fff;
+}
+
+/* A long held note glows while it's sung. */
+.fp-line.singing .fp-word.glow {
+  text-shadow: 0 0 0.3em rgba(255, 255, 255, 0.6);
+}
+/* The answering voice: smaller and a shade behind, hung under the line it answers. */
+.fp-background-vocal {
+  margin-top: 0.15em;
+  font-size: 0.68em;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+/* A break between verses takes no room until it plays, then counts itself out in three dots. */
+.fp-gap {
+  display: flex;
+  align-items: center;
+  height: 0;
+  margin-bottom: 0;
+  line-height: 0;
+  overflow: hidden;
+  transition: height 0.4s cubic-bezier(0.41, 0, 0.12, 0.99), margin 0.4s cubic-bezier(0.41, 0, 0.12, 0.99);
+}
+
+.fp-gap.active {
+  /* Room for the dots whole: they sit in the middle of the row, not on a text baseline. */
+  height: 0.6em;
+  margin-bottom: 0.5em;
+}
+
+.fp-gap span {
+  display: inline-block;
+  flex: none;
+  width: 0.38em;
+  height: 0.38em;
+  margin: 0 0.15em 0 0;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.25;
+}
+.fp-lyrics-source {
+  margin-top: 1.4em;
+  font-size: 20px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* --- Queue --- */
+
+.fp-queue {
+  overflow: hidden;
+}
+
+.fp-queue-title {
+  margin-bottom: 18px;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.fp-queue-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+}
+
+.fp-queue-row.current {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.fp-queue-row img,
+.fp-queue-blank {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  margin-right: 18px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.fp-queue-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fp-queue-name {
+  font-size: 24px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fp-queue-artist {
+  margin-top: 4px;
+  font-size: 19px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.fp-queue-row:focus .fp-queue-artist {
+  color: rgba(10, 10, 14, 0.6);
+}
+
+/* --- Round buttons, top right --- */
+
+.fp-top {
+  position: absolute;
+  top: 40px;
+  right: 72px;
+  display: flex;
+}
+
+.fp-disc {
+  width: 64px;
+  height: 64px;
+  margin-left: 16px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.fp-disc.active {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* ---- Waiting for the phone ---- */
+.tv-wait {
+  /* Not fixed: Tizen's Chromium 69 sizes fixed boxes against a 980px layout viewport. */
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  color: #fff;
+  text-align: center;
+}
+.tv-wait-title { margin: 44px 0 0; font-size: 56px; font-weight: 700; letter-spacing: -0.5px; }
+.tv-wait-msg { margin: 18px 0 0; max-width: 980px; font-size: 28px; line-height: 1.35; color: rgba(255, 255, 255, 0.62); }
+.tv-wait-status {
+  display: flex;
+  align-items: center;
+  margin-top: 40px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 22px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.tv-wait-dot {
+  width: 12px; height: 12px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+.tv-wait-status.online .tv-wait-dot { background: #30d158; }
+.tv-wait-settings { margin-top: 56px; min-width: 240px; }
+
+.setting-input {
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  outline: none;
+  background: #ffffff;
+  color: #0a0a0e;
+  border-color: #ffffff;
+}
+
+/* A break in the second voice's part sits on its side. */
+.fp-gap.fp-line-end {
+  justify-content: flex-end;
+}
+
+/* ---- Full look (quality.ts): newer TVs ---- */
+
+/* The cover blurred behind everything: the desktop's ArtworkBackdrop. Drawn into a 320x180 box
+   and scaled 8.1 times (1920/320, then the desktop's 1.35 overscan); 12.5px of blur at that size
+   is the desktop's 75px at full size. */
+.fp-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.fp-backdrop-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 320px;
+  height: 180px;
+  margin: -90px 0 0 -160px;
+  transform: scale(8.1);
+  filter: blur(12.5px);
+  /* Its own layer, drawn once: the lyrics moving over it don't make it blur again. */
+  will-change: transform;
+}
+
+.fp-backdrop-art img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* White text stays readable over the brightest of covers. */
+.fp-backdrop-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+/* The line being sung: each word lit up to a feathered edge that travels across it, unsung
+   ahead of it. --a and --b are set as it goes; until then the whole word waits unsung. */
+/* No lift: words dropping back as a line ends shook it while it scrolled away. */
+.fp-full .fp-word {
+  transition: text-shadow 0.6s ease-out;
+}
+
+.fp-full .fp-line.singing .fp-word {
+  color: transparent;
+  background-image: linear-gradient(to right, #fff var(--a, -2em), rgba(255, 255, 255, 0.45) var(--b, -1em));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+
+/* A held note glows while it's sung. */
+.fp-full .fp-line.singing .fp-word.glow {
+  text-shadow: 0 0 0.3em rgba(255, 255, 255, 0.6);
+}
+
+/* Full: the backing vocal's room opens under its line just before it's sung and folds away once
+   it's done (Kotlin's revealBacking): the words fade in ahead of the room, rising the last few
+   pixels from a hair smaller. Light shows it all along. */
+.fp-full .fp-back {
+  height: 0;
+  overflow: hidden;
+  transition: height 450ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fp-full .fp-back.open {
+  transition: height 400ms cubic-bezier(0.41, 0, 0.12, 0.99);
+}
+
+.fp-full .fp-back .fp-background-vocal {
+  opacity: 0;
+  transform: translateY(0.18em) scale(0.94);
+  transform-origin: left top;
+  transition: opacity 250ms ease-out, transform 450ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fp-full .fp-line-end .fp-back .fp-background-vocal {
+  transform-origin: right top;
+}
+
+.fp-full .fp-back.open .fp-background-vocal {
+  opacity: 0.72;
+  transform: none;
+  transition: opacity 250ms ease-out, transform 400ms cubic-bezier(0.41, 0, 0.12, 0.99);
+}
+
+/* Mirrored translation / romanization sub-line under each lyric line */
+.fp-sub-line {
+  margin-top: 0.22em;
+  font-size: 0.62em;
+  line-height: 1.3;
+  font-weight: 500;
+  opacity: 0.78;
+  white-space: pre-line;
+}
+.fp-sub-row + .fp-sub-row {
+  margin-top: 0.16em;
+}

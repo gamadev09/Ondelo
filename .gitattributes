@@ -1,0 +1,2 @@
+native/ffmpeg/build.sh text eol=lf
+*.exe filter=lfs diff=lfs merge=lfs -text

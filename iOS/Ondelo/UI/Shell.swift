@@ -1,0 +1,156 @@
+import SwiftUI
+
+// The Android app's floating chrome (`FloatingBottomBar`, `PlayerDock`): an
+// icon-only glass tab bar at the foot of the screen with the mini player
+// floating just above it, both inset from the screen's edges.
+
+/// Height the floating bars take from the bottom of every page, so content
+/// can scroll clear of them.
+enum FloatingBars {
+    static let tabBarHeight: CGFloat = 56
+    static let miniPlayerHeight: CGFloat = 58
+    static let gap: CGFloat = 8
+    static let lift: CGFloat = 6
+
+    @MainActor static func inset(hasMiniPlayer: Bool) -> CGFloat {
+        tabBarHeight + lift + 8 + (hasMiniPlayer ? miniPlayerHeight + gap : 0)
+    }
+}
+
+struct FloatingTabBar: View {
+    @Binding var selection: AppTab
+    var onReselect: (AppTab) -> Void = { _ in }
+    @Namespace private var pill
+
+    private let tabs: [(AppTab, String, String)] = [
+        (.home, "house.fill", "Home"),
+        (.explore, "square.grid.2x2.fill", "Explore"),
+        (.library, "square.stack.fill", "Library"),
+        (.search, "magnifyingglass", "Search"),
+    ]
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(tabs, id: \.0) { tab, icon, label in
+                let selected = selection == tab
+                Button {
+                    if selected { onReselect(tab) }
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { selection = tab }
+                } label: {
+                    Image(systemName: icon)
+                        .font(.system(size: 21, weight: .semibold))
+                        .scaleEffect(selected ? 1.08 : 1)
+                        .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.62))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: FloatingBars.tabBarHeight - 8)
+                        .background {
+                            if selected {
+                                Capsule().fill(Color.primary.opacity(0.16))
+                                    .matchedGeometryEffect(id: "tab", in: pill)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(LocalizedStringKey(label)))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .glass(Capsule())
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+/// The bar that stands for the player while it's closed (Android `PlayerDock`).
+struct MiniPlayer: View {
+    @Environment(PlayerController.self) private var player
+    @Environment(NavigationModel.self) private var navigation
+
+    var body: some View {
+        if let song = player.currentSong {
+            HStack(spacing: 12) {
+                ArtworkView(url: song.artwork(120), localFile: song.offlineArtwork, cornerRadius: 8)
+                    .frame(width: 44, height: 44)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(song.title).type(.titleMedium).lineLimit(1)
+                    Text(song.artist).type(.bodyMedium).foregroundStyle(Color.primary.opacity(0.6)).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // VoiceOver: the song reads as one button that opens the player.
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Opens Now Playing")
+                .accessibilityAction { navigation.showNowPlaying = true }
+                Button { player.next() } label: {
+                    Image(systemName: "forward.fill").font(.system(size: 22))
+                        .frame(width: 44, height: 44)
+                }
+                .disabled(!player.hasNext)
+                .accessibilityLabel("Next")
+                Button { player.togglePlayPause() } label: {
+                    Group {
+                        if player.isBuffering && !player.isPlaying {
+                            ProgressView()
+                        } else {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 24))
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                    }
+                    .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+            .padding(.leading, 7)
+            .padding(.trailing, 8)
+            .frame(height: FloatingBars.miniPlayerHeight)
+            .background(alignment: .leading) {
+                // How far through the song, as a lighter wash of the artwork's colour.
+                GeometryReader { geo in
+                    Rectangle()
+                        .fill(player.palette.backdrop.first ?? .white)
+                        .opacity(0.35)
+                        .frame(width: player.duration > 0 ? geo.size.width * min(1, player.currentTime / player.duration) : 0)
+                        .animation(.linear(duration: 0.25), value: player.currentTime)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .glass(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .onTapGesture { navigation.showNowPlaying = true }
+            .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+                if value.translation.height < -30 { navigation.showNowPlaying = true }
+                else if value.translation.width < -50 { player.next() }
+                else if value.translation.width > 50 { player.previous() }
+            })
+            .contextMenu { SongMenuItems(song: song) }
+        }
+    }
+}
+
+/// The mini player over the tab bar, pinned to the foot of the window.
+struct FloatingBarsOverlay: View {
+    @Environment(NavigationModel.self) private var navigation
+    @Environment(PlayerController.self) private var player
+
+    var body: some View {
+        @Bindable var navigation = navigation
+        VStack(spacing: FloatingBars.gap) {
+            if player.currentSong != nil {
+                MiniPlayer()
+                    .padding(.horizontal, pageGutter)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            FloatingTabBar(selection: $navigation.tab) { tab in
+                navigation.paths[tab] = NavigationPath()
+            }
+            .padding(.horizontal, 19)
+        }
+        .frame(maxWidth: 440)
+        .padding(.bottom, FloatingBars.lift)
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.currentSong == nil)
+    }
+}

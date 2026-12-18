@@ -1,0 +1,21 @@
+{
+  "name": "sonora-tizen-tv",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "preact": "^10.25.4",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.9.3",
+    "@types/qrcode": "^1.5.6",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}
