@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ubuntu:22.04
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,20 +26,19 @@ jobs:
       - name: Download precompiled ps3toolchain (PSL1GHT)
         run: |
           curl -sSL https://github.com/bucanero/ps3toolchain/releases/download/ubuntu-latest-fad3b5fb/ps3dev-ubuntu-latest-2020-08-31.tar.gz | tar xz -C /
-          echo "PS3DEV=/usr/local/ps3dev" >> "$GITHUB_ENV"
-          echo "PSL1GHT=/usr/local/ps3dev" >> "$GITHUB_ENV"
-          echo "/usr/local/ps3dev/bin" >> "$GITHUB_PATH"
-          echo "/usr/local/ps3dev/ppu/bin" >> "$GITHUB_PATH"
-          echo "/usr/local/ps3dev/spu/bin" >> "$GITHUB_PATH"
-          ls -la /usr/local/ps3dev || ls -la /ps3dev || true
+          if [ -d /ps3dev ]; then
+            ROOT=/ps3dev
+          else
+            ROOT=/usr/local/ps3dev
+          fi
+          echo "PS3DEV=$ROOT" >> "$GITHUB_ENV"
+          echo "PSL1GHT=$ROOT" >> "$GITHUB_ENV"
+          echo "$ROOT/bin" >> "$GITHUB_PATH"
+          echo "$ROOT/ppu/bin" >> "$GITHUB_PATH"
+          echo "$ROOT/spu/bin" >> "$GITHUB_PATH"
 
       - name: Build Ondelo-ps3.pkg
         run: |
-          if [ -d /ps3dev ] && [ ! -d /usr/local/ps3dev ]; then
-            export PS3DEV=/ps3dev
-            export PSL1GHT=/ps3dev
-            export PATH="/ps3dev/bin:/ps3dev/ppu/bin:/ps3dev/spu/bin:$PATH"
-          fi
           cd ps3
           make clean
           make pkg

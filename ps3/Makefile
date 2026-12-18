@@ -3,64 +3,44 @@
 
 .SUFFIXES:
 ifeq ($(strip $(PSL1GHT)),)
-$(error "Please set PSL1GHT in your environment. export PSL1GHT=<path to>/psl1ght")
+$(error "Please set PSL1GHT in your environment")
 endif
 
 include $(PSL1GHT)/ppu_rules
 
 TARGET      := Ondelo-ps3
 BUILD       := build
-SOURCES     := source
-INCLUDES    := source
-DATA        :=
 TITLE       := Ondelo
 APPID       := ONDL00001
 CONTENTID   := UP0001-$(APPID)_00-ONDELOPS3REC0001
-PKGFILES    := pkg
 
-CFLAGS      := -g -O2 -Wall -mcpu=cell $(MACHDEP) $(INCLUDE)
-CXXFLAGS    := $(CFLAGS)
-LDFLAGS     := $(MACHDEP) -Wl,-Map,$(notdir $@).map
+CFLAGS      := -O2 -Wall -mcpu=cell $(MACHDEP) -Isource -I$(PSL1GHT)/ppu/include -I$(PS3DEV)/portlibs/ppu/include
+LDFLAGS     := $(MACHDEP) -L$(PSL1GHT)/ppu/lib -L$(PS3DEV)/portlibs/ppu/lib
 LIBS        := -lnet -lsysutil -laudio -lrsx -lgcm_sys -lio -lsysmodule -lrt -llv2 -lm
 
-ifneq ($(BUILD),$(notdir $(CURDIR)))
+OBJS        := $(BUILD)/main.o
 
-export OUTPUT   := $(CURDIR)/$(TARGET)
-export VPATH    := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
-export DEPSDIR  := $(CURDIR)/$(BUILD)
+.PHONY: all clean pkg
 
-CFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-OFILES      := $(CFILES:.c=.o)
-
-export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
-                  $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
-                  -I$(CURDIR)/$(BUILD)
-
-export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
-
-.PHONY: $(BUILD) clean pkg
+all: $(TARGET).elf
 
 $(BUILD):
-	@[ -d $@ ] || mkdir -p $@
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+	@mkdir -p $(BUILD)
+
+$(BUILD)/%.o: source/%.c | $(BUILD)
+	@echo "compiling $< ..."
+	@$(CC) $(CFLAGS) -c $< -o $@
+
+$(TARGET).elf: $(OBJS)
+	@echo "linking $@ ..."
+	@$(CC) $(LDFLAGS) $(OBJS) $(LIBS) -o $@
+
+pkg: $(TARGET).elf
+	@mkdir -p $(BUILD)/pkg/USRDIR
+	@cp -f pkg/ICON0.PNG $(BUILD)/pkg/ICON0.PNG 2>/dev/null || true
+	@$(MAKE_SELF_NPDRM) $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN $(CONTENTID)
+	@$(SFO) --title "$(TITLE)" --appid "$(APPID)" -f $(PSL1GHT)/bin/sfo.xml $(BUILD)/pkg/PARAM.SFO
+	@$(PKG) --contentid $(CONTENTID) $(BUILD)/pkg/ $(TARGET).pkg
 
 clean:
-	@echo clean ...
-	@rm -fr $(BUILD) $(TARGET).elf $(TARGET).self $(TARGET).fake.self $(TARGET).pkg
-
-pkg: $(BUILD)
-	@mkdir -p $(BUILD)/pkg/USRDIR
-	@cp -f $(PKGFILES)/ICON0.PNG $(BUILD)/pkg/ICON0.PNG 2>/dev/null || true
-	@$(MAKE_SELF_NPDRM) $(OUTPUT).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN $(CONTENTID)
-	@$(SFO) --title "$(TITLE)" --appid "$(APPID)" -f $(PSL1GHT)/bin/sfo.xml $(BUILD)/pkg/PARAM.SFO
-	@$(PKG) --contentid $(CONTENTID) $(BUILD)/pkg/ $(OUTPUT).pkg
-
-else
-
-DEPENDS := $(OFILES:.o=.d)
-
-$(OUTPUT).elf: $(OFILES)
-
--include $(DEPENDS)
-
-endif
+	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).self $(TARGET).fake.self $(TARGET).pkg
