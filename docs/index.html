@@ -316,6 +316,7 @@
           <option value="ko">한국어</option>
         </select>
         <span
+          data-release-tag
           class="hidden sm:inline-block font-micro text-[11px] sm:text-xs tracking-[0.18em] uppercase text-white/80 px-2.5 py-1 rounded-full border border-white/15"
         >
           v1.0.0-LTS
@@ -1343,6 +1344,10 @@
           if (allReleases && release.html_url) {
             allReleases.href = release.html_url;
           }
+
+          document.querySelectorAll('[data-release-tag]').forEach((el) => {
+            el.textContent = tag;
+          });
         })
         .catch(() => {
           /* Silently keep default v1.0.0-LTS fallback links */
