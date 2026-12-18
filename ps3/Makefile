@@ -16,7 +16,7 @@ CONTENTID   := UP0001-$(APPID)_00-ONDELOPS3REC0001
 
 CFLAGS      := -O2 -Wall -mcpu=cell $(MACHDEP) -Isource -I$(PSL1GHT)/ppu/include -I$(PS3DEV)/portlibs/ppu/include
 LDFLAGS     := $(MACHDEP) -L$(PSL1GHT)/ppu/lib -L$(PS3DEV)/portlibs/ppu/lib
-LIBS        := -lnet -lsysutil -laudio -lrsx -lgcm_sys -lio -lsysmodule -lrt -llv2 -lm
+LIBS        := -lnetctl -lnet -lsysutil -laudio -lrsx -lgcm_sys -lio -lsysmodule -lrt -llv2 -lm
 
 OBJS        := $(BUILD)/main.o
 
