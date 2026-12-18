@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gamadev09.github.io/Ondelo/sitemap.xml

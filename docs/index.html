@@ -16,6 +16,7 @@
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://gamadev09.github.io/Ondelo/" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preload" as="image" href="assets/tv-light.png" />
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="website" />
@@ -74,7 +75,7 @@
     :root {
       --bg: #000000;
       --ink: #ffffff;
-      --muted: #6e737d;
+      --muted: #a1a6b0;
       --hairline: rgba(255, 255, 255, 0.10);
       --hairline-hover: rgba(255, 255, 255, 0.24);
       --rim-ambient: rgba(147, 197, 253, 0.14);
@@ -266,42 +267,42 @@
         <a
           href="#television"
           data-i18n="nav_tv"
-          class="hidden sm:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
+          class="hidden sm:inline-block font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/75 hover:text-white transition-colors"
         >
           TV
         </a>
         <a
           href="#desktop-mobile"
           data-i18n="nav_desktop_phone"
-          class="hidden md:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
+          class="hidden md:inline-block font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/75 hover:text-white transition-colors"
         >
           DESKTOP &amp; PHONE
         </a>
         <a
           href="#in-car"
           data-i18n="nav_auto"
-          class="hidden lg:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
+          class="hidden lg:inline-block font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/75 hover:text-white transition-colors"
         >
           AUTO &amp; CARPLAY
         </a>
         <a
           href="#receivers"
           data-i18n="nav_receivers"
-          class="hidden sm:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
+          class="hidden sm:inline-block font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/75 hover:text-white transition-colors"
         >
           RECEIVERS
         </a>
         <a
           href="#download"
           data-i18n="nav_download"
-          class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
+          class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/75 hover:text-white transition-colors"
         >
           DOWNLOAD
         </a>
         <select
           id="lang-select"
           aria-label="Language"
-          class="bg-black text-white/80 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.16em] uppercase px-2.5 py-1 rounded-full border border-white/15 focus:outline-none cursor-pointer transition-colors"
+          class="bg-black text-white/80 hover:text-white hover:border-white/40 font-micro text-[11px] sm:text-xs tracking-[0.16em] uppercase px-2.5 py-1 rounded-full border border-white/15 focus:outline-none cursor-pointer transition-colors"
         >
           <option value="en">EN</option>
           <option value="es">ES</option>
@@ -315,7 +316,7 @@
           <option value="ko">한국어</option>
         </select>
         <span
-          class="hidden sm:inline-block font-micro text-[10px] tracking-[0.18em] uppercase text-white/80 px-2.5 py-1 rounded-full border border-white/15"
+          class="hidden sm:inline-block font-micro text-[11px] sm:text-xs tracking-[0.18em] uppercase text-white/80 px-2.5 py-1 rounded-full border border-white/15"
         >
           v1.0.0-LTS
         </span>
@@ -335,7 +336,7 @@
       <div class="w-full max-w-7xl mx-auto flex flex-col items-center">
         <!-- Micro-Label + Monumental Syne Headline -->
         <div class="text-center mb-12 sm:mb-16">
-          <p class="font-micro text-[10px] sm:text-[11px] tracking-[0.34em] uppercase text-[#6e737d] mb-5">
+          <p class="font-micro text-[11px] sm:text-xs tracking-[0.34em] uppercase text-[#a1a6b0] mb-5">
             ONDELO v1.0.0-LTS
           </p>
           <h1
@@ -365,27 +366,27 @@
               <img class="slot-photo" src="assets/desktop.png" alt="Ondelo Desktop interface screenshot" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-3">
                 <div class="w-full h-full rounded-lg border border-dashed border-white/[0.14] px-3 py-2.5 flex flex-col justify-between bg-white/[0.02]">
-                  <span class="font-micro text-[9px] tracking-[0.22em] uppercase text-white/60">DESKTOP</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/40 self-end">16:9</span>
+                  <span class="font-micro text-[11px] tracking-[0.22em] uppercase text-white/60">DESKTOP</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/40 self-end">16:9</span>
                 </div>
               </div>
             </div>
 
-            <!-- Android Auto / CarPlay Dashboard Slot (2:1) -->
+            <!-- Auto & CarPlay Dashboard Slot (2:1) -->
             <div
               role="button"
               tabindex="0"
-              data-device="ANDROID AUTO & CARPLAY · 2:1"
+              data-device="AUTO & CARPLAY · 2:1"
               data-target="#in-car"
               data-asset="assets/auto.png"
-              aria-label="Android Auto dashboard layout slot"
-              class="hero-device drop-zone device-slot has-photo float-b rounded-xl w-56 sm:w-64 md:w-full aspect-[2/1] cursor-pointer focus:outline-none"
+              aria-label="Auto and CarPlay dashboard layout slot"
+              class="hero-device drop-zone device-slot has-photo float-b rounded-xl w-56 sm:w-64 md:w-full aspect-[1536/701] cursor-pointer focus:outline-none"
             >
-              <img class="slot-photo" src="assets/auto.png" alt="Ondelo Android Auto dashboard interface screenshot" />
+              <img class="slot-photo" src="assets/auto.png" alt="Ondelo Auto and CarPlay dashboard interface screenshot" />
               <div class="slot-placeholder w-full h-full p-2.5">
                 <div class="w-full h-full rounded-lg border border-dashed border-white/[0.10] px-3 flex items-center justify-between">
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-[#6e737d]">AUTO / CARPLAY</span>
-                  <span class="font-micro text-[9px] tracking-[0.18em] uppercase text-white/35">2:1</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-[#a1a6b0]">AUTO &amp; CARPLAY</span>
+                  <span class="font-micro text-[11px] tracking-[0.18em] uppercase text-white/70">2:1</span>
                 </div>
               </div>
             </div>
@@ -406,11 +407,11 @@
               <div class="slot-placeholder w-full h-full p-4 sm:p-5">
                 <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] p-4 sm:p-6 flex flex-col justify-between">
                   <div class="flex items-center justify-between">
-                    <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">TV RECEIVER</span>
-                    <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/35">16:9</span>
+                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">TV RECEIVER</span>
+                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/70">16:9</span>
                   </div>
                   <div class="text-center">
-                    <span class="font-micro text-[9px] tracking-[0.24em] uppercase text-white/25">
+                    <span class="font-micro text-[11px] tracking-[0.24em] uppercase text-white/25">
                       DROP IMAGE OR ADD ASSETS/TV.PNG
                     </span>
                   </div>
@@ -446,7 +447,7 @@
         <div class="mt-10 flex items-center justify-center gap-4">
           <span
             id="hero-active-label"
-            class="font-micro text-[10px] sm:text-[11px] tracking-[0.3em] uppercase text-white/60 transition-opacity duration-200"
+            class="font-micro text-[11px] sm:text-xs tracking-[0.3em] uppercase text-white/80 transition-opacity duration-200"
           >
             TV RECEIVER · 16:9
           </span>
@@ -454,7 +455,7 @@
             id="hero-jump-link"
             href="#television"
             data-i18n="hero_view_section"
-            class="font-micro text-[9px] tracking-[0.24em] uppercase text-[#6e737d] hover:text-white transition-colors border-l border-white/15 pl-4"
+            class="font-micro text-[11px] tracking-[0.24em] uppercase text-[#a1a6b0] hover:text-white transition-colors border-l border-white/15 pl-4"
           >
             VIEW SECTION ↓
           </a>
@@ -473,7 +474,7 @@
       <div class="w-full max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-14">
           <div>
-            <p data-i18n="sec1_kicker" class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
+            <p data-i18n="sec1_kicker" class="font-micro text-[11px] sm:text-xs tracking-[0.3em] uppercase text-[#a1a6b0] mb-3">
               01 · TV
             </p>
             <h2 id="tv-heading" data-i18n="sec1_title" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
@@ -481,7 +482,7 @@
             </h2>
           </div>
           <div class="flex flex-col sm:items-end gap-3">
-            <p data-i18n="sec1_sub" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            <p data-i18n="sec1_sub" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
               16:9 WIDESCREEN · PURE OLED LIGHT MODE FOR LOW-RAM TVS
             </p>
             <!-- Interactive TV Mode Toggle -->
@@ -495,7 +496,7 @@
                 data-tv-mode="full"
                 data-i18n="tv_mode_full"
                 aria-pressed="true"
-                class="tv-mode-btn px-3.5 py-1.5 rounded-full bg-white text-black font-micro text-[9px] tracking-[0.22em] uppercase transition-colors"
+                class="tv-mode-btn px-3.5 py-1.5 rounded-full bg-white text-black font-micro text-[11px] tracking-[0.22em] uppercase transition-colors"
               >
                 FULL BLUR
               </button>
@@ -504,7 +505,7 @@
                 data-tv-mode="light"
                 data-i18n="tv_mode_light"
                 aria-pressed="false"
-                class="tv-mode-btn px-3.5 py-1.5 rounded-full text-white/60 hover:text-white font-micro text-[9px] tracking-[0.22em] uppercase transition-colors"
+                class="tv-mode-btn px-3.5 py-1.5 rounded-full text-white/75 hover:text-white font-micro text-[11px] tracking-[0.22em] uppercase transition-colors"
               >
                 PURE OLED LIGHT
               </button>
@@ -524,10 +525,10 @@
           <div id="tv-showcase-placeholder" class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-8 transition-all duration-500">
             <div class="w-full h-full rounded-xl border border-dashed border-white/[0.12] p-6 sm:p-8 flex flex-col justify-between">
               <div class="flex items-center justify-between">
-                <span id="tv-mode-badge" class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/60">TV RECEIVER · FULL BLUR</span>
-                <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/35">16:9</span>
+                <span id="tv-mode-badge" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/60">TV RECEIVER · FULL BLUR</span>
+                <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/70">16:9</span>
               </div>
-              <div id="tv-mode-hint" class="text-center font-micro text-[10px] tracking-[0.26em] uppercase text-white/30">
+              <div id="tv-mode-hint" class="text-center font-micro text-[11px] sm:text-xs tracking-[0.26em] uppercase text-white/30">
                 DROP IMAGE OR ADD ASSETS/TV.PNG
               </div>
               <div class="h-[1px] w-full bg-white/[0.06]"></div>
@@ -548,14 +549,14 @@
       <div class="w-full max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 sm:mb-16">
           <div>
-            <p data-i18n="sec2_kicker" class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
+            <p data-i18n="sec2_kicker" class="font-micro text-[11px] sm:text-xs tracking-[0.3em] uppercase text-[#a1a6b0] mb-3">
               02 · DESKTOP &amp; PHONE
             </p>
             <h2 id="desktop-phone-heading" data-i18n="sec2_title" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
               AMBIENT BLUR. FLUID DEPTH.
             </h2>
           </div>
-          <p data-i18n="sec2_sub" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+          <p data-i18n="sec2_sub" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
             DESKTOP · PHONE · REAL-TIME BLUR UI
           </p>
         </div>
@@ -568,10 +569,10 @@
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-7">
                 <div class="w-full h-full rounded-xl border border-dashed border-white/[0.14] p-5 flex flex-col justify-between bg-white/[0.02]">
                   <div class="flex items-center justify-between">
-                    <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/60">DESKTOP</span>
-                    <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/40">16:10</span>
+                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/60">DESKTOP</span>
+                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/40">16:10</span>
                   </div>
-                  <div class="text-center font-micro text-[10px] tracking-[0.24em] uppercase text-white/35">
+                  <div class="text-center font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/70">
                     DROP IMAGE OR ADD ASSETS/DESKTOP.PNG
                   </div>
                   <div class="h-[1px] w-full bg-white/[0.08]"></div>
@@ -586,9 +587,9 @@
               <img class="slot-photo" src="assets/phone.png" alt="Ondelo Phone showcase" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-4">
                 <div class="w-full h-full rounded-[22px] border border-dashed border-white/[0.14] p-5 flex flex-col justify-between items-center text-center bg-white/[0.02]">
-                  <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/60">PHONE</span>
-                  <span class="font-micro text-[9px] tracking-[0.24em] uppercase text-white/35">ADD ASSETS/PHONE.PNG</span>
-                  <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/40">9:19.5</span>
+                  <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/60">PHONE</span>
+                  <span class="font-micro text-[11px] tracking-[0.24em] uppercase text-white/70">ADD ASSETS/PHONE.PNG</span>
+                  <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/40">9:19.5</span>
                 </div>
               </div>
             </div>
@@ -608,26 +609,26 @@
       <div class="w-full max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 sm:mb-16">
           <div>
-            <p data-i18n="sec3_kicker" class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
-              03 · ANDROID AUTO &amp; CARPLAY
+            <p data-i18n="sec3_kicker" class="font-micro text-[11px] sm:text-xs tracking-[0.3em] uppercase text-[#a1a6b0] mb-3">
+              03 · AUTO &amp; CARPLAY
             </p>
             <h2 id="auto-heading" data-i18n="sec3_title" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
               ONE ENGINE. ZERO FRICTION.
             </h2>
           </div>
-          <p data-i18n="sec3_sub" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+          <p data-i18n="sec3_sub" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
             IN-CAR DASHBOARD · NATIVE SYSTEM WATCH CONTROLS
           </p>
         </div>
 
         <!-- Monumental 2:1 Android Auto / CarPlay Showcase Slot -->
-        <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-[800/399]">
+        <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-[1536/701]">
           <img class="slot-photo" src="assets/auto.png" alt="Ondelo Android Auto and CarPlay showcase" />
           <div class="slot-placeholder w-full h-full p-5 sm:p-7">
             <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] px-6 sm:px-8 flex items-center justify-between">
-              <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">ANDROID AUTO &amp; CARPLAY</span>
-              <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/25 hidden sm:inline">DROP IMAGE OR ADD ASSETS/AUTO.PNG</span>
-              <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/35">21:9</span>
+              <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">ANDROID AUTO &amp; CARPLAY</span>
+              <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/25 hidden sm:inline">DROP IMAGE OR ADD ASSETS/AUTO.PNG</span>
+              <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/70">21:9</span>
             </div>
           </div>
         </div>
@@ -649,8 +650,8 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               ONDELO TV
             </div>
-            <div data-i18n="rec_tv" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-              PURE OLED LIGHT MODE
+            <div data-i18n="rec_tv" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
+              CROSS-DEVICE NATIVE · PURE OLED
             </div>
           </div>
 
@@ -658,8 +659,8 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               AIRPLAY
             </div>
-            <div data-i18n="rec_airplay" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-              APPLE ECOSYSTEM
+            <div data-i18n="rec_airplay" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
+              ALL PLATFORMS · APPLE SPEAKERS
             </div>
           </div>
 
@@ -667,8 +668,8 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               CHROMECAST
             </div>
-            <div data-i18n="rec_cast" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-              GOOGLE CAST
+            <div data-i18n="rec_cast" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
+              ANDROID &amp; DESKTOP · COMING TO IOS
             </div>
           </div>
 
@@ -676,15 +677,15 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               DLNA
             </div>
-            <div data-i18n="rec_dlna" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-              LEGACY &amp; SMART TVS
+            <div data-i18n="rec_dlna" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
+              ANDROID &amp; DESKTOP · SMART TVS
             </div>
           </div>
         </div>
 
         <!-- Minimalist Download Block -->
         <div id="download" class="py-24 sm:py-32 flex flex-col items-center text-center">
-          <p data-i18n="dl_kicker" class="font-micro text-[10px] tracking-[0.32em] uppercase text-[#6e737d] mb-4">
+          <p data-i18n="dl_kicker" class="font-micro text-[11px] sm:text-xs tracking-[0.32em] uppercase text-[#a1a6b0] mb-4">
             RELEASE v1.0.0-LTS
           </p>
           <h2 id="download-heading" data-i18n="dl_title" class="font-display font-bold text-3xl sm:text-5xl tracking-[-0.02em] text-white mb-10">
@@ -696,7 +697,7 @@
             <!-- COLUMN 1: DESKTOP -->
             <div class="py-8 sm:py-10 md:pr-8 border-b md:border-b-0 md:border-r border-white/[0.10] flex flex-col">
               <div class="mb-6">
-                <p data-i18n="col1_kicker" class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                <p data-i18n="col1_kicker" class="font-micro text-[11px] tracking-[0.28em] uppercase text-[#a1a6b0] mb-1.5">
                   01 · COMPUTERS
                 </p>
                 <h3 data-i18n="col1_title" class="font-display font-semibold text-xl tracking-wide text-white">
@@ -712,7 +713,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">WINDOWS</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.EXE / .MSI</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.MSI</span>
                 </a>
                 <a
                   data-download="macos"
@@ -722,7 +723,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">MACOS</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.DMG</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.DMG</span>
                 </a>
                 <a
                   data-download="linux"
@@ -732,7 +733,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">LINUX</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.APPIMAGE / .DEB</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.APPIMAGE</span>
                 </a>
               </div>
             </div>
@@ -740,7 +741,7 @@
             <!-- COLUMN 2: PHONE -->
             <div class="py-8 sm:py-10 md:px-8 border-b md:border-b-0 md:border-r border-white/[0.10] flex flex-col">
               <div class="mb-6">
-                <p data-i18n="col2_kicker" class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                <p data-i18n="col2_kicker" class="font-micro text-[11px] tracking-[0.28em] uppercase text-[#a1a6b0] mb-1.5">
                   02 · MOBILE &amp; CAR
                 </p>
                 <h3 data-i18n="col2_title" class="font-display font-semibold text-xl tracking-wide text-white">
@@ -756,7 +757,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">ANDROID</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.APK · ANDROID AUTO</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.APK · ANDROID AUTO</span>
                 </a>
                 <a
                   data-download="ios"
@@ -766,7 +767,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">IOS</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.IPA · CARPLAY</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.IPA · CARPLAY</span>
                 </a>
               </div>
             </div>
@@ -774,7 +775,7 @@
             <!-- COLUMN 3: TV RECEIVERS -->
             <div class="py-8 sm:py-10 md:pl-8 flex flex-col">
               <div class="mb-6">
-                <p data-i18n="col3_kicker" class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                <p data-i18n="col3_kicker" class="font-micro text-[11px] tracking-[0.28em] uppercase text-[#a1a6b0] mb-1.5">
                   03 · LIVING ROOM
                 </p>
                 <h3 data-i18n="col3_title" class="font-display font-semibold text-xl tracking-wide text-white">
@@ -790,7 +791,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">ANDROID TV</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.APK</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.APK</span>
                 </a>
                 <a
                   data-download="tizen"
@@ -800,7 +801,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">SAMSUNG TIZEN</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.WGT</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.WGT</span>
                 </a>
                 <a
                   data-download="webos"
@@ -810,7 +811,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">LG WEBOS</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.IPK</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.IPK</span>
                 </a>
               </div>
             </div>
@@ -824,7 +825,7 @@
               target="_blank"
               rel="noopener noreferrer"
               data-i18n="btn_all_releases"
-              class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/25 hover:border-white hover:bg-white hover:text-black font-micro text-[10px] tracking-[0.24em] uppercase text-white transition-all duration-300"
+              class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/25 hover:border-white hover:bg-white hover:text-black font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white transition-all duration-300"
             >
               ALL RELEASES
             </a>
@@ -833,20 +834,20 @@
               target="_blank"
               rel="noopener noreferrer"
               data-i18n="btn_view_source"
-              class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/15 hover:border-white/40 font-micro text-[10px] tracking-[0.24em] uppercase text-white/70 hover:text-white transition-colors"
+              class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/15 hover:border-white/40 font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/70 hover:text-white transition-colors"
             >
               VIEW SOURCE
             </a>
           </div>
 
           <!-- Whisper-Quiet Principles Strip -->
-          <p data-i18n="principles" class="font-micro text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-white/35">
+          <p data-i18n="principles" class="font-micro text-[11px] sm:text-[11px] sm:text-xs tracking-[0.26em] uppercase text-white/70">
             OPEN SOURCE · NO TELEMETRY · LOCAL LAN CASTING · ZERO SUBSCRIPTIONS
           </p>
         </div>
 
         <!-- Ultra-Minimal Footer -->
-        <footer class="pt-8 border-t border-white/[0.10] flex items-center justify-between font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+        <footer class="pt-8 border-t border-white/[0.10] flex items-center justify-between font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
           <span>ONDELO · v1.0.0-LTS</span>
           <a
             href="https://github.com/gamadev09/Ondelo"
@@ -876,7 +877,7 @@
       type="button"
       aria-label="Close preview"
       data-i18n="lightbox_close"
-      class="fixed top-5 right-6 font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white px-3.5 py-2 rounded-full border border-white/15 hover:border-white/40 transition-colors"
+      class="fixed top-5 right-6 font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/75 hover:text-white px-3.5 py-2 rounded-full border border-white/15 hover:border-white/40 transition-colors"
     >
       CLOSE · ESC
     </button>
@@ -905,8 +906,8 @@
           sec1_kicker: '01 · TV', sec1_title: 'LIVING ROOM STAGE.', sec1_sub: '16:9 WIDESCREEN · PURE OLED LIGHT MODE FOR LOW-RAM TVS',
           tv_mode_full: 'FULL BLUR', tv_mode_light: 'PURE OLED LIGHT',
           sec2_kicker: '02 · DESKTOP & PHONE', sec2_title: 'AMBIENT BLUR. FLUID DEPTH.', sec2_sub: 'DESKTOP · PHONE · REAL-TIME BLUR UI',
-          sec3_kicker: '03 · ANDROID AUTO & CARPLAY', sec3_title: 'ONE ENGINE. ZERO FRICTION.', sec3_sub: 'IN-CAR DASHBOARD · NATIVE SYSTEM WATCH CONTROLS',
-          rec_tv: 'PURE OLED LIGHT MODE', rec_airplay: 'APPLE ECOSYSTEM', rec_cast: 'GOOGLE CAST', rec_dlna: 'LEGACY & SMART TVS',
+          sec3_kicker: '03 · AUTO & CARPLAY', sec3_title: 'ONE ENGINE. ZERO FRICTION.', sec3_sub: 'IN-CAR DASHBOARD · NATIVE SYSTEM WATCH CONTROLS',
+          rec_tv: 'CROSS-DEVICE NATIVE · PURE OLED', rec_airplay: 'ALL PLATFORMS · APPLE SPEAKERS', rec_cast: 'ANDROID & DESKTOP · COMING TO IOS', rec_dlna: 'ANDROID & DESKTOP · SMART TVS',
           dl_kicker: 'RELEASE v1.0.0-LTS', dl_title: 'DOWNLOAD ONDELO.',
           col1_kicker: '01 · COMPUTERS', col1_title: 'DESKTOP', col2_kicker: '02 · MOBILE & CAR', col2_title: 'PHONE', col3_kicker: '03 · LIVING ROOM', col3_title: 'TV RECEIVERS',
           btn_all_releases: 'ALL RELEASES', btn_view_source: 'VIEW SOURCE',
@@ -918,8 +919,8 @@
           sec1_kicker: '01 · TV', sec1_title: 'TU SALA, UN ESCENARIO.', sec1_sub: '16:9 PANORÁMICO · MODO OLED PURO PARA TVS DE POCA RAM',
           tv_mode_full: 'DESENFOQUE TOTAL', tv_mode_light: 'OLED PURO LIGERO',
           sec2_kicker: '02 · ESCRITORIO Y MÓVIL', sec2_title: 'DESENFOQUE AMBIENTAL. PROFUNDIDAD FLUIDA.', sec2_sub: 'ESCRITORIO · TELÉFONO · INTERFAZ EN TIEMPO REAL',
-          sec3_kicker: '03 · ANDROID AUTO Y CARPLAY', sec3_title: 'UN MOTOR. CERO FRICCIÓN.', sec3_sub: 'PANTALLA DEL AUTO · CONTROLES NATIVOS DE RELOJ',
-          rec_tv: 'MODO OLED PURO', rec_airplay: 'ECOSISTEMA APPLE', rec_cast: 'GOOGLE CAST', rec_dlna: 'SMART TVS Y CLÁSICAS',
+          sec3_kicker: '03 · AUTO Y CARPLAY', sec3_title: 'UN MOTOR. CERO FRICCIÓN.', sec3_sub: 'PANTALLA DEL AUTO · CONTROLES NATIVOS DE RELOJ',
+          rec_tv: 'NATIVO MULTIPLATAFORMA · OLED PURO', rec_airplay: 'TODAS LAS PLATAFORMAS · ALTAVOCES APPLE', rec_cast: 'ANDROID Y ESCRITORIO · PRONTO EN IOS', rec_dlna: 'ANDROID Y ESCRITORIO · SMART TVS',
           dl_kicker: 'VERSIÓN v1.0.0-LTS', dl_title: 'DESCARGA ONDELO.',
           col1_kicker: '01 · COMPUTADORAS', col1_title: 'ESCRITORIO', col2_kicker: '02 · MÓVIL Y AUTO', col2_title: 'TELÉFONO', col3_kicker: '03 · SALA', col3_title: 'RECEPTORES TV',
           btn_all_releases: 'TODAS LAS VERSIONES', btn_view_source: 'VER CÓDIGO',
@@ -1185,6 +1186,19 @@
 
       if (tvSlot) {
         const tvImg = tvSlot.querySelector('.slot-photo');
+        const tvAssets = {
+          full: tvSlot.getAttribute('data-asset-full'),
+          light: tvSlot.getAttribute('data-asset-light'),
+        };
+        // Preload Pure OLED Light image immediately so toggling never flashes the placeholder
+        const tvPreload = {};
+        Object.keys(tvAssets).forEach((k) => {
+          if (tvAssets[k]) {
+            const p = new Image();
+            p.src = tvAssets[k];
+            tvPreload[k] = p;
+          }
+        });
 
         // Remember dropped images per TV mode so toggling preserves local previews
         tvSlot.addEventListener('drop', () => {
@@ -1201,8 +1215,8 @@
             const active = btn.getAttribute('data-tv-mode') === mode;
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             btn.className = active
-              ? 'tv-mode-btn px-3.5 py-1.5 rounded-full bg-white text-black font-micro text-[9px] tracking-[0.22em] uppercase transition-colors'
-              : 'tv-mode-btn px-3.5 py-1.5 rounded-full text-white/60 hover:text-white font-micro text-[9px] tracking-[0.22em] uppercase transition-colors';
+              ? 'tv-mode-btn px-3.5 py-1.5 rounded-full bg-white text-black font-micro text-[11px] tracking-[0.22em] uppercase transition-colors'
+              : 'tv-mode-btn px-3.5 py-1.5 rounded-full text-white/75 hover:text-white font-micro text-[11px] tracking-[0.22em] uppercase transition-colors';
           });
 
           if (mode === 'light') {
@@ -1221,10 +1235,13 @@
             return;
           }
 
-          const targetAsset = tvSlot.getAttribute(mode === 'light' ? 'data-asset-light' : 'data-asset-full');
-          tvSlot.classList.remove('has-photo');
-          tvImg.removeAttribute('src');
-          if (targetAsset) {
+          const targetAsset = tvAssets[mode];
+          if (!targetAsset) return;
+          const cached = tvPreload[mode];
+          if (cached && cached.complete && cached.naturalWidth > 0) {
+            tvImg.src = targetAsset;
+            tvSlot.classList.add('has-photo');
+          } else {
             const probe = new Image();
             probe.onload = () => {
               if (currentTvMode === mode) {
@@ -1302,8 +1319,8 @@
           };
 
           const resolved = {
-            windows: findAsset(/\.(exe|msi)$/i),
-            linux: findAsset(/\.(appimage|deb|rpm)$/i),
+            windows: findAsset(/\.msi$/i),
+            linux: findAsset(/\.appimage$/i),
             macos: findAsset(/\.(dmg|pkg)$/i),
             androidtv: findAsset(/tv.*\.apk$/i),
             wearos: findAsset(/wear.*\.apk$/i),
