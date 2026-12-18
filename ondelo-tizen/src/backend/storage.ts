@@ -13,6 +13,8 @@ export interface TizenSettings {
   language: string;
   /** How much the TV draws: 'auto', 'full' or 'light' (see quality.ts). */
   look: 'auto' | 'full' | 'light';
+  /** When true in Full mode, the blurred backdrop shifts live with the animated cover. */
+  dynamicBlur: boolean;
 }
 
 const DEFAULT_SETTINGS: TizenSettings = {
@@ -25,6 +27,7 @@ const DEFAULT_SETTINGS: TizenSettings = {
   tvName: 'Sonora TV',
   language: 'auto',
   look: 'auto',
+  dynamicBlur: false,
 };
 
 export function loadSettings(): TizenSettings {

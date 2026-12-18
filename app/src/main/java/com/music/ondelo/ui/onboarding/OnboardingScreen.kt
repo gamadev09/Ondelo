@@ -198,14 +198,14 @@ private fun ColumnScope.NamePage(
         ) {
             Image(
                 painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = "Sonora",
+                contentDescription = "Ondelo",
                 modifier = Modifier
                     .padding(bottom = 12.dp)
                     .size(56.dp),
             )
         }
         Text(
-            text = "SONORA",
+            text = "ONDELO",
             style = MaterialTheme.typography.displayLarge.copy(
                 fontSize = 34.sp,
                 lineHeight = 40.sp,

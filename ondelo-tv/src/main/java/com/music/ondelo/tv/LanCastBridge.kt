@@ -45,8 +45,8 @@ class LanCastBridge(
 
     private val probeClient by lazy {
         Http.client.newBuilder()
-            .connectTimeout(450, TimeUnit.MILLISECONDS)
-            .readTimeout(450, TimeUnit.MILLISECONDS)
+            .connectTimeout(280, TimeUnit.MILLISECONDS)
+            .readTimeout(280, TimeUnit.MILLISECONDS)
             .build()
     }
 
@@ -64,7 +64,8 @@ class LanCastBridge(
                 if (!isReceiving()) {
                     scanSubnet()
                 }
-                delay(60_000L)
+                val hasOnline = sources.values.any { it.online }
+                delay(if (hasOnline) 15_000L else 3_000L)
             }
         }
     }
@@ -116,7 +117,7 @@ class LanCastBridge(
 
     private suspend fun scanSubnet() = coroutineScope {
         val prefix = localSubnetPrefix()
-        val batchSize = 32
+        val batchSize = 64
         var start = 1
         while (start <= 254) {
             val end = minOf(start + batchSize - 1, 254)

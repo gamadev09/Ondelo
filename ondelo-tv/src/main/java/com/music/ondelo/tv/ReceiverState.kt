@@ -51,6 +51,7 @@ data class ReceiverUiState(
     val tvName: String = "Ondelo TV",
     val lyricsFontScale: Float = 1.0f,
     val look: LookSetting = LookSetting.AUTO,
+    val dynamicBlur: Boolean = false,
     val subLyricsVideoId: String? = null,
     val subLyrics: List<LyricLine> = emptyList(),
     val updateVersion: String? = null,
@@ -83,6 +84,7 @@ class ReceiverController(context: Context) {
             lyricsFontScale = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.85f, 1.5f),
             look = runCatching { LookSetting.valueOf(prefs.getString(KEY_LOOK, "AUTO") ?: "AUTO") }
                 .getOrDefault(LookSetting.AUTO),
+            dynamicBlur = prefs.getBoolean(KEY_DYNAMIC_BLUR, false),
         ),
     )
     val state: StateFlow<ReceiverUiState> = _state.asStateFlow()
@@ -167,6 +169,12 @@ class ReceiverController(context: Context) {
         val next = values[(_state.value.look.ordinal + 1) % values.size]
         prefs.edit().putString(KEY_LOOK, next.name).apply()
         _state.update { it.copy(look = next) }
+    }
+
+    fun toggleDynamicBlur() {
+        val next = !_state.value.dynamicBlur
+        prefs.edit().putBoolean(KEY_DYNAMIC_BLUR, next).apply()
+        _state.update { it.copy(dynamicBlur = next) }
     }
 
     fun sendRemote(action: String) {
@@ -395,6 +403,7 @@ class ReceiverController(context: Context) {
         private const val KEY_TV_NAME = "tv_name"
         private const val KEY_FONT_SCALE = "lyrics_font_scale"
         private const val KEY_LOOK = "look"
+        private const val KEY_DYNAMIC_BLUR = "dynamic_blur"
         private const val CURRENT_TV_VERSION = "1.0.0"
     }
 }

@@ -93,6 +93,14 @@ export function SettingsView({ settings, onUpdate }: SettingsViewProps) {
           <span>{t('look')}</span>
           <span class="setting-val">{lookName}</span>
         </button>
+        <button
+          class="setting-row focusable"
+          onFocus={() => setBlurb('Shifts the blurred backdrop live with animated album artwork (Full mode).')}
+          onClick={() => onUpdate({ dynamicBlur: !settings.dynamicBlur })}
+        >
+          <span>Dynamic Blur</span>
+          <span class="setting-val">{settings.dynamicBlur ? 'On' : 'Off'}</span>
+        </button>
       </div>
     </div>
   );

@@ -135,6 +135,7 @@ fun SettingsScreen(
     onUpdateName: (String) -> Unit,
     onCycleFontScale: () -> Unit,
     onCycleLook: () -> Unit,
+    onToggleDynamicBlur: () -> Unit,
     onBack: () -> Unit,
 ) {
     var editingName by remember { mutableStateOf(false) }
@@ -230,6 +231,11 @@ fun SettingsScreen(
                 label = stringResource(R.string.tv_visual_quality),
                 value = lookLabel,
                 onClick = onCycleLook,
+            )
+            SettingRow(
+                label = "Dynamic Blur",
+                value = if (state.dynamicBlur) "On" else "Off",
+                onClick = onToggleDynamicBlur,
             )
 
             Spacer(Modifier.height(16.dp))

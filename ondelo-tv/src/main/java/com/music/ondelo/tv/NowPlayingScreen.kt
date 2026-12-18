@@ -1,7 +1,10 @@
 package com.music.ondelo.tv
 
+import android.graphics.Bitmap
 import android.os.Build
+import android.view.TextureView
 import android.view.ViewGroup
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -45,8 +48,10 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -70,7 +75,11 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
+import coil3.request.transformations
+import coil3.size.Size
+import coil3.transform.Transformation
 import com.music.ondelo.data.lyrics.LyricAlignment
 import com.music.ondelo.data.lyrics.LyricLine
 import com.music.ondelo.data.lyrics.LyricsRepository
@@ -124,8 +133,11 @@ fun NowPlayingScreen(
         lyricsLoading = false
     }
 
+    var dynamicBackdrop by remember(song.videoId) { mutableStateOf<ImageBitmap?>(null) }
+
     LaunchedEffect(song.videoId, full) {
         canvasUrl = null
+        dynamicBackdrop = null
         if (!full) return@LaunchedEffect
         val host = controller.activeHost ?: return@LaunchedEffect
         val pair = withContext(Dispatchers.IO) { controller.bridge.fetchCanvasUrl(host, song) }
@@ -144,7 +156,10 @@ fun NowPlayingScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         if (full) {
-            DesktopArtworkBackdrop(url = backdropArt)
+            DesktopArtworkBackdrop(
+                url = backdropArt,
+                dynamicFrame = if (state.dynamicBlur) dynamicBackdrop else null,
+            )
         }
 
         Row(
@@ -177,7 +192,12 @@ fun NowPlayingScreen(
                         )
                     }
                     if (full && canvasUrl != null) {
-                        AnimatedCoverVideo(url = canvasUrl!!, playing = state.isPlaying)
+                        AnimatedCoverVideo(
+                            url = canvasUrl!!,
+                            playing = state.isPlaying,
+                            sampleDynamicBlur = state.dynamicBlur,
+                            onDynamicFrame = { dynamicBackdrop = it },
+                        )
                     }
                 }
                 Spacer(Modifier.height(22.dp))
@@ -248,10 +268,15 @@ fun NowPlayingScreen(
 /**
  * Mirrors Ondelo Desktop's FullPlayer ArtworkBackdrop:
  * #1A1A1C base, 1.35x scaled blurred album art (75.dp GPU blur on Android 12+,
- * or 24x24 bilinear-upscaled soft ambient artwork on Android 8-11), and a 40% black scrim.
+ * or a silky 3-pass Gaussian-equivalent CPU blur on a 72x72 bitmap on Android 8-11),
+ * and a 40% black scrim.
  */
 @Composable
-private fun DesktopArtworkBackdrop(url: String?, modifier: Modifier = Modifier) {
+private fun DesktopArtworkBackdrop(
+    url: String?,
+    dynamicFrame: ImageBitmap? = null,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val supportsGpuBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     Box(modifier.fillMaxSize().clipToBounds().background(Color(0xFF1A1A1C))) {
@@ -259,7 +284,13 @@ private fun DesktopArtworkBackdrop(url: String?, modifier: Modifier = Modifier) 
             val request = remember(url, supportsGpuBlur) {
                 ImageRequest.Builder(context)
                     .data(url)
-                    .size(if (supportsGpuBlur) 300 else 24, if (supportsGpuBlur) 300 else 24)
+                    .size(if (supportsGpuBlur) 300 else 72, if (supportsGpuBlur) 300 else 72)
+                    .apply {
+                        if (!supportsGpuBlur) {
+                            allowHardware(false)
+                            transformations(SoftBlurTransformation(radius = 8, passes = 3))
+                        }
+                    }
                     .crossfade(600)
                     .build()
             }
@@ -275,8 +306,77 @@ private fun DesktopArtworkBackdrop(url: String?, modifier: Modifier = Modifier) 
                 modifier = spread,
             )
         }
+        if (dynamicFrame != null) {
+            Image(
+                bitmap = dynamicFrame,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().scale(1.35f),
+            )
+        }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
     }
+}
+
+/** Fast separable 3-pass box blur (Gaussian equivalent) for Android 8-11 TVs without RenderEffect. */
+private class SoftBlurTransformation(
+    private val radius: Int = 8,
+    private val passes: Int = 3,
+) : Transformation() {
+    override val cacheKey: String = "ondelo_soft_blur_${radius}_${passes}"
+
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap = softBlurBitmap(input, radius, passes)
+}
+
+private fun softBlurBitmap(input: Bitmap, radius: Int = 8, passes: Int = 3): Bitmap {
+    val w = input.width
+    val h = input.height
+    if (w <= 2 || h <= 2) return input
+    val src = if (input.config == Bitmap.Config.ARGB_8888) input else input.copy(Bitmap.Config.ARGB_8888, false)
+    val pix = IntArray(w * h)
+    val tmp = IntArray(w * h)
+    src.getPixels(pix, 0, w, 0, 0, w, h)
+    val r = radius.coerceIn(1, minOf(w, h) / 2)
+    val div = r * 2 + 1
+
+    repeat(passes) {
+        // Horizontal pass
+        for (y in 0 until h) {
+            val row = y * w
+            var sr = 0; var sg = 0; var sb = 0
+            for (i in -r..r) {
+                val c = pix[row + i.coerceIn(0, w - 1)]
+                sr += (c ushr 16) and 0xFF; sg += (c ushr 8) and 0xFF; sb += c and 0xFF
+            }
+            for (x in 0 until w) {
+                tmp[row + x] = (0xFF shl 24) or ((sr / div) shl 16) or ((sg / div) shl 8) or (sb / div)
+                val outC = pix[row + (x - r).coerceIn(0, w - 1)]
+                val inC = pix[row + (x + r + 1).coerceIn(0, w - 1)]
+                sr += ((inC ushr 16) and 0xFF) - ((outC ushr 16) and 0xFF)
+                sg += ((inC ushr 8) and 0xFF) - ((outC ushr 8) and 0xFF)
+                sb += (inC and 0xFF) - (outC and 0xFF)
+            }
+        }
+        // Vertical pass
+        for (x in 0 until w) {
+            var sr = 0; var sg = 0; var sb = 0
+            for (i in -r..r) {
+                val c = tmp[i.coerceIn(0, h - 1) * w + x]
+                sr += (c ushr 16) and 0xFF; sg += (c ushr 8) and 0xFF; sb += c and 0xFF
+            }
+            for (y in 0 until h) {
+                pix[y * w + x] = (0xFF shl 24) or ((sr / div) shl 16) or ((sg / div) shl 8) or (sb / div)
+                val outC = tmp[(y - r).coerceIn(0, h - 1) * w + x]
+                val inC = tmp[(y + r + 1).coerceIn(0, h - 1) * w + x]
+                sr += ((inC ushr 16) and 0xFF) - ((outC ushr 16) and 0xFF)
+                sg += ((inC ushr 8) and 0xFF) - ((outC ushr 8) and 0xFF)
+                sb += (inC and 0xFF) - (outC and 0xFF)
+            }
+        }
+    }
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    out.setPixels(pix, 0, w, 0, 0, w, h)
+    return out
 }
 
 @Composable
@@ -575,8 +675,14 @@ private fun BreathingDots(
 }
 
 @Composable
-private fun AnimatedCoverVideo(url: String, playing: Boolean) {
+private fun AnimatedCoverVideo(
+    url: String,
+    playing: Boolean,
+    sampleDynamicBlur: Boolean,
+    onDynamicFrame: (ImageBitmap?) -> Unit,
+) {
     val context = LocalContext.current
+    var textureViewRef by remember(url) { mutableStateOf<TextureView?>(null) }
     val exo = remember(url) {
         ExoPlayer.Builder(context).build().apply {
             repeatMode = Player.REPEAT_MODE_ONE
@@ -589,19 +695,41 @@ private fun AnimatedCoverVideo(url: String, playing: Boolean) {
     LaunchedEffect(exo, playing) {
         exo.playWhenReady = playing
     }
+    LaunchedEffect(textureViewRef, sampleDynamicBlur, playing) {
+        if (!sampleDynamicBlur) {
+            onDynamicFrame(null)
+            return@LaunchedEffect
+        }
+        val tv = textureViewRef ?: return@LaunchedEffect
+        while (true) {
+            if (playing && tv.isAvailable) {
+                val frame = tv.getBitmap(48, 48)
+                if (frame != null) {
+                    val blurred = withContext(Dispatchers.Default) {
+                        softBlurBitmap(frame, radius = 6, passes = 3).asImageBitmap()
+                    }
+                    frame.recycle()
+                    onDynamicFrame(blurred)
+                }
+            }
+            delay(160L)
+        }
+    }
     DisposableEffect(exo) {
-        onDispose { exo.release() }
+        onDispose {
+            onDynamicFrame(null)
+            exo.release()
+        }
     }
     AndroidView(
         factory = { ctx ->
-            PlayerView(ctx).apply {
-                useController = false
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            TextureView(ctx).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 )
-                player = exo
+                exo.setVideoTextureView(this)
+                textureViewRef = this
             }
         },
         modifier = Modifier.fillMaxSize(),

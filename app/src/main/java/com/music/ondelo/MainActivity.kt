@@ -4045,6 +4045,21 @@ private fun BitChordApp(
                             .graphicsLayer { alpha = topFadeAlpha },
                     )
                 }
+                // Solid-to-transparent status-bar guard so scrolled page titles never bleed into the clock.
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(topBarHeight() + 6.dp)
+                        .graphicsLayer { alpha = topFadeAlpha }
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to chromePageColor,
+                                0.55f to chromePageColor.copy(alpha = 0.82f),
+                                1f to Color.Transparent,
+                            ),
+                        ),
+                )
 
                 FrostedTopBar(
                     title = when (route) {

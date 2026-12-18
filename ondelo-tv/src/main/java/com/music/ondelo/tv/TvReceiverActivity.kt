@@ -40,6 +40,7 @@ class TvReceiverActivity : ComponentActivity() {
                     onUpdateName = controller::updateTvName,
                     onCycleFontScale = controller::cycleFontScale,
                     onCycleLook = controller::cycleLook,
+                    onToggleDynamicBlur = controller::toggleDynamicBlur,
                     onBack = { showSettings = false },
                 )
                 else -> WaitingScreen(

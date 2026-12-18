@@ -17,7 +17,7 @@ async function getSubnetPrefix(): Promise<string> {
 
 async function probePhone(ip: string): Promise<DiscoveredPhone | null> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? window.setTimeout(() => controller.abort(), 550) : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), 300) : null;
   try {
     const res = await fetch(`http://${ip}:${BRIDGE_PORT}/status`, {
       method: 'GET',
@@ -93,7 +93,7 @@ export const TV_NAME = 'Ondelo TV';
 async function discoverAllOnLan(): Promise<DiscoveredPhone[]> {
   const prefix = await getSubnetPrefix();
   const found: DiscoveredPhone[] = [];
-  const batchSize = 32;
+  const batchSize = 64;
   for (let start = 1; start <= 254; start += batchSize) {
     const batch: Array<Promise<DiscoveredPhone | null>> = [];
     for (let i = start; i < start + batchSize && i <= 254; i++) batch.push(probePhone(`${prefix}.${i}`));
@@ -207,12 +207,21 @@ export function startCastListening(onChange: (names: string[]) => void): () => v
     }
     report();
   };
-  void scan();
-  const scanTimer = window.setInterval(() => void scan(), 60_000);
+  let scanTimer: number | null = null;
+  const scheduleScan = () => {
+    if (stopped) return;
+    let hasOnline = false;
+    sources.forEach((s) => { if (s.online) hasOnline = true; });
+    scanTimer = window.setTimeout(async () => {
+      await scan();
+      scheduleScan();
+    }, hasOnline ? 15_000 : 3_000);
+  };
+  void scan().then(() => scheduleScan());
 
   return () => {
     stopped = true;
-    window.clearInterval(scanTimer);
+    if (scanTimer !== null) window.clearTimeout(scanTimer);
     sources.forEach((s) => s.stop());
   };
 }

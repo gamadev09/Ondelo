@@ -770,7 +770,7 @@
                   class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
                 >
                   <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">WINDOWS</span>
-                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.MSI</span>
+                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/70 group-hover:text-black/75">.EXE</span>
                 </a>
                 <a
                   data-download="macos"
@@ -908,7 +908,7 @@
             </summary>
             <div class="px-5 pb-5 pt-2 border-t border-white/[0.08] space-y-3 font-micro text-xs text-[#a1a6b0] leading-relaxed">
               <p>
-                <strong class="text-white font-medium">Windows (.MSI) &amp; macOS (.DMG):</strong>
+                <strong class="text-white font-medium">Windows (.EXE) &amp; macOS (.DMG):</strong>
                 Unsigned open-source builds — on Windows click <em>More info → Run anyway</em>; on macOS right-click <em>Ondelo.app → Open</em> (or allow in <em>Privacy &amp; Security</em>).
               </p>
               <p>
@@ -1441,7 +1441,7 @@
           };
 
           const resolved = {
-            windows: findAsset(/\.msi$/i),
+            windows: findAsset(/\.(exe|msi)$/i),
             linux: findAsset(/\.appimage$/i),
             macos: findAsset(/\.(dmg|pkg)$/i),
             androidtv: findAsset(/tv.*\.apk$/i),

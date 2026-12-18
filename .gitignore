@@ -71,3 +71,4 @@ xcuserdata/
 
 *.AppImage
 *.ipa
+release-out/

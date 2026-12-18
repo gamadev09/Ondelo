@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { loadSettings } from '../backend/storage';
 import { cachedCanvas, fetchCanvas, type CanvasClip } from '../backend/canvas';
 import { fetchLyrics } from '../backend/lyrics';
 import { isGap } from '../backend/lyricsParsers';
@@ -102,6 +103,8 @@ export function NowPlayingView({ player, lyricsFontScale, onClose }: NowPlayingV
   const [lyrics, setLyrics] = useState<LyricLine[]>([]);
   const [lyricsSource, setLyricsSource] = useState<string | undefined>();
   const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [canvasVideo, setCanvasVideo] = useState<HTMLVideoElement | null>(null);
+  const dynamicBlur = Boolean(loadSettings().dynamicBlur);
 
   useEffect(() => {
     if (!song) {
@@ -162,14 +165,14 @@ export function NowPlayingView({ player, lyricsFontScale, onClose }: NowPlayingV
 
   return (
     <div class={`fp-root ${full ? 'fp-full' : ''}`}>
-      {full ? <Backdrop cover={hiRes(song.thumbnailUrl, 320)} /> : null}
+      {full ? <Backdrop cover={hiRes(song.thumbnailUrl, 320)} video={dynamicBlur ? canvasVideo : null} playing={player.isPlaying} /> : null}
       <div class="fp-stage">
         <div class="fp-deck">
           <div class="fp-cover">
             {cover ? <img src={cover} alt="" /> : null}
             {/* Newer TVs in the full look only: a T4300 can't decode the clips, and failed tries
                 froze its picture (ANIMATED_COVER.md). */}
-            {full && animatedCoverAllowed() ? <CanvasCover song={song} playing={player.isPlaying} onVideo={ignoreVideo} /> : null}
+            {full && animatedCoverAllowed() ? <CanvasCover song={song} playing={player.isPlaying} onVideo={setCanvasVideo} /> : null}
           </div>
           <div class="fp-meta">
             <div class="fp-title">{song.title}</div>
@@ -225,10 +228,42 @@ function useFrameRateCheck(active: boolean) {
  * The cover blurred behind everything (the desktop's ArtworkBackdrop): drawn small, scaled up
  * and blurred, so the blur works on few pixels. Full look only.
  */
-function Backdrop({ cover }: { cover?: string }) {
+function Backdrop({ cover, video, playing }: { cover?: string; video?: HTMLVideoElement | null; playing?: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !video) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let alive = true;
+    const draw = () => {
+      if (!alive || !playing) return;
+      if (video.readyState >= 2) {
+        try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); } catch { /* ignore */ }
+      }
+    };
+    draw();
+    const timer = window.setInterval(draw, 140);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [video, playing]);
+
   return (
     <div class="fp-backdrop" aria-hidden="true">
-      <div class="fp-backdrop-art">{cover ? <img src={cover} alt="" /> : null}</div>
+      <div class="fp-backdrop-art">
+        {cover ? <img src={cover} alt="" /> : null}
+        {video ? (
+          <canvas
+            ref={canvasRef}
+            width={32}
+            height={32}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : null}
+      </div>
       <div class="fp-backdrop-scrim" />
     </div>
   );
