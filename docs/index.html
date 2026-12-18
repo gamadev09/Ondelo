@@ -261,40 +261,61 @@
         </span>
       </a>
 
-      <!-- Right: Minimal Navigation + Version Badge -->
-      <nav class="flex items-center gap-4 sm:gap-7" aria-label="Primary Navigation">
+      <!-- Right: Minimal Navigation + Language Picker + Version Badge -->
+      <nav class="flex items-center gap-3 sm:gap-6" aria-label="Primary Navigation">
         <a
           href="#television"
+          data-i18n="nav_tv"
           class="hidden sm:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
         >
           TV
         </a>
         <a
           href="#desktop-mobile"
+          data-i18n="nav_desktop_phone"
           class="hidden md:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
         >
           DESKTOP &amp; PHONE
         </a>
         <a
           href="#in-car"
+          data-i18n="nav_auto"
           class="hidden lg:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
         >
           AUTO &amp; CARPLAY
         </a>
         <a
           href="#receivers"
+          data-i18n="nav_receivers"
           class="hidden sm:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
         >
           RECEIVERS
         </a>
         <a
           href="#download"
+          data-i18n="nav_download"
           class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
         >
           DOWNLOAD
         </a>
+        <select
+          id="lang-select"
+          aria-label="Language"
+          class="bg-black text-white/80 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.16em] uppercase px-2.5 py-1 rounded-full border border-white/15 focus:outline-none cursor-pointer transition-colors"
+        >
+          <option value="en">EN</option>
+          <option value="es">ES</option>
+          <option value="zh">中文</option>
+          <option value="hi">हिन्दी</option>
+          <option value="ar">العربية</option>
+          <option value="pt">PT</option>
+          <option value="fr">FR</option>
+          <option value="de">DE</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+        </select>
         <span
-          class="font-micro text-[10px] tracking-[0.18em] uppercase text-white/80 px-2.5 py-1 rounded-full border border-white/15"
+          class="hidden sm:inline-block font-micro text-[10px] tracking-[0.18em] uppercase text-white/80 px-2.5 py-1 rounded-full border border-white/15"
         >
           v1.0.0-LTS
         </span>
@@ -319,6 +340,7 @@
           </p>
           <h1
             id="hero-heading"
+            data-i18n-html="hero_title"
             class="font-display font-semibold text-4xl sm:text-6xl lg:text-7xl tracking-[-0.02em] leading-[1.02] text-white"
           >
             PURE SOUND.<br />EVERY SCREEN.
@@ -431,6 +453,7 @@
           <a
             id="hero-jump-link"
             href="#television"
+            data-i18n="hero_view_section"
             class="font-micro text-[9px] tracking-[0.24em] uppercase text-[#6e737d] hover:text-white transition-colors border-l border-white/15 pl-4"
           >
             VIEW SECTION ↓
@@ -450,15 +473,15 @@
       <div class="w-full max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-14">
           <div>
-            <p class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
+            <p data-i18n="sec1_kicker" class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
               01 · TV
             </p>
-            <h2 id="tv-heading" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
+            <h2 id="tv-heading" data-i18n="sec1_title" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
               LIVING ROOM STAGE.
             </h2>
           </div>
           <div class="flex flex-col sm:items-end gap-3">
-            <p class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            <p data-i18n="sec1_sub" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
               16:9 WIDESCREEN · PURE OLED LIGHT MODE FOR LOW-RAM TVS
             </p>
             <!-- Interactive TV Mode Toggle -->
@@ -470,6 +493,7 @@
               <button
                 type="button"
                 data-tv-mode="full"
+                data-i18n="tv_mode_full"
                 aria-pressed="true"
                 class="tv-mode-btn px-3.5 py-1.5 rounded-full bg-white text-black font-micro text-[9px] tracking-[0.22em] uppercase transition-colors"
               >
@@ -478,6 +502,7 @@
               <button
                 type="button"
                 data-tv-mode="light"
+                data-i18n="tv_mode_light"
                 aria-pressed="false"
                 class="tv-mode-btn px-3.5 py-1.5 rounded-full text-white/60 hover:text-white font-micro text-[9px] tracking-[0.22em] uppercase transition-colors"
               >
@@ -523,15 +548,15 @@
       <div class="w-full max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 sm:mb-16">
           <div>
-            <p class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
+            <p data-i18n="sec2_kicker" class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
               02 · DESKTOP &amp; PHONE
             </p>
-            <h2 id="desktop-phone-heading" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
+            <h2 id="desktop-phone-heading" data-i18n="sec2_title" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
               AMBIENT BLUR. FLUID DEPTH.
             </h2>
           </div>
-          <p class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-            16:10 DESKTOP · 9:19.5 PHONE · REAL-TIME BLUR UI
+          <p data-i18n="sec2_sub" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            DESKTOP · PHONE · REAL-TIME BLUR UI
           </p>
         </div>
 
@@ -583,15 +608,15 @@
       <div class="w-full max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 sm:mb-16">
           <div>
-            <p class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
+            <p data-i18n="sec3_kicker" class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
               03 · ANDROID AUTO &amp; CARPLAY
             </p>
-            <h2 id="auto-heading" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
+            <h2 id="auto-heading" data-i18n="sec3_title" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
               ONE ENGINE. ZERO FRICTION.
             </h2>
           </div>
-          <p class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-            21:9 IN-CAR DASHBOARD · NATIVE SYSTEM WATCH CONTROLS
+          <p data-i18n="sec3_sub" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            IN-CAR DASHBOARD · NATIVE SYSTEM WATCH CONTROLS
           </p>
         </div>
 
@@ -624,7 +649,7 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               ONDELO TV
             </div>
-            <div class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            <div data-i18n="rec_tv" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
               PURE OLED LIGHT MODE
             </div>
           </div>
@@ -633,7 +658,7 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               AIRPLAY
             </div>
-            <div class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            <div data-i18n="rec_airplay" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
               APPLE ECOSYSTEM
             </div>
           </div>
@@ -642,7 +667,7 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               CHROMECAST
             </div>
-            <div class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            <div data-i18n="rec_cast" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
               GOOGLE CAST
             </div>
           </div>
@@ -651,18 +676,18 @@
             <div class="font-display font-semibold text-base sm:text-lg tracking-wide text-white mb-2">
               DLNA
             </div>
-            <div class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
+            <div data-i18n="rec_dlna" class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
               LEGACY &amp; SMART TVS
             </div>
           </div>
         </div>
 
-        <!-- Minimalist Download Block (Edit release URLs in JS `platformData` below) -->
+        <!-- Minimalist Download Block -->
         <div id="download" class="py-24 sm:py-32 flex flex-col items-center text-center">
-          <p class="font-micro text-[10px] tracking-[0.32em] uppercase text-[#6e737d] mb-4">
+          <p data-i18n="dl_kicker" class="font-micro text-[10px] tracking-[0.32em] uppercase text-[#6e737d] mb-4">
             RELEASE v1.0.0-LTS
           </p>
-          <h2 id="download-heading" class="font-display font-bold text-3xl sm:text-5xl tracking-[-0.02em] text-white mb-10">
+          <h2 id="download-heading" data-i18n="dl_title" class="font-display font-bold text-3xl sm:text-5xl tracking-[-0.02em] text-white mb-10">
             DOWNLOAD ONDELO.
           </h2>
 
@@ -671,10 +696,10 @@
             <!-- COLUMN 1: DESKTOP -->
             <div class="py-8 sm:py-10 md:pr-8 border-b md:border-b-0 md:border-r border-white/[0.10] flex flex-col">
               <div class="mb-6">
-                <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                <p data-i18n="col1_kicker" class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
                   01 · COMPUTERS
                 </p>
-                <h3 class="font-display font-semibold text-xl tracking-wide text-white">
+                <h3 data-i18n="col1_title" class="font-display font-semibold text-xl tracking-wide text-white">
                   DESKTOP
                 </h3>
               </div>
@@ -715,10 +740,10 @@
             <!-- COLUMN 2: PHONE -->
             <div class="py-8 sm:py-10 md:px-8 border-b md:border-b-0 md:border-r border-white/[0.10] flex flex-col">
               <div class="mb-6">
-                <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                <p data-i18n="col2_kicker" class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
                   02 · MOBILE &amp; CAR
                 </p>
-                <h3 class="font-display font-semibold text-xl tracking-wide text-white">
+                <h3 data-i18n="col2_title" class="font-display font-semibold text-xl tracking-wide text-white">
                   PHONE
                 </h3>
               </div>
@@ -749,10 +774,10 @@
             <!-- COLUMN 3: TV RECEIVERS -->
             <div class="py-8 sm:py-10 md:pl-8 flex flex-col">
               <div class="mb-6">
-                <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                <p data-i18n="col3_kicker" class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
                   03 · LIVING ROOM
                 </p>
-                <h3 class="font-display font-semibold text-xl tracking-wide text-white">
+                <h3 data-i18n="col3_title" class="font-display font-semibold text-xl tracking-wide text-white">
                   TV RECEIVERS
                 </h3>
               </div>
@@ -798,6 +823,7 @@
               href="https://github.com/gamadev09/Ondelo/releases"
               target="_blank"
               rel="noopener noreferrer"
+              data-i18n="btn_all_releases"
               class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/25 hover:border-white hover:bg-white hover:text-black font-micro text-[10px] tracking-[0.24em] uppercase text-white transition-all duration-300"
             >
               ALL RELEASES
@@ -806,6 +832,7 @@
               href="https://github.com/gamadev09/Ondelo"
               target="_blank"
               rel="noopener noreferrer"
+              data-i18n="btn_view_source"
               class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/15 hover:border-white/40 font-micro text-[10px] tracking-[0.24em] uppercase text-white/70 hover:text-white transition-colors"
             >
               VIEW SOURCE
@@ -813,7 +840,7 @@
           </div>
 
           <!-- Whisper-Quiet Principles Strip -->
-          <p class="font-micro text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-white/35">
+          <p data-i18n="principles" class="font-micro text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-white/35">
             OPEN SOURCE · NO TELEMETRY · LOCAL LAN CASTING · ZERO SUBSCRIPTIONS
           </p>
         </div>
@@ -848,6 +875,7 @@
       id="lightbox-close"
       type="button"
       aria-label="Close preview"
+      data-i18n="lightbox_close"
       class="fixed top-5 right-6 font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white px-3.5 py-2 rounded-full border border-white/15 hover:border-white/40 transition-colors"
     >
       CLOSE · ESC
@@ -866,6 +894,184 @@
   <script>
     (function () {
       'use strict';
+
+      /* -----------------------------------------------------------------------
+         0. Automatic 10-Language i18n (EN, ES, ZH, HI, AR, PT, FR, DE, JA, KO)
+         ----------------------------------------------------------------------- */
+      const i18n = {
+        en: {
+          nav_tv: 'TV', nav_desktop_phone: 'DESKTOP & PHONE', nav_auto: 'AUTO & CARPLAY', nav_receivers: 'RECEIVERS', nav_download: 'DOWNLOAD',
+          hero_title: 'PURE SOUND.<br />EVERY SCREEN.', hero_view_section: 'VIEW SECTION ↓',
+          sec1_kicker: '01 · TV', sec1_title: 'LIVING ROOM STAGE.', sec1_sub: '16:9 WIDESCREEN · PURE OLED LIGHT MODE FOR LOW-RAM TVS',
+          tv_mode_full: 'FULL BLUR', tv_mode_light: 'PURE OLED LIGHT',
+          sec2_kicker: '02 · DESKTOP & PHONE', sec2_title: 'AMBIENT BLUR. FLUID DEPTH.', sec2_sub: 'DESKTOP · PHONE · REAL-TIME BLUR UI',
+          sec3_kicker: '03 · ANDROID AUTO & CARPLAY', sec3_title: 'ONE ENGINE. ZERO FRICTION.', sec3_sub: 'IN-CAR DASHBOARD · NATIVE SYSTEM WATCH CONTROLS',
+          rec_tv: 'PURE OLED LIGHT MODE', rec_airplay: 'APPLE ECOSYSTEM', rec_cast: 'GOOGLE CAST', rec_dlna: 'LEGACY & SMART TVS',
+          dl_kicker: 'RELEASE v1.0.0-LTS', dl_title: 'DOWNLOAD ONDELO.',
+          col1_kicker: '01 · COMPUTERS', col1_title: 'DESKTOP', col2_kicker: '02 · MOBILE & CAR', col2_title: 'PHONE', col3_kicker: '03 · LIVING ROOM', col3_title: 'TV RECEIVERS',
+          btn_all_releases: 'ALL RELEASES', btn_view_source: 'VIEW SOURCE',
+          principles: 'OPEN SOURCE · NO TELEMETRY · LOCAL LAN CASTING · ZERO SUBSCRIPTIONS', lightbox_close: 'CLOSE · ESC',
+        },
+        es: {
+          nav_tv: 'TV', nav_desktop_phone: 'ESCRITORIO Y MÓVIL', nav_auto: 'AUTO Y CARPLAY', nav_receivers: 'RECEPTORES', nav_download: 'DESCARGAR',
+          hero_title: 'SONIDO PURO.<br />EN CADA PANTALLA.', hero_view_section: 'VER SECCIÓN ↓',
+          sec1_kicker: '01 · TV', sec1_title: 'TU SALA, UN ESCENARIO.', sec1_sub: '16:9 PANORÁMICO · MODO OLED PURO PARA TVS DE POCA RAM',
+          tv_mode_full: 'DESENFOQUE TOTAL', tv_mode_light: 'OLED PURO LIGERO',
+          sec2_kicker: '02 · ESCRITORIO Y MÓVIL', sec2_title: 'DESENFOQUE AMBIENTAL. PROFUNDIDAD FLUIDA.', sec2_sub: 'ESCRITORIO · TELÉFONO · INTERFAZ EN TIEMPO REAL',
+          sec3_kicker: '03 · ANDROID AUTO Y CARPLAY', sec3_title: 'UN MOTOR. CERO FRICCIÓN.', sec3_sub: 'PANTALLA DEL AUTO · CONTROLES NATIVOS DE RELOJ',
+          rec_tv: 'MODO OLED PURO', rec_airplay: 'ECOSISTEMA APPLE', rec_cast: 'GOOGLE CAST', rec_dlna: 'SMART TVS Y CLÁSICAS',
+          dl_kicker: 'VERSIÓN v1.0.0-LTS', dl_title: 'DESCARGA ONDELO.',
+          col1_kicker: '01 · COMPUTADORAS', col1_title: 'ESCRITORIO', col2_kicker: '02 · MÓVIL Y AUTO', col2_title: 'TELÉFONO', col3_kicker: '03 · SALA', col3_title: 'RECEPTORES TV',
+          btn_all_releases: 'TODAS LAS VERSIONES', btn_view_source: 'VER CÓDIGO',
+          principles: 'CÓDIGO ABIERTO · SIN TELEMETRÍA · CAST EN RED LOCAL · SIN SUSCRIPCIONES', lightbox_close: 'CERRAR · ESC',
+        },
+        zh: {
+          nav_tv: '电视', nav_desktop_phone: '桌面与手机', nav_auto: '车载系统', nav_receivers: '接收端', nav_download: '下载',
+          hero_title: '纯粹之声。<br />无界之屏。', hero_view_section: '查看详情 ↓',
+          sec1_kicker: '01 · 电视', sec1_title: '客厅音乐舞台。', sec1_sub: '16:9 宽屏 · 专为低内存电视打造的纯黑 OLED 轻量模式',
+          tv_mode_full: '动态模糊', tv_mode_light: '纯黑 OLED 轻量',
+          sec2_kicker: '02 · 桌面与手机', sec2_title: '氛围光影。灵动层次。', sec2_sub: '桌面端 · 手机端 · 实时动态模糊界面',
+          sec3_kicker: '03 · ANDROID AUTO 与 CARPLAY', sec3_title: '统一内核。无缝衔接。', sec3_sub: '车载中控屏 · 原生手表媒体控制',
+          rec_tv: '纯黑 OLED 模式', rec_airplay: 'APPLE 生态', rec_cast: 'GOOGLE CAST', rec_dlna: '传统与智能电视',
+          dl_kicker: '正式版 v1.0.0-LTS', dl_title: '下载 ONDELO。',
+          col1_kicker: '01 · 电脑', col1_title: '桌面端', col2_kicker: '02 · 手机与车载', col2_title: '手机端', col3_kicker: '03 · 客厅大屏', col3_title: '电视接收端',
+          btn_all_releases: '所有版本', btn_view_source: '查看源码',
+          principles: '开源免费 · 零遥测追踪 · 局域网直连投屏 · 无需订阅', lightbox_close: '关闭 · ESC',
+        },
+        hi: {
+          nav_tv: 'टीवी', nav_desktop_phone: 'डेस्कटॉप व फ़ोन', nav_auto: 'ऑटो व कारप्ले', nav_receivers: 'रिसीवर', nav_download: 'डाउनलोड',
+          hero_title: 'शुद्ध ध्वनि।<br />हर स्क्रीन पर।', hero_view_section: 'सेक्शन देखें ↓',
+          sec1_kicker: '01 · टीवी', sec1_title: 'लिविंग रूम स्टेज।', sec1_sub: '16:9 वाइडस्क्रीन · कम रैम टीवी के लिए प्योर OLED लाइट मोड',
+          tv_mode_full: 'फुल ब्लर', tv_mode_light: 'प्योर OLED लाइट',
+          sec2_kicker: '02 · डेस्कटॉप व फ़ोन', sec2_title: 'एम्बिएंट ब्लर। सहज गहराई।', sec2_sub: 'डेस्कटॉप · फ़ोन · रियल-टाइम ब्लर UI',
+          sec3_kicker: '03 · ANDROID AUTO व CARPLAY', sec3_title: 'एक इंजन। शून्य रुकावट।', sec3_sub: 'कार डैशबोर्ड · नेटिव वॉच नियंत्रण',
+          rec_tv: 'प्योर OLED मोड', rec_airplay: 'APPLE इकोसिस्टम', rec_cast: 'GOOGLE CAST', rec_dlna: 'स्मार्ट व पुराने टीवी',
+          dl_kicker: 'रिलीज़ v1.0.0-LTS', dl_title: 'ONDELO डाउनलोड करें।',
+          col1_kicker: '01 · कंप्यूटर', col1_title: 'डेस्कटॉप', col2_kicker: '02 · मोबाइल व कार', col2_title: 'फ़ोन', col3_kicker: '03 · लिविंग रूम', col3_title: 'टीवी रिसीवर',
+          btn_all_releases: 'सभी रिलीज़', btn_view_source: 'सोर्स कोड',
+          principles: 'ओपन सोर्स · कोई ट्रैकिंग नहीं · लोकल LAN कास्टिंग · कोई सब्सक्रिप्शन नहीं', lightbox_close: 'बंद करें · ESC',
+        },
+        ar: {
+          nav_tv: 'التلفاز', nav_desktop_phone: 'الحاسوب والهاتف', nav_auto: 'السيارة', nav_receivers: 'المستقبلات', nav_download: 'تحميل',
+          hero_title: 'صوت نقي.<br />على كل شاشة.', hero_view_section: 'عرض القسم ↓',
+          sec1_kicker: '01 · التلفاز', sec1_title: 'مسرح غرفة المعيشة.', sec1_sub: 'شاشة عريضة 16:9 · وضع OLED خفيف لأجهزة التلفاز محدودة الذاكرة',
+          tv_mode_full: 'تمويه كامل', tv_mode_light: 'وضع OLED خفيف',
+          sec2_kicker: '02 · الحاسوب والهاتف', sec2_title: 'تمويه محيطي. عمق سلس.', sec2_sub: 'حاسوب · هاتف · واجهة تمويه فوري',
+          sec3_kicker: '03 · ANDROID AUTO و CARPLAY', sec3_title: 'محرك واحد. بلا قيود.', sec3_sub: 'شاشة السيارة · تحكم أصلي بالساعة',
+          rec_tv: 'وضع OLED النقي', rec_airplay: 'منظومة APPLE', rec_cast: 'GOOGLE CAST', rec_dlna: 'التلفازات الذكية والتقليدية',
+          dl_kicker: 'الإصدار v1.0.0-LTS', dl_title: 'حمّل ONDELO.',
+          col1_kicker: '01 · الحواسيب', col1_title: 'سطح المكتب', col2_kicker: '02 · الجوال والسيارة', col2_title: 'الهاتف', col3_kicker: '03 · غرفة المعيشة', col3_title: 'مستقبلات التلفاز',
+          btn_all_releases: 'جميع الإصدارات', btn_view_source: 'عرض المصدر',
+          principles: 'مفتوح المصدر · بلا تتبع · بث محلي عبر الشبكة · بلا اشتراكات', lightbox_close: 'إغلاق · ESC',
+        },
+        pt: {
+          nav_tv: 'TV', nav_desktop_phone: 'DESKTOP E CELULAR', nav_auto: 'AUTO E CARPLAY', nav_receivers: 'RECEPTORES', nav_download: 'BAIXAR',
+          hero_title: 'SOM PURO.<br />EM CADA TELA.', hero_view_section: 'VER SEÇÃO ↓',
+          sec1_kicker: '01 · TV', sec1_title: 'PALCO NA SUA SALA.', sec1_sub: '16:9 WIDESCREEN · MODO OLED PURO PARA TVS COM POUCA RAM',
+          tv_mode_full: 'DESFOQUE TOTAL', tv_mode_light: 'OLED PURO LEVE',
+          sec2_kicker: '02 · DESKTOP E CELULAR', sec2_title: 'DESFOQUE AMBIENTE. PROFUNDIDADE FLUIDA.', sec2_sub: 'DESKTOP · CELULAR · INTERFACE EM TEMPO REAL',
+          sec3_kicker: '03 · ANDROID AUTO E CARPLAY', sec3_title: 'UM MOTOR. ZERO ATRITO.', sec3_sub: 'PAINEL DO CARRO · CONTROLES NATIVOS NO RELÓGIO',
+          rec_tv: 'MODO OLED PURO', rec_airplay: 'ECOSSISTEMA APPLE', rec_cast: 'GOOGLE CAST', rec_dlna: 'SMART TVS E LEGADO',
+          dl_kicker: 'VERSÃO v1.0.0-LTS', dl_title: 'BAIXE O ONDELO.',
+          col1_kicker: '01 · COMPUTADORES', col1_title: 'DESKTOP', col2_kicker: '02 · CELULAR E CARRO', col2_title: 'CELULAR', col3_kicker: '03 · SALA DE ESTAR', col3_title: 'RECEPTORES TV',
+          btn_all_releases: 'TODAS AS VERSÕES', btn_view_source: 'VER CÓDIGO',
+          principles: 'CÓDIGO ABERTO · SEM TELEMETRIA · CAST EM REDE LOCAL · SEM ASSINATURAS', lightbox_close: 'FECHAR · ESC',
+        },
+        fr: {
+          nav_tv: 'TV', nav_desktop_phone: 'BUREAU & MOBILE', nav_auto: 'AUTO & CARPLAY', nav_receivers: 'RÉCEPTEURS', nav_download: 'TÉLÉCHARGER',
+          hero_title: 'SON PUR.<br />CHAQUE ÉCRAN.', hero_view_section: 'VOIR LA SECTION ↓',
+          sec1_kicker: '01 · TV', sec1_title: 'LA SCÈNE AU SALON.', sec1_sub: '16:9 LARGE · MODE OLED PUR LÉGER POUR TV À FAIBLE RAM',
+          tv_mode_full: 'FLOU COMPLET', tv_mode_light: 'OLED PUR LÉGER',
+          sec2_kicker: '02 · BUREAU & MOBILE', sec2_title: 'FLOU AMBIANT. PROFONDEUR FLUIDE.', sec2_sub: 'BUREAU · TÉLÉPHONE · FLOU EN TEMPS RÉEL',
+          sec3_kicker: '03 · ANDROID AUTO & CARPLAY', sec3_title: 'UN MOTEUR. ZÉRO FRICTION.', sec3_sub: 'TABLEAU DE BORD · CONTRÔLES NATIFS SUR MONTRE',
+          rec_tv: 'MODE OLED PUR', rec_airplay: 'ÉCOSYSTÈME APPLE', rec_cast: 'GOOGLE CAST', rec_dlna: 'SMART TV & ANCIENNES TV',
+          dl_kicker: 'VERSION v1.0.0-LTS', dl_title: 'TÉLÉCHARGER ONDELO.',
+          col1_kicker: '01 · ORDINATEURS', col1_title: 'BUREAU', col2_kicker: '02 · MOBILE & AUTO', col2_title: 'TÉLÉPHONE', col3_kicker: '03 · SALON', col3_title: 'RÉCEPTEURS TV',
+          btn_all_releases: 'TOUTES LES VERSIONS', btn_view_source: 'CODE SOURCE',
+          principles: 'OPEN SOURCE · SANS TÉLÉMÉTRIE · DIFFUSION LAN LOCALE · SANS ABONNEMENT', lightbox_close: 'FERMER · ESC',
+        },
+        de: {
+          nav_tv: 'TV', nav_desktop_phone: 'DESKTOP & PHONE', nav_auto: 'AUTO & CARPLAY', nav_receivers: 'EMPFÄNGER', nav_download: 'DOWNLOAD',
+          hero_title: 'PURER KLANG.<br />JEDER BILDSCHIRM.', hero_view_section: 'BEREICH ANSEHEN ↓',
+          sec1_kicker: '01 · TV', sec1_title: 'WOHNZIMMER-BÜHNE.', sec1_sub: '16:9 BREITBILD · PURE OLED LIGHT-MODUS FÜR WENIG RAM',
+          tv_mode_full: 'VOLLER BLUR', tv_mode_light: 'PURE OLED LIGHT',
+          sec2_kicker: '02 · DESKTOP & PHONE', sec2_title: 'AMBIENT BLUR. FLIESSENDE TIEFE.', sec2_sub: 'DESKTOP · SMARTPHONE · ECHTZEIT-BLUR UI',
+          sec3_kicker: '03 · ANDROID AUTO & CARPLAY', sec3_title: 'EINE ENGINE. NULL REIBUNG.', sec3_sub: 'AUTO-DASHBOARD · NATIVE WATCH-STEUERUNG',
+          rec_tv: 'PURE OLED MODUS', rec_airplay: 'APPLE ÖKOSYSTEM', rec_cast: 'GOOGLE CAST', rec_dlna: 'SMART & ÄLTERE TVS',
+          dl_kicker: 'VERSION v1.0.0-LTS', dl_title: 'ONDELO LADEN.',
+          col1_kicker: '01 · COMPUTER', col1_title: 'DESKTOP', col2_kicker: '02 · MOBIL & AUTO', col2_title: 'SMARTPHONE', col3_kicker: '03 · WOHNZIMMER', col3_title: 'TV-EMPFÄNGER',
+          btn_all_releases: 'ALLE RELEASES', btn_view_source: 'QUELLCODE',
+          principles: 'OPEN SOURCE · KEINE TELEMETRIE · LOKALES LAN-CASTING · KEINE ABOS', lightbox_close: 'SCHLIESSEN · ESC',
+        },
+        ja: {
+          nav_tv: 'TV', nav_desktop_phone: 'デスクトップ＆スマホ', nav_auto: '車載システム', nav_receivers: 'レシーバー', nav_download: 'ダウンロード',
+          hero_title: '純粋な響き。<br />すべての画面へ。', hero_view_section: 'セクションを見る ↓',
+          sec1_kicker: '01 · TV', sec1_title: 'リビングがステージに。', sec1_sub: '16:9 ワイド画面 · 省メモリTV向けピュアOLED軽量モード',
+          tv_mode_full: 'フルブラー', tv_mode_light: 'ピュアOLED軽量',
+          sec2_kicker: '02 · デスクトップ＆スマホ', sec2_title: 'アンビエントブラー。滑らかな奥行き。', sec2_sub: 'デスクトップ · スマホ · リアルタイムブラーUI',
+          sec3_kicker: '03 · ANDROID AUTO & CARPLAY', sec3_title: 'ひとつのエンジン。ゼロのストレス。', sec3_sub: '車載ダッシュボード · 標準ウォッチ操作対応',
+          rec_tv: 'ピュアOLEDモード', rec_airplay: 'APPLEエコシステム', rec_cast: 'GOOGLE CAST', rec_dlna: 'スマート＆レガシーTV',
+          dl_kicker: 'リリース v1.0.0-LTS', dl_title: 'ONDELO をダウンロード。',
+          col1_kicker: '01 · パソコン', col1_title: 'デスクトップ', col2_kicker: '02 · モバイル＆車載', col2_title: 'スマートフォン', col3_kicker: '03 · リビング', col3_title: 'TVレシーバー',
+          btn_all_releases: 'すべてのリリース', btn_view_source: 'ソースコード',
+          principles: 'オープンソース · 追跡なし · ローカルLANキャスト · サブスク不要', lightbox_close: '閉じる · ESC',
+        },
+        ko: {
+          nav_tv: 'TV', nav_desktop_phone: '데스크톱 & 폰', nav_auto: '오토 & 카플레이', nav_receivers: '리시버', nav_download: '다운로드',
+          hero_title: '순수한 사운드.<br />모든 스크린에서.', hero_view_section: '섹션 보기 ↓',
+          sec1_kicker: '01 · TV', sec1_title: '거실이 무대가 되다.', sec1_sub: '16:9 와이드스크린 · 저사양 TV용 순수 OLED 라이트 모드',
+          tv_mode_full: '풀 블러', tv_mode_light: '순수 OLED 라이트',
+          sec2_kicker: '02 · 데스크톱 & 폰', sec2_title: '앰비언트 블러. 부드러운 깊이감.', sec2_sub: '데스크톱 · 스마트폰 · 실시간 블러 UI',
+          sec3_kicker: '03 · ANDROID AUTO & CARPLAY', sec3_title: '하나의 엔진. 막힘없는 경험.', sec3_sub: '차량 대시보드 · 기본 워치 컨트롤 지원',
+          rec_tv: '순수 OLED 모드', rec_airplay: 'APPLE 생태계', rec_cast: 'GOOGLE CAST', rec_dlna: '스마트 및 구형 TV',
+          dl_kicker: '릴리스 v1.0.0-LTS', dl_title: 'ONDELO 다운로드.',
+          col1_kicker: '01 · 컴퓨터', col1_title: '데스크톱', col2_kicker: '02 · 모바일 & 차량', col2_title: '스마트폰', col3_kicker: '03 · 거실', col3_title: 'TV 리시버',
+          btn_all_releases: '모든 릴리스', btn_view_source: '소스 보기',
+          principles: '오픈 소스 · 텔레메트리 없음 · 로컬 LAN 캐스팅 · 구독 없음', lightbox_close: '닫기 · ESC',
+        },
+      };
+
+      const langSelect = document.getElementById('lang-select');
+
+      function applyLanguage(code, persist) {
+        const lang = i18n[code] ? code : 'en';
+        const dict = i18n[lang];
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        if (langSelect) langSelect.value = lang;
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-html');
+          if (dict[key]) el.innerHTML = dict[key];
+        });
+
+        if (persist) {
+          try { localStorage.setItem('ondelo_lang', lang); } catch (_) {}
+        }
+      }
+
+      if (langSelect) {
+        langSelect.addEventListener('change', (e) => applyLanguage(e.target.value, true));
+      }
+
+      // Auto-detect: saved preference -> browser languages -> English fallback
+      let initialLang = null;
+      try { initialLang = localStorage.getItem('ondelo_lang'); } catch (_) {}
+      if (!initialLang || !i18n[initialLang]) {
+        const browserLangs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+        for (const bl of browserLangs) {
+          const base = String(bl).toLowerCase().split('-')[0];
+          if (i18n[base]) {
+            initialLang = base;
+            break;
+          }
+        }
+      }
+      applyLanguage(initialLang || 'en', false);
 
       /* -----------------------------------------------------------------------
          1. Hero 5-Device Selection + Smooth Jump to Dedicated Section
