@@ -1,18 +1,7 @@
-name: Build PS3 Homebrew (.pkg)
+name: Build PS3 Homebrew (.pkg) [Experimental]
 
 on:
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: "Optional existing GitHub Release tag to attach Ondelo-ps3.pkg to (e.g. v1.0.0-LTS)"
-        required: false
-        default: ""
-  push:
-    tags:
-      - "v*"
-
-permissions:
-  contents: write
 
 jobs:
   build-ps3:
@@ -36,20 +25,3 @@ jobs:
         with:
           name: Ondelo-ps3
           path: ps3/Ondelo-ps3.pkg
-
-  attach-ps3-release:
-    name: Attach Ondelo-ps3.pkg to GitHub Release
-    needs: build-ps3
-    if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Ondelo-ps3.pkg artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: Ondelo-ps3
-
-      - name: Attach to GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
-        run: gh release upload "$TAG" Ondelo-ps3.pkg --clobber
