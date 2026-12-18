@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">En attente de diffusion</string>
+    <string name="tv_waiting_hint">Dans Ondelo sur vos appareils, ouvrez le bouton de diffusion et sélectionnez %1$s.</string>
+    <string name="tv_ready_for">Prêt pour %1$s</string>
+    <string name="tv_looking_wifi">Recherche d\'Ondelo sur le Wi-Fi...</string>
+    <string name="tv_settings">Paramètres</string>
+    <string name="tv_settings_desc">Paroles, nom et qualité visuelle pour Ondelo sur ce téléviseur.</string>
+    <string name="tv_section_this_tv">CE TÉLÉVISEUR</string>
+    <string name="tv_name">Nom du téléviseur</string>
+    <string name="tv_save">Enregistrer</string>
+    <string name="tv_section_visuals">PAROLES ET VISUELS</string>
+    <string name="tv_lyrics_size">Taille des paroles</string>
+    <string name="tv_visual_quality">Qualité visuelle</string>
+    <string name="tv_look_auto">Automatique</string>
+    <string name="tv_look_full">Complet</string>
+    <string name="tv_look_light">Léger</string>
+    <string name="tv_back">Retour</string>
+    <string name="tv_loading">Chargement...</string>
+    <string name="tv_looking_lyrics">Recherche des paroles...</string>
+    <string name="tv_no_lyrics">Aucune parole pour ce titre</string>
+</resources>

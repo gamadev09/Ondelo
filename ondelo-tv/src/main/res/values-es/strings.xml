@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">Esperando transmisión</string>
+    <string name="tv_waiting_hint">En Ondelo en tus dispositivos, abre el botón de transmitir y selecciona %1$s.</string>
+    <string name="tv_ready_for">Listo para %1$s</string>
+    <string name="tv_looking_wifi">Buscando Ondelo en Wi-Fi...</string>
+    <string name="tv_settings">Ajustes</string>
+    <string name="tv_settings_desc">Letras, nombre y calidad visual para Ondelo en este TV.</string>
+    <string name="tv_section_this_tv">ESTE TV</string>
+    <string name="tv_name">Nombre del TV</string>
+    <string name="tv_save">Guardar</string>
+    <string name="tv_section_visuals">LETRAS Y VISUALES</string>
+    <string name="tv_lyrics_size">Tamaño de letras</string>
+    <string name="tv_visual_quality">Calidad visual</string>
+    <string name="tv_look_auto">Automático</string>
+    <string name="tv_look_full">Completo</string>
+    <string name="tv_look_light">Ligero</string>
+    <string name="tv_back">Volver</string>
+    <string name="tv_loading">Cargando...</string>
+    <string name="tv_looking_lyrics">Buscando letras...</string>
+    <string name="tv_no_lyrics">Sin letras para esta canción</string>
+</resources>

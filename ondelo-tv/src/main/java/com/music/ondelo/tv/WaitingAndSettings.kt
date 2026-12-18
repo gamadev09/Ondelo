@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -71,14 +72,14 @@ fun WaitingScreen(
             )
             Spacer(Modifier.height(28.dp))
             Text(
-                text = "Waiting for cast",
+                text = stringResource(R.string.tv_waiting_title),
                 color = Color.White,
                 fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "In Ondelo on your devices, open the cast button and select ${state.tvName}.",
+                text = stringResource(R.string.tv_waiting_hint, state.tvName),
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 18.sp,
                 textAlign = TextAlign.Center,
@@ -101,7 +102,7 @@ fun WaitingScreen(
                         .background(if (online) Color(0xFF34D399) else Color.White.copy(alpha = 0.45f)),
                 )
                 Text(
-                    text = if (online) "Ready for ${state.devices.joinToString(", ")}" else "Looking for Ondelo on Wi-Fi...",
+                    text = if (online) stringResource(R.string.tv_ready_for, state.devices.joinToString(", ")) else stringResource(R.string.tv_looking_wifi),
                     color = Color.White.copy(alpha = 0.78f),
                     fontSize = 15.sp,
                 )
@@ -109,10 +110,18 @@ fun WaitingScreen(
 
             Spacer(Modifier.height(28.dp))
             TvPillButton(
-                label = "Settings",
+                label = stringResource(R.string.tv_settings),
                 onClick = onOpenSettings,
                 modifier = Modifier.focusRequester(focusRequester),
             )
+            state.updateVersion?.let { ver ->
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "Update available: v$ver · github.com/gamadev09/Ondelo",
+                    color = Color(0xFF93C5FD),
+                    fontSize = 14.sp,
+                )
+            }
         }
     }
 }
@@ -156,7 +165,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "Lyrics, name and visual quality for Ondelo on this TV.",
+                text = stringResource(R.string.tv_settings_desc),
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 17.sp,
                 textAlign = TextAlign.Center,
@@ -167,7 +176,7 @@ fun SettingsScreen(
             modifier = Modifier.weight(0.62f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("THIS TV", color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.tv_section_this_tv), color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 
             if (editingName) {
                 Row(
@@ -187,14 +196,14 @@ fun SettingsScreen(
                         ),
                         modifier = Modifier.weight(1f).focusRequester(nameFieldFocus),
                     )
-                    TvPillButton(label = "Save", onClick = {
+                    TvPillButton(label = stringResource(R.string.tv_save), onClick = {
                         if (draftName.isNotBlank()) onUpdateName(draftName)
                         editingName = false
                     })
                 }
             } else {
                 SettingRow(
-                    label = "TV Name",
+                    label = stringResource(R.string.tv_name),
                     value = state.tvName,
                     onClick = {
                         draftName = ""
@@ -205,21 +214,26 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(10.dp))
-            Text("LYRICS & VISUALS", color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.tv_section_visuals), color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 
             SettingRow(
-                label = "Lyrics Font Size",
+                label = stringResource(R.string.tv_lyrics_size),
                 value = "${(state.lyricsFontScale * 100f).roundToInt()}%",
                 onClick = onCycleFontScale,
             )
+            val lookLabel = when (state.look) {
+                LookSetting.AUTO -> stringResource(R.string.tv_look_auto)
+                LookSetting.FULL -> stringResource(R.string.tv_look_full)
+                LookSetting.LIGHT -> stringResource(R.string.tv_look_light)
+            }
             SettingRow(
-                label = "Visual Quality",
-                value = state.look.label,
+                label = stringResource(R.string.tv_visual_quality),
+                value = lookLabel,
                 onClick = onCycleLook,
             )
 
             Spacer(Modifier.height(16.dp))
-            TvPillButton(label = "Back", onClick = onBack)
+            TvPillButton(label = stringResource(R.string.tv_back), onClick = onBack)
         }
     }
 }

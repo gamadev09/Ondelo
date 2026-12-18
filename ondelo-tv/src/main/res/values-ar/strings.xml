@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">في انتظار البث</string>
+    <string name="tv_waiting_hint">في Ondelo على أجهزتك، افتح زر البث واختر %1$s.</string>
+    <string name="tv_ready_for">جاهز لـ %1$s</string>
+    <string name="tv_looking_wifi">جارٍ البحث عن Ondelo على Wi-Fi...</string>
+    <string name="tv_settings">الإعدادات</string>
+    <string name="tv_settings_desc">الكلمات والاسم وجودة العرض لـ Ondelo على هذا التلفاز.</string>
+    <string name="tv_section_this_tv">هذا التلفاز</string>
+    <string name="tv_name">اسم التلفاز</string>
+    <string name="tv_save">حفظ</string>
+    <string name="tv_section_visuals">الكلمات والمرئيات</string>
+    <string name="tv_lyrics_size">حجم خط الكلمات</string>
+    <string name="tv_visual_quality">جودة العرض</string>
+    <string name="tv_look_auto">تلقائي</string>
+    <string name="tv_look_full">كامل</string>
+    <string name="tv_look_light">خفيف</string>
+    <string name="tv_back">رجوع</string>
+    <string name="tv_loading">جارٍ التحميل...</string>
+    <string name="tv_looking_lyrics">جارٍ البحث عن الكلمات...</string>
+    <string name="tv_no_lyrics">لا توجد كلمات لهذه الأغنية</string>
+</resources>

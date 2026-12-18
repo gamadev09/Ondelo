@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">कास्ट की प्रतीक्षा</string>
+    <string name="tv_waiting_hint">अपने डिवाइस पर Ondelo में कास्ट बटन खोलें और %1$s चुनें।</string>
+    <string name="tv_ready_for">%1$s के लिए तैयार</string>
+    <string name="tv_looking_wifi">Wi-Fi पर Ondelo खोजा जा रहा है...</string>
+    <string name="tv_settings">सेटिंग्स</string>
+    <string name="tv_settings_desc">इस टीवी पर Ondelo के लिए लिरिक्स, नाम और विज़ुअल क्वालिटी।</string>
+    <string name="tv_section_this_tv">यह टीवी</string>
+    <string name="tv_name">टीवी का नाम</string>
+    <string name="tv_save">सहेजें</string>
+    <string name="tv_section_visuals">लिरिक्स और विज़ुअल्स</string>
+    <string name="tv_lyrics_size">लिरिक्स फ़ॉन्ट आकार</string>
+    <string name="tv_visual_quality">विज़ुअल क्वालिटी</string>
+    <string name="tv_look_auto">ऑटोमैटिक</string>
+    <string name="tv_look_full">फुल</string>
+    <string name="tv_look_light">लाइट</string>
+    <string name="tv_back">वापस</string>
+    <string name="tv_loading">लोड हो रहा है...</string>
+    <string name="tv_looking_lyrics">लिरिक्स खोजे जा रहे हैं...</string>
+    <string name="tv_no_lyrics">इस गाने के लिए लिरिक्स नहीं हैं</string>
+</resources>

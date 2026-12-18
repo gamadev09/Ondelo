@@ -574,8 +574,11 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
     }
 
     /** What Escape does: closes the nearest thing on top. */
+    var updateAvailable by mutableStateOf<DesktopUpdateInfo?>(null)
+
     fun dismissTop(): Boolean {
         when {
+            updateAvailable != null -> updateAvailable = null
             songMenu != null -> songMenu = null
             settingsOpen -> settingsOpen = false
             fullPlayer -> fullPlayer = false
@@ -596,6 +599,7 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         scope.launch { store.liked.collect { localLikes = it } }
         followAccount()
         scope.launch { player.currentSong.filterNotNull().distinctUntilChanged { a, b -> a.videoId == b.videoId }.collect(store::recordPlay) }
+        scope.launch { updateAvailable = DesktopUpdateChecker.check() }
     }
 }
 

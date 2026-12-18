@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">Warten auf Übertragung</string>
+    <string name="tv_waiting_hint">Öffne in Ondelo auf deinen Geräten die Cast-Taste und wähle %1$s.</string>
+    <string name="tv_ready_for">Bereit für %1$s</string>
+    <string name="tv_looking_wifi">Suche Ondelo im WLAN...</string>
+    <string name="tv_settings">Einstellungen</string>
+    <string name="tv_settings_desc">Songtexte, Name und Bildqualität für Ondelo auf diesem TV.</string>
+    <string name="tv_section_this_tv">DIESER TV</string>
+    <string name="tv_name">TV-Name</string>
+    <string name="tv_save">Speichern</string>
+    <string name="tv_section_visuals">SONGTEXTE &amp; OPTIK</string>
+    <string name="tv_lyrics_size">Textgröße</string>
+    <string name="tv_visual_quality">Bildqualität</string>
+    <string name="tv_look_auto">Automatisch</string>
+    <string name="tv_look_full">Voll</string>
+    <string name="tv_look_light">Leicht</string>
+    <string name="tv_back">Zurück</string>
+    <string name="tv_loading">Wird geladen...</string>
+    <string name="tv_looking_lyrics">Songtexte werden gesucht...</string>
+    <string name="tv_no_lyrics">Keine Songtexte verfügbar</string>
+</resources>

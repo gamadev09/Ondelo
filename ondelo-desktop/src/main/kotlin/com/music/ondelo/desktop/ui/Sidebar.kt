@@ -56,6 +56,7 @@ import com.music.ondelo.ui.icons.BitChordIcons
 @Composable
 internal fun Sidebar(app: AppState) {
     val playlists by app.store.playlists.collectAsState()
+    val s = DesktopI18n.current
     Column(
         Modifier
             .width(228.dp)
@@ -67,24 +68,24 @@ internal fun Sidebar(app: AppState) {
             if (!LocalChrome.current.macOs) {
                 Text("Ondelo", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.align(Alignment.CenterStart).padding(start = 18.dp))
             }
-            IconAction(Icons.AutoMirrored.Rounded.ViewSidebar, "Hide Sidebar", Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), size = 18.dp) {
+            IconAction(Icons.AutoMirrored.Rounded.ViewSidebar, s.hideSidebar, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), size = 18.dp) {
                 app.sidebarShown = false
             }
         }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            item { PageEntry(app, "Home", Icons.Rounded.Home, Page.Home) }
-            item { PageEntry(app, "Explore", Icons.Rounded.GridView, Page.Explore) }
-            item { PageEntry(app, "Search", Icons.Rounded.Search, Page.Search) }
+            item { PageEntry(app, s.home, Icons.Rounded.Home, Page.Home) }
+            item { PageEntry(app, s.explore, Icons.Rounded.GridView, Page.Explore) }
+            item { PageEntry(app, s.search, Icons.Rounded.Search, Page.Search) }
 
-            item { Caption("Library") }
-            item { PageEntry(app, "Overview", Icons.Rounded.LibraryMusic, Page.Library) }
-            item { PageEntry(app, "Liked Songs", BitChordIcons.Heart, Page.Liked) }
-            item { PageEntry(app, "Downloads", Icons.Rounded.FileDownload, Page.Downloads) }
-            item { PageEntry(app, "History", Icons.Rounded.History, Page.History) }
-            item { PageEntry(app, "Local Files", Icons.Rounded.Dns, Page.Sources) }
+            item { Caption(s.library) }
+            item { PageEntry(app, s.overview, Icons.Rounded.LibraryMusic, Page.Library) }
+            item { PageEntry(app, s.likedSongs, BitChordIcons.Heart, Page.Liked) }
+            item { PageEntry(app, s.downloads, Icons.Rounded.FileDownload, Page.Downloads) }
+            item { PageEntry(app, s.history, Icons.Rounded.History, Page.History) }
+            item { PageEntry(app, s.localFiles, Icons.Rounded.Dns, Page.Sources) }
 
-            item { Caption("Playlists") }
-            item { Entry("New Playlist…", selected = false, icon = { EntryIcon(Icons.Rounded.Add, it) }) { app.namingPlaylist = true } }
+            item { Caption(s.playlists) }
+            item { Entry(s.newPlaylistEllipsis, selected = false, icon = { EntryIcon(Icons.Rounded.Add, it) }) { app.namingPlaylist = true } }
             items(playlists, key = LocalPlaylist::id) { playlist ->
                 val page = Page.Playlist(playlist.id)
                 Entry(playlist.name, app.page == page, icon = { Cover(playlist.songs.firstOrNull()?.thumbnailUrl, Modifier.size(20.dp), 80, 4.dp) }) { app.open(page) }

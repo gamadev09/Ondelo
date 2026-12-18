@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -189,10 +190,11 @@ fun NowPlayingScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
+                val loadingLabel = stringResource(R.string.tv_loading)
                 Text(
                     text = buildString {
                         append(song.artist)
-                        if (state.isLoading) append(" · Loading…")
+                        if (state.isLoading) append(" · $loadingLabel")
                     },
                     color = Color.White.copy(alpha = 0.68f),
                     fontSize = 20.sp,
@@ -287,11 +289,11 @@ private fun LyricsPane(
     loading: Boolean,
 ) {
     if (loading && lines.isEmpty()) {
-        Text("Looking for lyrics…", color = Color.White.copy(alpha = 0.45f), fontSize = 24.sp)
+        Text(stringResource(R.string.tv_looking_lyrics), color = Color.White.copy(alpha = 0.45f), fontSize = 24.sp)
         return
     }
     if (lines.isEmpty()) {
-        Text("No lyrics for this song", color = Color.White.copy(alpha = 0.45f), fontSize = 24.sp)
+        Text(stringResource(R.string.tv_no_lyrics), color = Color.White.copy(alpha = 0.45f), fontSize = 24.sp)
         return
     }
 

@@ -131,48 +131,53 @@ private fun PickRow(name: String, cover: String?, detail: String? = null, onClic
 internal fun Dialogs(app: AppState) {
     if (app.signingIn) SignInDialog(app)
     if (app.settingsOpen) SettingsDialog(app)
+    app.updateAvailable?.let { info ->
+        UpdateAvailableDialog(info, onDismiss = { app.updateAvailable = null })
+    }
     app.songInfo?.let { SongInfoDialog(app, it) }
     app.addingToPlaylist?.let { AddToPlaylistDialog(app, it) }
     if (app.namingPlaylist) {
-        NameDialog("New Playlist", "Create", onDismiss = { app.namingPlaylist = false }) { app.open(Page.Playlist(app.store.createPlaylist(it).id)) }
+        val s = DesktopI18n.current
+        NameDialog(s.newPlaylist, s.create, onDismiss = { app.namingPlaylist = false }) { app.open(Page.Playlist(app.store.createPlaylist(it).id)) }
     }
 }
 
 @Composable
 internal fun SettingsDialog(app: AppState) {
     val account by app.auth.account.collectAsState()
-    Panel("Settings", onDismiss = { app.settingsOpen = false }, width = 440.dp) {
-        SettingsGroup("Audio & Playback") {
+    val s = DesktopI18n.current
+    Panel(s.settings, onDismiss = { app.settingsOpen = false }, width = 440.dp) {
+        SettingsGroup(s.audioPlayback) {
             SettingsToggleRow(
-                title = "Premium Quality Audio",
-                subtitle = "Use 256 kbps Opus with YouTube Music Premium (falls back automatically on free accounts)",
+                title = s.premiumAudio,
+                subtitle = s.premiumAudioSub,
                 checked = app.premiumAudio,
                 onCheckedChange = { app.togglePremiumAudio() },
             )
             SettingsDivider()
             SettingsToggleRow(
-                title = "Autoplay",
-                subtitle = "Continue with similar tracks when the queue ends",
+                title = s.autoplay,
+                subtitle = s.autoplaySub,
                 checked = app.autoplay,
                 onCheckedChange = { app.toggleAutoplay() },
             )
             SettingsDivider()
             SettingsToggleRow(
-                title = "AutoMix",
-                subtitle = "Blend tracks together with beatmatched crossfades",
+                title = s.autoMix,
+                subtitle = s.autoMixSub,
                 checked = app.autoMix,
                 onCheckedChange = { app.toggleAutoMix() },
             )
         }
-        SettingsGroup("Lyrics") {
+        SettingsGroup(s.lyrics) {
             SettingsToggleRow(
-                title = "Word-by-Word Lyrics",
-                subtitle = "Prefer syllable and word-synced lyrics when available",
+                title = s.wordByWord,
+                subtitle = s.wordByWordSub,
                 checked = LyricsSettings.wordByWord,
                 onCheckedChange = LyricsSettings::changeWordByWord,
             )
         }
-        SettingsGroup("Account") {
+        SettingsGroup(s.account) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -180,18 +185,46 @@ internal fun SettingsDialog(app: AppState) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (app.signedIn) account?.name ?: "Signed in" else "Not signed in",
+                        if (app.signedIn) account?.name ?: s.signedIn else s.notSignedIn,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White,
                     )
-                    val detail = if (app.signedIn) account?.email?.takeIf { it.isNotBlank() } ?: "YouTube Music connected" else "Sign in for Premium audio and library sync"
+                    val detail = if (app.signedIn) account?.email?.takeIf { it.isNotBlank() } ?: s.ytConnected else s.signInSub
                     Text(detail, style = MaterialTheme.typography.bodySmall, color = ink(0.55f))
                 }
                 if (app.signedIn) {
-                    PillButton("Sign Out") { app.auth.signOut() }
+                    PillButton(s.signOut) { app.auth.signOut() }
                 } else {
-                    PillButton("Sign In", primary = true) { app.settingsOpen = false; app.startSignIn() }
+                    PillButton(s.signIn, primary = true) { app.settingsOpen = false; app.startSignIn() }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateAvailableDialog(info: com.music.ondelo.desktop.DesktopUpdateInfo, onDismiss: () -> Unit) {
+    Panel("Update Available", onDismiss = onDismiss, width = 420.dp) {
+        Text(
+            "Ondelo v${info.version} is available.",
+            style = MaterialTheme.typography.titleSmall,
+            color = Color.White,
+        )
+        if (!info.notes.isNullOrBlank()) {
+            Text(
+                info.notes.take(400),
+                style = MaterialTheme.typography.bodySmall,
+                color = ink(0.68f),
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+        ) {
+            PillButton("Later") { onDismiss() }
+            PillButton("Download", primary = true) {
+                runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(info.downloadUrl)) }
+                onDismiss()
             }
         }
     }

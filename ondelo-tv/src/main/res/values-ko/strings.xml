@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">캐스트 대기 중</string>
+    <string name="tv_waiting_hint">기기의 Ondelo에서 캐스트 버튼을 열고 %1$s을(를) 선택하세요.</string>
+    <string name="tv_ready_for">%1$s 연결 준비됨</string>
+    <string name="tv_looking_wifi">Wi-Fi에서 Ondelo 찾는 중...</string>
+    <string name="tv_settings">설정</string>
+    <string name="tv_settings_desc">이 TV의 Ondelo 가사, 이름 및 화질 설정.</string>
+    <string name="tv_section_this_tv">이 TV</string>
+    <string name="tv_name">TV 이름</string>
+    <string name="tv_save">저장</string>
+    <string name="tv_section_visuals">가사 및 비주얼</string>
+    <string name="tv_lyrics_size">가사 글자 크기</string>
+    <string name="tv_visual_quality">비주얼 품질</string>
+    <string name="tv_look_auto">자동</string>
+    <string name="tv_look_full">전체</string>
+    <string name="tv_look_light">라이트</string>
+    <string name="tv_back">뒤로</string>
+    <string name="tv_loading">불러오는 중...</string>
+    <string name="tv_looking_lyrics">가사를 찾는 중...</string>
+    <string name="tv_no_lyrics">이 곡의 가사가 없습니다</string>
+</resources>

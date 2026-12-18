@@ -43,7 +43,7 @@ object AppUpdateChecker {
     private const val CACHE_SUBDIR = "updates"
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/gamadev09/Sonora/releases/latest"
+        "https://api.github.com/repos/gamadev09/Ondelo/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -114,16 +114,18 @@ object AppUpdateChecker {
             ?.mapNotNull { asset ->
                 val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val url = asset["browser_download_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val ours = name.startsWith(BuildConfig.UPDATE_APK_PREFIX, ignoreCase = true) &&
-                    name.endsWith(".apk", ignoreCase = true) &&
+                val lower = name.lowercase()
+                val ours = (name.startsWith(BuildConfig.UPDATE_APK_PREFIX, ignoreCase = true) ||
+                    lower.startsWith("app-prod-")) &&
+                    !lower.contains("tv") &&
+                    lower.endsWith(".apk") &&
                     asset["state"]?.jsonPrimitive?.contentOrNull == "uploaded"
                 if (ours) name.removeSuffix(".apk").removeSuffix(".APK") to url else null
             }
             .orEmpty()
-        apks.firstOrNull { (name, _) -> '_' !in name }?.second
-            ?: Build.SUPPORTED_ABIS.firstNotNullOfOrNull { abi ->
-                apks.firstOrNull { (name, _) -> name.endsWith("_$abi") }?.second
-            }
+        Build.SUPPORTED_ABIS.firstNotNullOfOrNull { abi ->
+            apks.firstOrNull { (name, _) -> name.contains(abi, ignoreCase = true) }?.second
+        } ?: apks.firstOrNull { (name, _) -> name.contains("universal", ignoreCase = true) || '_' !in name }?.second
     }.getOrNull()
 
     /**
@@ -232,7 +234,9 @@ object AppUpdateChecker {
     private fun parseVersion(raw: String): ParsedVersion {
         val dash = raw.indexOf('-')
         val base = if (dash >= 0) raw.substring(0, dash) else raw
-        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, dash >= 0)
+        val suffix = if (dash >= 0) raw.substring(dash + 1).lowercase() else ""
+        val isPre = suffix.startsWith("beta") || suffix.startsWith("alpha") || suffix.startsWith("rc")
+        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, isPre)
     }
 
     /**

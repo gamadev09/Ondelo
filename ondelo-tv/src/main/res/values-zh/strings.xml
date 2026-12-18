@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">等待投屏</string>
+    <string name="tv_waiting_hint">在您的设备上打开 Ondelo，点击投屏按钮并选择 %1$s。</string>
+    <string name="tv_ready_for">已就绪：%1$s</string>
+    <string name="tv_looking_wifi">正在 Wi-Fi 上搜索 Ondelo...</string>
+    <string name="tv_settings">设置</string>
+    <string name="tv_settings_desc">此电视上 Ondelo 的歌词、名称和画质设置。</string>
+    <string name="tv_section_this_tv">此电视</string>
+    <string name="tv_name">电视名称</string>
+    <string name="tv_save">保存</string>
+    <string name="tv_section_visuals">歌词与视觉效果</string>
+    <string name="tv_lyrics_size">歌词字号</string>
+    <string name="tv_visual_quality">视觉质量</string>
+    <string name="tv_look_auto">自动</string>
+    <string name="tv_look_full">完整</string>
+    <string name="tv_look_light">轻量</string>
+    <string name="tv_back">返回</string>
+    <string name="tv_loading">加载中...</string>
+    <string name="tv_looking_lyrics">正在查找歌词...</string>
+    <string name="tv_no_lyrics">暂无歌词</string>
+</resources>

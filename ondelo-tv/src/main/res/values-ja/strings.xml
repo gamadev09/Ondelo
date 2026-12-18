@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_waiting_title">キャスト待機中</string>
+    <string name="tv_waiting_hint">お使いのデバイスの Ondelo でキャストボタンを開き、%1$s を選択してください。</string>
+    <string name="tv_ready_for">%1$s に接続準備完了</string>
+    <string name="tv_looking_wifi">Wi-Fi 上で Ondelo を検索中...</string>
+    <string name="tv_settings">設定</string>
+    <string name="tv_settings_desc">このテレビでの Ondelo の歌詞、名前、画質設定。</string>
+    <string name="tv_section_this_tv">このテレビ</string>
+    <string name="tv_name">テレビの名前</string>
+    <string name="tv_save">保存</string>
+    <string name="tv_section_visuals">歌詞とビジュアル</string>
+    <string name="tv_lyrics_size">歌詞の文字サイズ</string>
+    <string name="tv_visual_quality">ビジュアル品質</string>
+    <string name="tv_look_auto">自動</string>
+    <string name="tv_look_full">フル</string>
+    <string name="tv_look_light">軽量</string>
+    <string name="tv_back">戻る</string>
+    <string name="tv_loading">読み込み中...</string>
+    <string name="tv_looking_lyrics">歌詞を検索中...</string>
+    <string name="tv_no_lyrics">この曲の歌詞はありません</string>
+</resources>

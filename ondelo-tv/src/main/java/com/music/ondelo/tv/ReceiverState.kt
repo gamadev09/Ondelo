@@ -53,6 +53,7 @@ data class ReceiverUiState(
     val look: LookSetting = LookSetting.AUTO,
     val subLyricsVideoId: String? = null,
     val subLyrics: List<LyricLine> = emptyList(),
+    val updateVersion: String? = null,
 ) {
     val fullGraphics: Boolean
         get() = when (look) {
@@ -107,7 +108,39 @@ class ReceiverController(context: Context) {
         onCommand = { host, cmd -> scope.launch { handleCommand(host, cmd) } },
     )
 
-    fun start() = bridge.start()
+    fun start() {
+        bridge.start()
+        checkForUpdate()
+    }
+
+    private fun checkForUpdate() {
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val conn = java.net.URL("https://api.github.com/repos/gamadev09/Ondelo/releases/latest")
+                    .openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                if (conn.responseCode != 200) return@runCatching
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val tag = JSONObject(body).optString("tag_name").removePrefix("v").removePrefix("V")
+                if (isNewerVersion(tag, CURRENT_TV_VERSION)) {
+                    _state.update { it.copy(updateVersion = tag) }
+                }
+            }
+        }
+    }
+
+    private fun isNewerVersion(latest: String, current: String): Boolean {
+        val l = latest.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        val c = current.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(l.size, c.size)) {
+            val a = l.getOrElse(i) { 0 }
+            val b = c.getOrElse(i) { 0 }
+            if (a != b) return a > b
+        }
+        return false
+    }
 
     fun shutdown() {
         stopSession()
@@ -362,5 +395,6 @@ class ReceiverController(context: Context) {
         private const val KEY_TV_NAME = "tv_name"
         private const val KEY_FONT_SCALE = "lyrics_font_scale"
         private const val KEY_LOOK = "look"
+        private const val CURRENT_TV_VERSION = "1.0.0"
     }
 }
