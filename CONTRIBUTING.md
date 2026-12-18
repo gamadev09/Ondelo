@@ -1,6 +1,6 @@
-# Contributing to Sonora
+# Contributing to Ondelo
 
-Thank you for contributing to Sonora. Follow these guidelines to keep the codebase clean, maintainable and verifiable.
+Thank you for contributing to Ondelo. Follow these guidelines to keep the codebase clean, maintainable and verifiable.
 
 ## Proposing Contributions
 
