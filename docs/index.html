@@ -10,7 +10,7 @@
   <title>ONDELO — Cross-Platform Music Player &amp; Receiver (v1.0.0-LTS)</title>
   <meta
     name="description"
-    content="Ondelo v1.0.0-LTS is a cross-platform music player and multi-screen receiver featuring dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Wear OS, watchOS, Android Auto, and CarPlay support."
+    content="Ondelo v1.0.0-LTS is a cross-platform music player and multi-screen receiver featuring dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Android Auto and CarPlay support."
   />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#000000" />
@@ -23,7 +23,7 @@
   <meta property="og:title" content="ONDELO — Pure Sound. Every Screen." />
   <meta
     property="og:description"
-    content="Cross-platform music player and multi-screen receiver with dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Wear OS, watchOS, Android Auto, and CarPlay."
+    content="Cross-platform music player and multi-screen receiver with dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Android Auto and CarPlay."
   />
   <meta property="og:url" content="https://gamadev09.github.io/Ondelo/" />
   <meta property="og:image" content="https://gamadev09.github.io/Ondelo/assets/og-preview.png" />
@@ -33,7 +33,7 @@
   <meta name="twitter:title" content="ONDELO — Pure Sound. Every Screen." />
   <meta
     name="twitter:description"
-    content="Cross-platform music player and multi-screen receiver with dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Wear OS, watchOS, Android Auto, and CarPlay."
+    content="Cross-platform music player and multi-screen receiver with dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Android Auto and CarPlay."
   />
   <meta name="twitter:image" content="https://gamadev09.github.io/Ondelo/assets/og-preview.png" />
 
@@ -45,14 +45,14 @@
       "name": "ONDELO",
       "softwareVersion": "1.0.0-LTS",
       "applicationCategory": "MultimediaApplication",
-      "operatingSystem": "Windows, Linux, macOS, Android, iOS, Android TV, Tizen, webOS, Wear OS, watchOS, Android Auto, CarPlay",
+      "operatingSystem": "Windows, Linux, macOS, Android, iOS, Android TV, Tizen, webOS, Android Auto, CarPlay",
       "url": "https://gamadev09.github.io/Ondelo/",
       "author": {
         "@type": "Person",
         "name": "gamadev09",
         "url": "https://github.com/gamadev09"
       },
-      "description": "Cross-platform music player and multi-screen receiver featuring dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Wear OS, watchOS, Android Auto, and CarPlay support."
+      "description": "Cross-platform music player and multi-screen receiver featuring dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Android Auto and CarPlay support."
     }
   </script>
 
@@ -276,10 +276,10 @@
           DESKTOP &amp; PHONE
         </a>
         <a
-          href="#wrist-dashboard"
+          href="#in-car"
           class="hidden lg:inline-block font-micro text-[10px] tracking-[0.24em] uppercase text-white/60 hover:text-white transition-colors"
         >
-          WATCH &amp; AUTO
+          AUTO &amp; CARPLAY
         </a>
         <a
           href="#receivers"
@@ -325,11 +325,11 @@
           </h1>
         </div>
 
-        <!-- 5-Device Responsive Composition: Desktop + Watch | TV | Phone + Android Auto -->
+        <!-- 4-Device Responsive Composition: Desktop + Auto | TV | Phone -->
         <div class="w-full grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-center">
 
-          <!-- LEFT COLUMN: Desktop (16:10) + Watch (1:1 Circle) -->
-          <div class="md:col-span-3 flex flex-row md:flex-col items-center justify-center gap-5 sm:gap-7">
+          <!-- LEFT COLUMN: Desktop (16:10) + Android Auto / CarPlay (21:9) -->
+          <div class="md:col-span-3 flex flex-col items-center justify-center gap-5 sm:gap-7">
             <!-- Desktop Slot (16:10) -->
             <div
               role="button"
@@ -338,7 +338,7 @@
               data-target="#desktop-mobile"
               data-asset="assets/desktop.png"
               aria-label="Desktop 16:10 layout slot"
-              class="hero-device drop-zone device-slot float-a rounded-xl w-48 sm:w-56 md:w-full aspect-[16/10] cursor-pointer focus:outline-none"
+              class="hero-device drop-zone device-slot float-a rounded-xl w-56 sm:w-64 md:w-full aspect-[16/10] cursor-pointer focus:outline-none"
             >
               <img class="slot-photo" src="" alt="Ondelo Desktop interface screenshot" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-3">
@@ -349,21 +349,21 @@
               </div>
             </div>
 
-            <!-- Watch Slot (1:1 Perfect Circle) -->
+            <!-- Android Auto / CarPlay Dashboard Slot (21:9) -->
             <div
               role="button"
               tabindex="0"
-              data-device="WATCH · 1:1"
-              data-target="#wrist-dashboard"
-              data-asset="assets/watch.png"
-              aria-label="Watch 1:1 circular layout slot"
-              class="hero-device drop-zone device-slot float-b rounded-full w-32 h-32 cursor-pointer focus:outline-none shrink-0"
+              data-device="ANDROID AUTO & CARPLAY · 21:9"
+              data-target="#in-car"
+              data-asset="assets/auto.png"
+              aria-label="Android Auto 21:9 dashboard layout slot"
+              class="hero-device drop-zone device-slot float-b rounded-xl w-56 sm:w-64 md:w-full aspect-[21/9] cursor-pointer focus:outline-none"
             >
-              <img class="slot-photo rounded-full" src="" alt="Ondelo Wear OS Watch interface screenshot" />
+              <img class="slot-photo" src="" alt="Ondelo Android Auto dashboard interface screenshot" />
               <div class="slot-placeholder w-full h-full p-2.5">
-                <div class="w-full h-full rounded-full border border-dashed border-white/[0.10] flex flex-col items-center justify-center text-center gap-1">
-                  <span class="font-micro text-[8px] tracking-[0.22em] uppercase text-[#6e737d]">WATCH</span>
-                  <span class="font-micro text-[8px] tracking-[0.18em] uppercase text-white/35">1:1</span>
+                <div class="w-full h-full rounded-lg border border-dashed border-white/[0.10] px-3 flex items-center justify-between">
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-[#6e737d]">AUTO / CARPLAY</span>
+                  <span class="font-micro text-[9px] tracking-[0.18em] uppercase text-white/35">21:9</span>
                 </div>
               </div>
             </div>
@@ -398,9 +398,8 @@
             </div>
           </div>
 
-          <!-- RIGHT COLUMN: Phone (9:19.5) + Android Auto (21:9) -->
-          <div class="md:col-span-3 flex flex-row md:flex-col items-center justify-center gap-5 sm:gap-7">
-            <!-- Phone Slot (9:19.5 Portrait) -->
+          <!-- RIGHT COLUMN: Phone (9:19.5 Portrait) -->
+          <div class="md:col-span-3 flex items-center justify-center">
             <div
               role="button"
               tabindex="0"
@@ -408,32 +407,13 @@
               data-target="#desktop-mobile"
               data-asset="assets/phone.png"
               aria-label="Phone 9:19.5 portrait layout slot"
-              class="hero-device drop-zone device-slot float-b rounded-[22px] w-28 sm:w-32 aspect-[9/19.5] cursor-pointer focus:outline-none shrink-0"
+              class="hero-device drop-zone device-slot float-b rounded-[26px] w-36 sm:w-40 aspect-[9/19.5] cursor-pointer focus:outline-none shrink-0"
             >
               <img class="slot-photo" src="" alt="Ondelo Phone interface screenshot" />
-              <div class="slot-placeholder slot-blur-ambient w-full h-full p-2.5">
-                <div class="w-full h-full rounded-[15px] border border-dashed border-white/[0.14] p-2.5 flex flex-col justify-between items-center text-center bg-white/[0.02]">
+              <div class="slot-placeholder slot-blur-ambient w-full h-full p-3">
+                <div class="w-full h-full rounded-[18px] border border-dashed border-white/[0.14] p-3 flex flex-col justify-between items-center text-center bg-white/[0.02]">
                   <span class="font-micro text-[8px] tracking-[0.2em] uppercase text-white/60">PHONE</span>
                   <span class="font-micro text-[8px] tracking-[0.18em] uppercase text-white/40">9:19.5</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Android Auto / CarPlay Dashboard Slot (21:9) -->
-            <div
-              role="button"
-              tabindex="0"
-              data-device="ANDROID AUTO · 21:9"
-              data-target="#wrist-dashboard"
-              data-asset="assets/auto.png"
-              aria-label="Android Auto 21:9 dashboard layout slot"
-              class="hero-device drop-zone device-slot float-a rounded-xl w-48 sm:w-56 md:w-full aspect-[21/9] cursor-pointer focus:outline-none"
-            >
-              <img class="slot-photo" src="" alt="Ondelo Android Auto dashboard interface screenshot" />
-              <div class="slot-placeholder w-full h-full p-2.5">
-                <div class="w-full h-full rounded-lg border border-dashed border-white/[0.10] px-3 flex items-center justify-between">
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-[#6e737d]">ANDROID AUTO</span>
-                  <span class="font-micro text-[9px] tracking-[0.18em] uppercase text-white/35">21:9</span>
                 </div>
               </div>
             </div>
@@ -593,49 +573,36 @@
     </section>
 
     <!-- =========================================================================
-         SECTION 4: 03 · WATCH & ANDROID AUTO (SIDE-BY-SIDE DUO)
+         SECTION 4: 03 · ANDROID AUTO & CARPLAY (ULTRAWIDE 21:9 SHOWCASE)
          ========================================================================= -->
     <section
-      id="wrist-dashboard"
-      aria-labelledby="watch-auto-heading"
+      id="in-car"
+      aria-labelledby="auto-heading"
       class="reveal min-h-screen flex flex-col items-center justify-center px-5 sm:px-8 py-24 border-t border-white/[0.10]"
     >
       <div class="w-full max-w-6xl mx-auto">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-14 sm:mb-20">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 sm:mb-16">
           <div>
             <p class="font-micro text-[10px] tracking-[0.3em] uppercase text-[#6e737d] mb-3">
-              03 · WATCH &amp; ANDROID AUTO
+              03 · ANDROID AUTO &amp; CARPLAY
             </p>
-            <h2 id="watch-auto-heading" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
+            <h2 id="auto-heading" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
               ONE ENGINE. ZERO FRICTION.
             </h2>
           </div>
           <p class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">
-            1:1 WATCH · 21:9 ANDROID AUTO &amp; CARPLAY
+            21:9 IN-CAR DASHBOARD · NATIVE SYSTEM WATCH CONTROLS
           </p>
         </div>
 
-        <div class="flex flex-col lg:flex-row items-center justify-center gap-12 lg:gap-16">
-          <!-- Circular 1:1 Watch Slot -->
-          <div data-asset="assets/watch.png" class="showcase-slot drop-zone device-slot rounded-full w-56 h-56 sm:w-64 sm:h-64 shrink-0">
-            <img class="slot-photo rounded-full" src="" alt="Ondelo Watch 1:1 showcase" />
-            <div class="slot-placeholder w-full h-full p-4">
-              <div class="w-full h-full rounded-full border border-dashed border-white/[0.10] flex flex-col items-center justify-center text-center gap-2 p-4">
-                <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">WATCH</span>
-                <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/35">1:1</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Ultrawide 21:9 Android Auto Dashboard Slot -->
-          <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot rounded-2xl w-full max-w-2xl aspect-[21/9]">
-            <img class="slot-photo" src="" alt="Ondelo Android Auto 21:9 showcase" />
-            <div class="slot-placeholder w-full h-full p-4 sm:p-5">
-              <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] px-6 flex items-center justify-between">
-                <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">ANDROID AUTO</span>
-                <span class="font-micro text-[9px] tracking-[0.24em] uppercase text-white/25 hidden sm:inline">ADD ASSETS/AUTO.PNG</span>
-                <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/35">21:9</span>
-              </div>
+        <!-- Monumental Ultrawide 21:9 Android Auto / CarPlay Showcase Slot -->
+        <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot rounded-2xl w-full aspect-[21/9]">
+          <img class="slot-photo" src="" alt="Ondelo Android Auto and CarPlay 21:9 showcase" />
+          <div class="slot-placeholder w-full h-full p-5 sm:p-7">
+            <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] px-6 sm:px-8 flex items-center justify-between">
+              <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">ANDROID AUTO &amp; CARPLAY</span>
+              <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/25 hidden sm:inline">DROP IMAGE OR ADD ASSETS/AUTO.PNG</span>
+              <span class="font-micro text-[10px] tracking-[0.2em] uppercase text-white/35">21:9</span>
             </div>
           </div>
         </div>
@@ -699,151 +666,150 @@
             DOWNLOAD ONDELO.
           </h2>
 
-          <!-- Accessible Platform Tabs -->
-          <div
-            class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-10 max-w-3xl"
-            role="tablist"
-            aria-label="Select Platform"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected="true"
-              data-platform="windows"
-              class="platform-tab px-4 py-2 rounded-full border border-white bg-white text-black font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              WINDOWS
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="linux"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              LINUX
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="macos"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              MACOS
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="android"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              ANDROID
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="ios"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              IOS
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="androidtv"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              ANDROID TV
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="tizen"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              SAMSUNG TIZEN
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="webos"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              LG WEBOS
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-platform="wearos"
-              class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
-            >
-              WEAR OS
-            </button>
+          <!-- 3-Column Separated Download Grid: Desktop | Phone | TV Receivers -->
+          <div class="w-full grid grid-cols-1 md:grid-cols-3 border-t border-b border-white/[0.10] text-left mb-12">
+            <!-- COLUMN 1: DESKTOP -->
+            <div class="py-8 sm:py-10 md:pr-8 border-b md:border-b-0 md:border-r border-white/[0.10] flex flex-col">
+              <div class="mb-6">
+                <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                  01 · COMPUTERS
+                </p>
+                <h3 class="font-display font-semibold text-xl tracking-wide text-white">
+                  DESKTOP
+                </h3>
+              </div>
+              <div class="flex flex-col gap-2.5">
+                <a
+                  data-download="windows"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">WINDOWS</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.EXE / .MSI</span>
+                </a>
+                <a
+                  data-download="macos"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">MACOS</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.DMG</span>
+                </a>
+                <a
+                  data-download="linux"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">LINUX</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.APPIMAGE / .DEB</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- COLUMN 2: PHONE -->
+            <div class="py-8 sm:py-10 md:px-8 border-b md:border-b-0 md:border-r border-white/[0.10] flex flex-col">
+              <div class="mb-6">
+                <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                  02 · MOBILE &amp; CAR
+                </p>
+                <h3 class="font-display font-semibold text-xl tracking-wide text-white">
+                  PHONE
+                </h3>
+              </div>
+              <div class="flex flex-col gap-2.5">
+                <a
+                  data-download="android"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">ANDROID</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.APK · ANDROID AUTO</span>
+                </a>
+                <a
+                  data-download="ios"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">IOS</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.IPA · CARPLAY</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- COLUMN 3: TV RECEIVERS -->
+            <div class="py-8 sm:py-10 md:pl-8 flex flex-col">
+              <div class="mb-6">
+                <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-1.5">
+                  03 · LIVING ROOM
+                </p>
+                <h3 class="font-display font-semibold text-xl tracking-wide text-white">
+                  TV RECEIVERS
+                </h3>
+              </div>
+              <div class="flex flex-col gap-2.5">
+                <a
+                  data-download="androidtv"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">ANDROID TV</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.APK</span>
+                </a>
+                <a
+                  data-download="tizen"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">SAMSUNG TIZEN</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.WGT</span>
+                </a>
+                <a
+                  data-download="webos"
+                  href="https://github.com/gamadev09/Ondelo/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="download-card group flex items-center justify-between px-4 py-3 rounded-xl border border-white/15 hover:border-white hover:bg-white hover:text-black transition-all duration-300"
+                >
+                  <span class="font-display font-semibold text-xs tracking-[0.18em] uppercase">LG WEBOS</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/45 group-hover:text-black/60">.IPK</span>
+                </a>
+              </div>
+            </div>
           </div>
 
-          <!-- Primary Download CTA + Secondary Source Link -->
-          <div class="flex flex-wrap items-center justify-center gap-3 mb-5">
+          <!-- Secondary Links + Principles Strip -->
+          <div class="flex flex-wrap items-center justify-center gap-3 mb-7">
             <a
-              id="download-cta"
+              id="all-releases-link"
               href="https://github.com/gamadev09/Ondelo/releases"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center justify-center px-10 py-3.5 rounded-full border border-white/30 hover:border-white hover:bg-white hover:text-black font-display font-semibold text-xs tracking-[0.24em] uppercase text-white transition-all duration-300"
+              class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/25 hover:border-white hover:bg-white hover:text-black font-micro text-[10px] tracking-[0.24em] uppercase text-white transition-all duration-300"
             >
-              DOWNLOAD FOR WINDOWS
+              ALL RELEASES
             </a>
             <a
               href="https://github.com/gamadev09/Ondelo"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center justify-center px-7 py-3.5 rounded-full border border-white/15 hover:border-white/40 font-micro text-[10px] tracking-[0.24em] uppercase text-white/70 hover:text-white transition-colors"
+              class="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/15 hover:border-white/40 font-micro text-[10px] tracking-[0.24em] uppercase text-white/70 hover:text-white transition-colors"
             >
               VIEW SOURCE
             </a>
-          </div>
-
-          <!-- Version & Architecture Readout -->
-          <p
-            id="download-meta"
-            class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d] mb-10"
-          >
-            v1.0.0-LTS · x64 / ARM64 · .EXE / .MSI
-          </p>
-
-          <!-- Direct Smart TV Package Buttons (Samsung Tizen + LG webOS) -->
-          <div class="w-full max-w-xl pt-8 border-t border-white/[0.10] mb-10">
-            <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-4">
-              SMART TV RECEIVER PACKAGES
-            </p>
-            <div class="flex flex-wrap items-center justify-center gap-3">
-              <a
-                id="pkg-tizen-btn"
-                href="https://github.com/gamadev09/Ondelo/releases"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full border border-white/20 hover:border-white hover:bg-white hover:text-black font-micro text-[10px] tracking-[0.2em] uppercase text-white/85 transition-all duration-300"
-              >
-                <span>SAMSUNG TIZEN</span>
-                <span class="opacity-50">.WGT</span>
-              </a>
-              <a
-                id="pkg-webos-btn"
-                href="https://github.com/gamadev09/Ondelo/releases"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full border border-white/20 hover:border-white hover:bg-white hover:text-black font-micro text-[10px] tracking-[0.2em] uppercase text-white/85 transition-all duration-300"
-              >
-                <span>LG WEBOS</span>
-                <span class="opacity-50">.IPK</span>
-              </a>
-            </div>
           </div>
 
           <!-- Whisper-Quiet Principles Strip -->
@@ -985,96 +951,19 @@
       });
 
       /* -----------------------------------------------------------------------
-         3. Platform Download Links & Metadata + Auto OS Detection
-         EDIT HERE: Replace each `href` with your direct GitHub Release asset URL
+         3. Platform Download Links + Auto OS Highlight
          ----------------------------------------------------------------------- */
-      const platformData = {
-        windows: {
-          label: 'DOWNLOAD FOR WINDOWS',
-          meta: 'v1.0.0-LTS · x64 / ARM64 · .EXE / .MSI',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        linux: {
-          label: 'DOWNLOAD FOR LINUX',
-          meta: 'v1.0.0-LTS · x86_64 / ARM64 · .APPIMAGE / .DEB',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        macos: {
-          label: 'DOWNLOAD FOR MACOS',
-          meta: 'v1.0.0-LTS · APPLE SILICON & INTEL · .DMG',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        android: {
-          label: 'DOWNLOAD FOR ANDROID',
-          meta: 'v1.0.0-LTS · ANDROID 8.0+ · ANDROID AUTO INCLUDED · .APK',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        ios: {
-          label: 'DOWNLOAD FOR IOS',
-          meta: 'v1.0.0-LTS · CARPLAY & WATCHOS · .IPA / XCODE',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        androidtv: {
-          label: 'DOWNLOAD FOR ANDROID TV',
-          meta: 'v1.0.0-LTS · 1GB RAM READY · PURE OLED MODE · .APK',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        tizen: {
-          label: 'DOWNLOAD FOR SAMSUNG TIZEN',
-          meta: 'v1.0.0-LTS · SAMSUNG SMART TV · .WGT',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        webos: {
-          label: 'DOWNLOAD FOR LG WEBOS',
-          meta: 'v1.0.0-LTS · LG SMART TV · .IPK',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-        wearos: {
-          label: 'DOWNLOAD FOR WEAR OS',
-          meta: 'v1.0.0-LTS · ROUND OLED · .APK',
-          href: 'https://github.com/gamadev09/Ondelo/releases',
-        },
-      };
-
-      const tabs = document.querySelectorAll('.platform-tab');
-      const downloadCta = document.getElementById('download-cta');
-      const downloadMeta = document.getElementById('download-meta');
-
-      function selectPlatform(key) {
-        const info = platformData[key];
-        if (!info) return;
-
-        tabs.forEach((t) => {
-          const isMatch = t.getAttribute('data-platform') === key;
-          t.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-          t.className = isMatch
-            ? 'platform-tab px-4 py-2 rounded-full border border-white bg-white text-black font-micro text-[10px] tracking-[0.22em] uppercase transition-colors'
-            : 'platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors';
-        });
-
-        downloadCta.textContent = info.label;
-        downloadCta.href = info.href;
-        downloadMeta.textContent = info.meta;
-      }
-
-      tabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-          selectPlatform(tab.getAttribute('data-platform'));
-        });
-      });
-
-      // Auto-select visitor's OS on initial load
       const ua = navigator.userAgent || '';
-      if (/android/i.test(ua)) {
-        selectPlatform('android');
-      } else if (/iphone|ipad|ipod/i.test(ua)) {
-        selectPlatform('ios');
-      } else if (/macintosh|mac os x/i.test(ua)) {
-        selectPlatform('macos');
-      } else if (/linux/i.test(ua)) {
-        selectPlatform('linux');
-      } else {
-        selectPlatform('windows');
+      let detectedPlatform = 'windows';
+      if (/android/i.test(ua)) detectedPlatform = 'android';
+      else if (/iphone|ipad|ipod/i.test(ua)) detectedPlatform = 'ios';
+      else if (/macintosh|mac os x/i.test(ua)) detectedPlatform = 'macos';
+      else if (/linux/i.test(ua)) detectedPlatform = 'linux';
+
+      const detectedCard = document.querySelector(`[data-download="${detectedPlatform}"]`);
+      if (detectedCard) {
+        detectedCard.classList.remove('border-white/15');
+        detectedCard.classList.add('border-white/60', 'bg-white/[0.05]');
       }
 
       /* -----------------------------------------------------------------------
@@ -1218,23 +1107,18 @@
             webos: findAsset(/\.ipk$/i),
           };
 
-          Object.keys(platformData).forEach((k) => {
-            if (resolved[k]) {
-              platformData[k].href = resolved[k];
+          document.querySelectorAll('[data-download]').forEach((card) => {
+            const key = card.getAttribute('data-download');
+            if (resolved[key]) {
+              card.href = resolved[key];
             } else if (release.html_url) {
-              platformData[k].href = release.html_url;
+              card.href = release.html_url;
             }
-            platformData[k].meta = platformData[k].meta.replace(/v1\.0\.0-LTS/i, tag);
           });
 
-          const pkgTizenBtn = document.getElementById('pkg-tizen-btn');
-          const pkgWebosBtn = document.getElementById('pkg-webos-btn');
-          if (pkgTizenBtn) pkgTizenBtn.href = platformData.tizen.href;
-          if (pkgWebosBtn) pkgWebosBtn.href = platformData.webos.href;
-
-          const activeTab = document.querySelector('.platform-tab[aria-selected="true"]');
-          if (activeTab) {
-            selectPlatform(activeTab.getAttribute('data-platform'));
+          const allReleases = document.getElementById('all-releases-link');
+          if (allReleases && release.html_url) {
+            allReleases.href = release.html_url;
           }
         })
         .catch(() => {

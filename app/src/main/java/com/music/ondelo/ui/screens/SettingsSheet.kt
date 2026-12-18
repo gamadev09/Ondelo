@@ -367,7 +367,6 @@ fun SettingsScreen(
             )
 
             SearchableSettingsGroup(search, header = stringResource(R.string.settings_group_account)) {
-                var showTvPairDialog by remember { mutableStateOf(false) }
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
@@ -390,22 +389,6 @@ fun SettingsScreen(
                         subtitle = account?.email?.takeIf { it.isNotBlank() }
                             ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
                         onClick = onAccountScrobbling,
-                    )
-                }
-                row("Pair with TV", "tv", "qr", "android tv", "google tv", "sign in") {
-                    SettingsRow(
-                        icon = Icons.Rounded.Tv,
-                        title = "Pair with TV",
-                        subtitle = "Sign in to Sonora on your TV using its QR code",
-                        onClick = { showTvPairDialog = true },
-                    )
-                }
-                if (showTvPairDialog) {
-                    TvPairDialog(
-                        initialRequest = null,
-                        accountLabel = account?.name?.takeIf { it.isNotBlank() } ?: account?.email,
-                        signedIn = signedIn,
-                        onDismiss = { showTvPairDialog = false },
                     )
                 }
             }
@@ -912,7 +895,7 @@ fun SettingsScreen(
             // Carries the keywords of the rows that only appear once it is on,
             // so searching "spotify" with animated covers switched off turns up
             // the switch that brings the Spotify row back rather than nothing.
-            row(animatedCoverArtTitle, "canvas", "video", "spotify") {
+            row(animatedCoverArtTitle, "canvas", "video") {
                 SettingsRow(
                     icon = SfIcons.Animation,
                     title = animatedCoverArtTitle,
