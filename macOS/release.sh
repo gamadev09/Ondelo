@@ -20,24 +20,23 @@ rm -rf "$out"
 mkdir -p "$out/dmg"
 
 echo "Building…"
-xcodebuild -project Sonora.xcodeproj -scheme Sonora -configuration Release \
+xcodebuild -project Ondelo.xcodeproj -target Ondelo -configuration Release \
     -destination 'generic/platform=macOS' -derivedDataPath "$out/derived" build \
     > "$out/build.log" 2>&1 || { grep -E 'error:' "$out/build.log"; exit 1; }
 
-app="$out/dmg/Sonora.app"
-ditto "$out/derived/Build/Products/Release/Sonora.app" "$app"
-lipo "$app/Contents/MacOS/Sonora" -verify_arch arm64 x86_64
+app="$out/dmg/Ondelo.app"
+ditto "$out/derived/Build/Products/Release/Ondelo.app" "$app"
+lipo "$app/Contents/MacOS/Ondelo" -verify_arch arm64 x86_64
 
 timestamp=$([ "$identity" = "-" ] && echo --timestamp=none || echo --timestamp)
-codesign --force --options runtime $timestamp --entitlements Sonora.entitlements --sign "$identity" "$app"
+codesign --force --options runtime $timestamp --entitlements Ondelo.entitlements --sign "$identity" "$app"
 codesign --verify --deep --strict "$app"
 
-version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
-dmg="$out/Sonora-$version.dmg"
+dmg="$out/Ondelo-macos.dmg"
 python3 -m venv "$out/tools"
 "$out/tools/bin/pip" install --quiet --disable-pip-version-check dmgbuild==1.6.5
 "$out/tools/bin/dmgbuild" -s dmg-design/settings.py -D app="$app" -D icon="$PWD/dmg-design/disk.icns" \
-    -D background="$PWD/dmg-design/background.png" Sonora "$dmg" > "$out/dmg.log"
+    -D background="$PWD/dmg-design/background.png" Ondelo "$dmg" > "$out/dmg.log"
 
 if [ "$identity" != "-" ]; then
     codesign --timestamp --sign "$identity" "$dmg"
