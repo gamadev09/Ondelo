@@ -766,7 +766,7 @@
               data-platform="tizen"
               class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
             >
-              TIZEN TV
+              SAMSUNG TIZEN
             </button>
             <button
               type="button"
@@ -775,7 +775,7 @@
               data-platform="webos"
               class="platform-tab px-4 py-2 rounded-full border border-white/15 text-white/65 hover:text-white hover:border-white/40 font-micro text-[10px] tracking-[0.22em] uppercase transition-colors"
             >
-              WEBOS TV
+              LG WEBOS
             </button>
             <button
               type="button"
@@ -812,10 +812,39 @@
           <!-- Version & Architecture Readout -->
           <p
             id="download-meta"
-            class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d] mb-8"
+            class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d] mb-10"
           >
             v1.0.0-LTS · x64 / ARM64 · .EXE / .MSI
           </p>
+
+          <!-- Direct Smart TV Package Buttons (Samsung Tizen + LG webOS) -->
+          <div class="w-full max-w-xl pt-8 border-t border-white/[0.10] mb-10">
+            <p class="font-micro text-[9px] tracking-[0.28em] uppercase text-[#6e737d] mb-4">
+              SMART TV RECEIVER PACKAGES
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <a
+                id="pkg-tizen-btn"
+                href="https://github.com/gamadev09/Ondelo/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full border border-white/20 hover:border-white hover:bg-white hover:text-black font-micro text-[10px] tracking-[0.2em] uppercase text-white/85 transition-all duration-300"
+              >
+                <span>SAMSUNG TIZEN</span>
+                <span class="opacity-50">.WGT</span>
+              </a>
+              <a
+                id="pkg-webos-btn"
+                href="https://github.com/gamadev09/Ondelo/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full border border-white/20 hover:border-white hover:bg-white hover:text-black font-micro text-[10px] tracking-[0.2em] uppercase text-white/85 transition-all duration-300"
+              >
+                <span>LG WEBOS</span>
+                <span class="opacity-50">.IPK</span>
+              </a>
+            </div>
+          </div>
 
           <!-- Whisper-Quiet Principles Strip -->
           <p class="font-micro text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-white/35">
@@ -991,12 +1020,12 @@
           href: 'https://github.com/gamadev09/Ondelo/releases',
         },
         tizen: {
-          label: 'DOWNLOAD FOR TIZEN TV',
+          label: 'DOWNLOAD FOR SAMSUNG TIZEN',
           meta: 'v1.0.0-LTS · SAMSUNG SMART TV · .WGT',
           href: 'https://github.com/gamadev09/Ondelo/releases',
         },
         webos: {
-          label: 'DOWNLOAD FOR WEBOS TV',
+          label: 'DOWNLOAD FOR LG WEBOS',
           meta: 'v1.0.0-LTS · LG SMART TV · .IPK',
           href: 'https://github.com/gamadev09/Ondelo/releases',
         },
@@ -1197,6 +1226,11 @@
             }
             platformData[k].meta = platformData[k].meta.replace(/v1\.0\.0-LTS/i, tag);
           });
+
+          const pkgTizenBtn = document.getElementById('pkg-tizen-btn');
+          const pkgWebosBtn = document.getElementById('pkg-webos-btn');
+          if (pkgTizenBtn) pkgTizenBtn.href = platformData.tizen.href;
+          if (pkgWebosBtn) pkgWebosBtn.href = platformData.webos.href;
 
           const activeTab = document.querySelector('.platform-tab[aria-selected="true"]');
           if (activeTab) {
