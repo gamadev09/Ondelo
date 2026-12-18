@@ -26,7 +26,7 @@
     content="Cross-platform music player and multi-screen receiver with dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Android Auto and CarPlay."
   />
   <meta property="og:url" content="https://gamadev09.github.io/Ondelo/" />
-  <meta property="og:image" content="https://gamadev09.github.io/Ondelo/assets/og-preview.png" />
+  <meta property="og:image" content="https://gamadev09.github.io/Ondelo/assets/tv.png" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
@@ -35,7 +35,7 @@
     name="twitter:description"
     content="Cross-platform music player and multi-screen receiver with dynamic ambient blur on Desktop and Phone, ultra-lightweight Pure OLED mode for low-RAM TVs, plus Android Auto and CarPlay."
   />
-  <meta name="twitter:image" content="https://gamadev09.github.io/Ondelo/assets/og-preview.png" />
+  <meta name="twitter:image" content="https://gamadev09.github.io/Ondelo/assets/tv.png" />
 
   <!-- Structured Data (JSON-LD SoftwareApplication Schema) -->
   <script type="application/ld+json">
@@ -330,40 +330,40 @@
 
           <!-- LEFT COLUMN: Desktop (16:10) + Android Auto / CarPlay (21:9) -->
           <div class="md:col-span-3 flex flex-col items-center justify-center gap-5 sm:gap-7">
-            <!-- Desktop Slot (16:10) -->
+            <!-- Desktop Slot (16:9) -->
             <div
               role="button"
               tabindex="0"
-              data-device="DESKTOP · 16:10"
+              data-device="DESKTOP · 16:9"
               data-target="#desktop-mobile"
               data-asset="assets/desktop.png"
-              aria-label="Desktop 16:10 layout slot"
-              class="hero-device drop-zone device-slot float-a rounded-xl w-56 sm:w-64 md:w-full aspect-[16/10] cursor-pointer focus:outline-none"
+              aria-label="Desktop layout slot"
+              class="hero-device drop-zone device-slot has-photo float-a rounded-xl w-56 sm:w-64 md:w-full aspect-[16/9] cursor-pointer focus:outline-none"
             >
-              <img class="slot-photo" src="" alt="Ondelo Desktop interface screenshot" />
+              <img class="slot-photo" src="assets/desktop.png" alt="Ondelo Desktop interface screenshot" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-3">
                 <div class="w-full h-full rounded-lg border border-dashed border-white/[0.14] px-3 py-2.5 flex flex-col justify-between bg-white/[0.02]">
                   <span class="font-micro text-[9px] tracking-[0.22em] uppercase text-white/60">DESKTOP</span>
-                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/40 self-end">16:10</span>
+                  <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-white/40 self-end">16:9</span>
                 </div>
               </div>
             </div>
 
-            <!-- Android Auto / CarPlay Dashboard Slot (21:9) -->
+            <!-- Android Auto / CarPlay Dashboard Slot (2:1) -->
             <div
               role="button"
               tabindex="0"
-              data-device="ANDROID AUTO & CARPLAY · 21:9"
+              data-device="ANDROID AUTO & CARPLAY · 2:1"
               data-target="#in-car"
               data-asset="assets/auto.png"
-              aria-label="Android Auto 21:9 dashboard layout slot"
-              class="hero-device drop-zone device-slot float-b rounded-xl w-56 sm:w-64 md:w-full aspect-[21/9] cursor-pointer focus:outline-none"
+              aria-label="Android Auto dashboard layout slot"
+              class="hero-device drop-zone device-slot has-photo float-b rounded-xl w-56 sm:w-64 md:w-full aspect-[2/1] cursor-pointer focus:outline-none"
             >
-              <img class="slot-photo" src="" alt="Ondelo Android Auto dashboard interface screenshot" />
+              <img class="slot-photo" src="assets/auto.png" alt="Ondelo Android Auto dashboard interface screenshot" />
               <div class="slot-placeholder w-full h-full p-2.5">
                 <div class="w-full h-full rounded-lg border border-dashed border-white/[0.10] px-3 flex items-center justify-between">
                   <span class="font-micro text-[9px] tracking-[0.2em] uppercase text-[#6e737d]">AUTO / CARPLAY</span>
-                  <span class="font-micro text-[9px] tracking-[0.18em] uppercase text-white/35">21:9</span>
+                  <span class="font-micro text-[9px] tracking-[0.18em] uppercase text-white/35">2:1</span>
                 </div>
               </div>
             </div>
@@ -378,9 +378,9 @@
               data-target="#television"
               data-asset="assets/tv.png"
               aria-label="TV Receiver 16:9 layout slot"
-              class="hero-device drop-zone device-slot is-active float-center rounded-2xl w-full aspect-video cursor-pointer focus:outline-none"
+              class="hero-device drop-zone device-slot has-photo is-active float-center rounded-2xl w-full aspect-video cursor-pointer focus:outline-none"
             >
-              <img class="slot-photo" src="" alt="Ondelo TV Receiver interface screenshot" />
+              <img class="slot-photo" src="assets/tv.png" alt="Ondelo TV Receiver interface screenshot" />
               <div class="slot-placeholder w-full h-full p-4 sm:p-5">
                 <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] p-4 sm:p-6 flex flex-col justify-between">
                   <div class="flex items-center justify-between">
@@ -398,18 +398,18 @@
             </div>
           </div>
 
-          <!-- RIGHT COLUMN: Phone (9:19.5 Portrait) -->
+          <!-- RIGHT COLUMN: Phone (9:19 Portrait) -->
           <div class="md:col-span-3 flex items-center justify-center">
             <div
               role="button"
               tabindex="0"
-              data-device="PHONE · 9:19.5"
+              data-device="PHONE · 9:19"
               data-target="#desktop-mobile"
               data-asset="assets/phone.png"
-              aria-label="Phone 9:19.5 portrait layout slot"
-              class="hero-device drop-zone device-slot float-b rounded-[26px] w-36 sm:w-40 aspect-[9/19.5] cursor-pointer focus:outline-none shrink-0"
+              aria-label="Phone portrait layout slot"
+              class="hero-device drop-zone device-slot has-photo float-b rounded-[26px] w-36 sm:w-40 aspect-[720/1505] cursor-pointer focus:outline-none shrink-0"
             >
-              <img class="slot-photo" src="" alt="Ondelo Phone interface screenshot" />
+              <img class="slot-photo" src="assets/phone.png" alt="Ondelo Phone interface screenshot" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-3">
                 <div class="w-full h-full rounded-[18px] border border-dashed border-white/[0.14] p-3 flex flex-col justify-between items-center text-center bg-white/[0.02]">
                   <span class="font-micro text-[8px] tracking-[0.2em] uppercase text-white/60">PHONE</span>
@@ -493,9 +493,9 @@
           data-asset="assets/tv.png"
           data-asset-full="assets/tv.png"
           data-asset-light="assets/tv-light.png"
-          class="showcase-slot drop-zone device-slot rounded-2xl w-full aspect-video"
+          class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-video"
         >
-          <img class="slot-photo" src="" alt="Ondelo TV 16:9 full screen showcase" />
+          <img class="slot-photo" src="assets/tv.png" alt="Ondelo TV 16:9 full screen showcase" />
           <div id="tv-showcase-placeholder" class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-8 transition-all duration-500">
             <div class="w-full h-full rounded-xl border border-dashed border-white/[0.12] p-6 sm:p-8 flex flex-col justify-between">
               <div class="flex items-center justify-between">
@@ -536,10 +536,10 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <!-- Desktop 16:10 Slot (8 cols) -->
+          <!-- Desktop Slot (8 cols) -->
           <div class="lg:col-span-8">
-            <div data-asset="assets/desktop.png" class="showcase-slot drop-zone device-slot rounded-2xl w-full aspect-[16/10]">
-              <img class="slot-photo" src="" alt="Ondelo Desktop 16:10 showcase" />
+            <div data-asset="assets/desktop.png" class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-[1920/1020]">
+              <img class="slot-photo" src="assets/desktop.png" alt="Ondelo Desktop showcase" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-7">
                 <div class="w-full h-full rounded-xl border border-dashed border-white/[0.14] p-5 flex flex-col justify-between bg-white/[0.02]">
                   <div class="flex items-center justify-between">
@@ -555,10 +555,10 @@
             </div>
           </div>
 
-          <!-- Phone 9:19.5 Portrait Slot (4 cols) -->
+          <!-- Phone Portrait Slot (4 cols) -->
           <div class="lg:col-span-4 flex justify-center">
-            <div data-asset="assets/phone.png" class="showcase-slot drop-zone device-slot rounded-[32px] w-56 sm:w-64 aspect-[9/19.5]">
-              <img class="slot-photo" src="" alt="Ondelo Phone 9:19.5 showcase" />
+            <div data-asset="assets/phone.png" class="showcase-slot drop-zone device-slot has-photo rounded-[32px] w-56 sm:w-64 aspect-[720/1505]">
+              <img class="slot-photo" src="assets/phone.png" alt="Ondelo Phone showcase" />
               <div class="slot-placeholder slot-blur-ambient w-full h-full p-4">
                 <div class="w-full h-full rounded-[22px] border border-dashed border-white/[0.14] p-5 flex flex-col justify-between items-center text-center bg-white/[0.02]">
                   <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-white/60">PHONE</span>
@@ -595,9 +595,9 @@
           </p>
         </div>
 
-        <!-- Monumental Ultrawide 21:9 Android Auto / CarPlay Showcase Slot -->
-        <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot rounded-2xl w-full aspect-[21/9]">
-          <img class="slot-photo" src="" alt="Ondelo Android Auto and CarPlay 21:9 showcase" />
+        <!-- Monumental 2:1 Android Auto / CarPlay Showcase Slot -->
+        <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-[800/399]">
+          <img class="slot-photo" src="assets/auto.png" alt="Ondelo Android Auto and CarPlay showcase" />
           <div class="slot-placeholder w-full h-full p-5 sm:p-7">
             <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] px-6 sm:px-8 flex items-center justify-between">
               <span class="font-micro text-[10px] tracking-[0.24em] uppercase text-[#6e737d]">ANDROID AUTO &amp; CARPLAY</span>
