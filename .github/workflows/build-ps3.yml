@@ -19,6 +19,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y curl make git python2.7 python3 libelf1 ca-certificates
+          ln -sf /usr/bin/python2.7 /usr/bin/python
           curl -sSL http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb -o /tmp/libssl.deb
           dpkg -i /tmp/libssl.deb
           rm -f /tmp/libssl.deb
