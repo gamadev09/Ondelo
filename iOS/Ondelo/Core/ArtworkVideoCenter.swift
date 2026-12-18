@@ -166,7 +166,7 @@ final class ArtworkVideoCenter {
         try? handle.close()
         // Rewrite as a plain MP4 the system can loop; fall back to the joined fragments.
         let asset = AVURLAsset(url: joined)
-        if let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) {
+        if #available(iOS 18.0, *), let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) {
             do {
                 try await export.export(to: target, as: .mp4)
                 return true
