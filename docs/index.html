@@ -159,39 +159,20 @@
         inset 0 0 0 1px rgba(255, 255, 255, 0.35) !important;
     }
 
-    /* Screenshot layer: auto-displays when assets/*.png exists or a file is dropped */
+    /* Screenshot layer */
     .slot-photo {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: none;
+      display: block;
       z-index: 20;
       background-color: #000000;
     }
 
-    .device-slot.has-photo .slot-photo {
-      display: block;
-    }
-
-    .showcase-slot.has-photo {
+    .showcase-slot {
       cursor: zoom-in;
-    }
-
-    .device-slot.has-photo .slot-placeholder {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* Subtle atmospheric ambient blur for Desktop & Phone placeholder slots */
-    .slot-blur-ambient {
-      background:
-        radial-gradient(circle at 22% 24%, rgba(59, 130, 246, 0.24) 0%, rgba(0, 0, 0, 0) 58%),
-        radial-gradient(circle at 80% 78%, rgba(99, 102, 241, 0.20) 0%, rgba(0, 0, 0, 0) 60%),
-        rgba(8, 11, 18, 0.72);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
     }
 
     /* =========================================================================
@@ -360,73 +341,44 @@
         <!-- 4-Device Responsive Composition: Desktop + Auto | TV | Phone -->
         <div class="w-full grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-center">
 
-          <!-- LEFT COLUMN: Desktop (16:10) + Android Auto / CarPlay (21:9) -->
+          <!-- LEFT COLUMN: Desktop (16:9) + Android Auto / CarPlay (2:1) -->
           <div class="md:col-span-3 flex flex-col items-center justify-center gap-5 sm:gap-7">
-            <!-- Desktop Slot (16:9) -->
+            <!-- Desktop Preview (16:9) -->
             <div
               role="button"
               tabindex="0"
               data-device="DESKTOP · 16:9"
               data-target="#desktop-mobile"
-              data-asset="assets/desktop.png"
-              aria-label="Desktop layout slot"
-              class="hero-device drop-zone device-slot has-photo float-a rounded-xl w-56 sm:w-64 md:w-full aspect-[16/9] cursor-pointer focus:outline-none"
+              aria-label="Ondelo Desktop preview"
+              class="hero-device device-slot float-a rounded-xl w-56 sm:w-64 md:w-full aspect-[16/9] cursor-pointer focus:outline-none"
             >
               <img class="slot-photo" src="assets/desktop.png" alt="Ondelo Desktop interface screenshot" />
-              <div class="slot-placeholder slot-blur-ambient w-full h-full p-3">
-                <div class="w-full h-full rounded-lg border border-dashed border-white/[0.14] px-3 py-2.5 flex flex-col justify-between bg-white/[0.02]">
-                  <span class="font-micro text-[11px] tracking-[0.22em] uppercase text-white/60">DESKTOP</span>
-                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-white/40 self-end">16:9</span>
-                </div>
-              </div>
             </div>
 
-            <!-- Auto & CarPlay Dashboard Slot (2:1) -->
+            <!-- Auto & CarPlay Dashboard Preview (2:1) -->
             <div
               role="button"
               tabindex="0"
               data-device="AUTO & CARPLAY · 2:1"
               data-target="#in-car"
-              data-asset="assets/auto.png"
-              aria-label="Auto and CarPlay dashboard layout slot"
-              class="hero-device drop-zone device-slot has-photo float-b rounded-xl w-56 sm:w-64 md:w-full aspect-[1536/701] cursor-pointer focus:outline-none"
+              aria-label="Ondelo Android Auto and CarPlay preview"
+              class="hero-device device-slot float-b rounded-xl w-56 sm:w-64 md:w-full aspect-[1536/701] cursor-pointer focus:outline-none"
             >
               <img class="slot-photo" src="assets/auto.png" alt="Ondelo Auto and CarPlay dashboard interface screenshot" />
-              <div class="slot-placeholder w-full h-full p-2.5">
-                <div class="w-full h-full rounded-lg border border-dashed border-white/[0.10] px-3 flex items-center justify-between">
-                  <span class="font-micro text-[11px] tracking-[0.2em] uppercase text-[#a1a6b0]">AUTO &amp; CARPLAY</span>
-                  <span class="font-micro text-[11px] tracking-[0.18em] uppercase text-white/70">2:1</span>
-                </div>
-              </div>
             </div>
           </div>
 
-          <!-- CENTERPIECE: TV Receiver Slot (16:9) -->
+          <!-- CENTERPIECE: TV Receiver Preview (16:9) -->
           <div class="md:col-span-6">
             <div
               role="button"
               tabindex="0"
               data-device="TV RECEIVER · 16:9"
               data-target="#television"
-              data-asset="assets/tv.png"
-              aria-label="TV Receiver 16:9 layout slot"
-              class="hero-device drop-zone device-slot has-photo is-active float-center rounded-2xl w-full aspect-video cursor-pointer focus:outline-none"
+              aria-label="Ondelo TV Receiver preview"
+              class="hero-device device-slot is-active float-center rounded-2xl w-full aspect-video cursor-pointer focus:outline-none"
             >
               <img class="slot-photo" src="assets/tv.png" alt="Ondelo TV Receiver interface screenshot" />
-              <div class="slot-placeholder w-full h-full p-4 sm:p-5">
-                <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] p-4 sm:p-6 flex flex-col justify-between">
-                  <div class="flex items-center justify-between">
-                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">TV RECEIVER</span>
-                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/70">16:9</span>
-                  </div>
-                  <div class="text-center">
-                    <span class="font-micro text-[11px] tracking-[0.24em] uppercase text-white/25">
-                      DROP IMAGE OR ADD ASSETS/TV.PNG
-                    </span>
-                  </div>
-                  <div class="h-[1px] w-full bg-white/[0.06]"></div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -437,17 +389,10 @@
               tabindex="0"
               data-device="PHONE · 9:19"
               data-target="#desktop-mobile"
-              data-asset="assets/phone.png"
-              aria-label="Phone portrait layout slot"
-              class="hero-device drop-zone device-slot has-photo float-b rounded-[26px] w-36 sm:w-40 aspect-[720/1505] cursor-pointer focus:outline-none shrink-0"
+              aria-label="Ondelo Phone preview"
+              class="hero-device device-slot float-b rounded-[26px] w-36 sm:w-40 aspect-[720/1505] cursor-pointer focus:outline-none shrink-0"
             >
               <img class="slot-photo" src="assets/phone.png" alt="Ondelo Phone interface screenshot" />
-              <div class="slot-placeholder slot-blur-ambient w-full h-full p-3">
-                <div class="w-full h-full rounded-[18px] border border-dashed border-white/[0.14] p-3 flex flex-col justify-between items-center text-center bg-white/[0.02]">
-                  <span class="font-micro text-[8px] tracking-[0.2em] uppercase text-white/60">PHONE</span>
-                  <span class="font-micro text-[8px] tracking-[0.18em] uppercase text-white/40">9:19.5</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -578,27 +523,14 @@
           </div>
         </div>
 
-        <!-- Full-Bleed 16:9 TV Showcase Slot -->
+        <!-- Full-Bleed 16:9 TV Showcase -->
         <div
           id="tv-showcase-slot"
-          data-asset="assets/tv.png"
           data-asset-full="assets/tv.png"
           data-asset-light="assets/tv-light.png"
-          class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-video"
+          class="showcase-slot device-slot rounded-2xl w-full aspect-video"
         >
           <img class="slot-photo" src="assets/tv.png" alt="Ondelo TV 16:9 full screen showcase" />
-          <div id="tv-showcase-placeholder" class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-8 transition-all duration-500">
-            <div class="w-full h-full rounded-xl border border-dashed border-white/[0.12] p-6 sm:p-8 flex flex-col justify-between">
-              <div class="flex items-center justify-between">
-                <span id="tv-mode-badge" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/60">TV RECEIVER · FULL BLUR</span>
-                <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/70">16:9</span>
-              </div>
-              <div id="tv-mode-hint" class="text-center font-micro text-[11px] sm:text-xs tracking-[0.26em] uppercase text-white/30">
-                DROP IMAGE OR ADD ASSETS/TV.PNG
-              </div>
-              <div class="h-[1px] w-full bg-white/[0.06]"></div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -627,36 +559,37 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <!-- Desktop Slot (8 cols) -->
+          <!-- Desktop Live Video Demo (8 cols) -->
           <div class="lg:col-span-8">
-            <div data-asset="assets/desktop.png" class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-[1920/1020]">
-              <img class="slot-photo" src="assets/desktop.png" alt="Ondelo Desktop showcase" />
-              <div class="slot-placeholder slot-blur-ambient w-full h-full p-5 sm:p-7">
-                <div class="w-full h-full rounded-xl border border-dashed border-white/[0.14] p-5 flex flex-col justify-between bg-white/[0.02]">
-                  <div class="flex items-center justify-between">
-                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/60">DESKTOP</span>
-                    <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/40">16:10</span>
-                  </div>
-                  <div class="text-center font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/70">
-                    DROP IMAGE OR ADD ASSETS/DESKTOP.PNG
-                  </div>
-                  <div class="h-[1px] w-full bg-white/[0.08]"></div>
-                </div>
-              </div>
+            <div class="relative device-slot rounded-2xl w-full aspect-[1920/1020] overflow-hidden">
+              <video
+                id="desktop-demo-video"
+                class="slot-photo"
+                src="assets/desktop-demo.mp4"
+                poster="assets/desktop.png"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                aria-label="Ondelo Desktop live demo showing animated artwork, word-synced lyrics, live translation, and vocal removal"
+              ></video>
+              <button
+                id="desktop-sound-btn"
+                type="button"
+                aria-pressed="false"
+                data-i18n="demo_sound_on"
+                class="absolute bottom-3.5 right-3.5 z-30 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/75 hover:bg-white hover:text-black text-white/90 border border-white/25 backdrop-blur-md font-micro text-[11px] tracking-[0.2em] uppercase transition-colors cursor-pointer"
+              >
+                SOUND ON
+              </button>
             </div>
           </div>
 
-          <!-- Phone Portrait Slot (4 cols) -->
+          <!-- Phone Portrait Showcase (4 cols) -->
           <div class="lg:col-span-4 flex justify-center">
-            <div data-asset="assets/phone.png" class="showcase-slot drop-zone device-slot has-photo rounded-[32px] w-56 sm:w-64 aspect-[720/1505]">
+            <div class="showcase-slot device-slot rounded-[32px] w-56 sm:w-64 aspect-[720/1505]">
               <img class="slot-photo" src="assets/phone.png" alt="Ondelo Phone showcase" />
-              <div class="slot-placeholder slot-blur-ambient w-full h-full p-4">
-                <div class="w-full h-full rounded-[22px] border border-dashed border-white/[0.14] p-5 flex flex-col justify-between items-center text-center bg-white/[0.02]">
-                  <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/60">PHONE</span>
-                  <span class="font-micro text-[11px] tracking-[0.24em] uppercase text-white/70">ADD ASSETS/PHONE.PNG</span>
-                  <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/40">9:19.5</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -686,17 +619,101 @@
           </p>
         </div>
 
-        <!-- Monumental 2:1 Android Auto / CarPlay Showcase Slot -->
-        <div data-asset="assets/auto.png" class="showcase-slot drop-zone device-slot has-photo rounded-2xl w-full aspect-[1536/701]">
+        <!-- Monumental 2:1 Android Auto / CarPlay Showcase -->
+        <div class="showcase-slot device-slot rounded-2xl w-full aspect-[1536/701]">
           <img class="slot-photo" src="assets/auto.png" alt="Ondelo Android Auto and CarPlay showcase" />
-          <div class="slot-placeholder w-full h-full p-5 sm:p-7">
-            <div class="w-full h-full rounded-xl border border-dashed border-white/[0.10] px-6 sm:px-8 flex items-center justify-between">
-              <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">ANDROID AUTO &amp; CARPLAY</span>
-              <span class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-white/25 hidden sm:inline">DROP IMAGE OR ADD ASSETS/AUTO.PNG</span>
-              <span class="font-micro text-[11px] sm:text-xs tracking-[0.2em] uppercase text-white/70">21:9</span>
-            </div>
-          </div>
         </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SECTION 4.5: WHY ONDELO — CONCISE COMPARISON VS SPOTIFY & YOUTUBE MUSIC
+         ========================================================================= -->
+    <section
+      id="why-ondelo"
+      aria-labelledby="why-heading"
+      class="reveal px-5 sm:px-8 py-24 border-t border-white/[0.10]"
+    >
+      <div class="w-full max-w-6xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 sm:mb-14">
+          <div>
+            <p data-i18n="cmp_kicker" class="font-micro text-[11px] sm:text-xs tracking-[0.3em] uppercase text-[#a1a6b0] mb-3">
+              04 · WHY ONDELO
+            </p>
+            <h2 id="why-heading" data-i18n="cmp_title" class="font-display font-semibold text-3xl sm:text-5xl tracking-[-0.02em] text-white">
+              BUILT FOR LISTENING. NOT ENGAGEMENT.
+            </h2>
+          </div>
+          <p data-i18n="cmp_sub" class="font-micro text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#a1a6b0]">
+            ONDELO VS SPOTIFY &amp; YOUTUBE MUSIC
+          </p>
+        </div>
+
+        <div class="w-full overflow-x-auto border-t border-b border-white/[0.10]">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-white/[0.10]">
+                <th data-i18n="cmp_col_feat" class="py-5 pr-4 font-micro text-[11px] tracking-[0.24em] uppercase text-[#a1a6b0] font-normal">
+                  CAPABILITY
+                </th>
+                <th class="py-5 px-4 font-display font-semibold text-xs sm:text-sm tracking-[0.2em] uppercase text-white">
+                  ONDELO
+                </th>
+                <th class="py-5 px-4 font-micro text-[11px] tracking-[0.22em] uppercase text-[#a1a6b0] font-normal">
+                  SPOTIFY
+                </th>
+                <th class="py-5 pl-4 font-micro text-[11px] tracking-[0.22em] uppercase text-[#a1a6b0] font-normal">
+                  YOUTUBE MUSIC
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/[0.08] font-micro text-[11px] sm:text-xs tracking-[0.14em] uppercase">
+              <tr>
+                <td data-i18n="cmp_r1_label" class="py-5 pr-4 text-white/90">AI VOCAL REMOVAL (SING)</td>
+                <td data-i18n="cmp_r1_ondelo" class="py-5 px-4 text-white">ON-DEVICE AI · FREE</td>
+                <td class="py-5 px-4 text-[#a1a6b0]/60">—</td>
+                <td class="py-5 pl-4 text-[#a1a6b0]/60">—</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp_r2_label" class="py-5 pr-4 text-white/90">BEATMATCHED AUTOMIX</td>
+                <td data-i18n="cmp_r2_ondelo" class="py-5 px-4 text-white">ON-DEVICE · FREE</td>
+                <td data-i18n="cmp_paid" class="py-5 px-4 text-[#a1a6b0]">PAID</td>
+                <td class="py-5 pl-4 text-[#a1a6b0]/60">—</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp_r3_label" class="py-5 pr-4 text-white/90">LAN MULTI-DEVICE CASTING</td>
+                <td data-i18n="cmp_r3_ondelo" class="py-5 px-4 text-white">TV · TIZEN · WEBOS · AIRPLAY · DLNA</td>
+                <td data-i18n="cmp_r3_sp" class="py-5 px-4 text-[#a1a6b0]">CLOUD CONNECT ONLY</td>
+                <td data-i18n="cmp_r3_yt" class="py-5 pl-4 text-[#a1a6b0]">CHROMECAST ONLY</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp_r4_label" class="py-5 pr-4 text-white/90">OFFLINE VAULT &amp; CACHE</td>
+                <td data-i18n="cmp_r4_ondelo" class="py-5 px-4 text-white">OFFLINE-FIRST · NO SUBSCRIPTION</td>
+                <td data-i18n="cmp_paid_only" class="py-5 px-4 text-[#a1a6b0]">PAID ONLY</td>
+                <td data-i18n="cmp_paid_only" class="py-5 pl-4 text-[#a1a6b0]">PAID ONLY</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp_r5_label" class="py-5 pr-4 text-white/90">UI &amp; PRIVACY</td>
+                <td data-i18n="cmp_r5_ondelo" class="py-5 px-4 text-white">PURE OLED · ZERO ADS · ZERO TRACKING</td>
+                <td data-i18n="cmp_r5_sp" class="py-5 px-4 text-[#a1a6b0]">ADS · PODCASTS · CLUTTER</td>
+                <td data-i18n="cmp_r5_yt" class="py-5 pl-4 text-[#a1a6b0]">ADS · TRACKING</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp_r6_label" class="py-5 pr-4 text-white/90">ARCHITECTURE &amp; STABILITY</td>
+                <td data-i18n="cmp_r6_ondelo" class="py-5 px-4 text-white">NATIVE APPS · OPEN SOURCE · LTS</td>
+                <td data-i18n="cmp_r6_sp" class="py-5 px-4 text-[#a1a6b0]">ELECTRON · PROPRIETARY</td>
+                <td data-i18n="cmp_r6_yt" class="py-5 pl-4 text-[#a1a6b0]">WEB PWA · PROPRIETARY</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p
+          data-i18n="yt_premium_note"
+          class="mt-6 font-micro text-[11px] sm:text-xs tracking-[0.16em] text-[#a1a6b0] leading-relaxed text-center"
+        >
+          YouTube Premium is recommended for the best experience (256 kbps audio) — signed-in plays are reported back to YouTube Music so you support the artists you listen to.
+        </p>
       </div>
     </section>
 
@@ -998,6 +1015,16 @@
           hl2_title: 'LYRICS & SING', hl2_sub: 'WORD-SYNCED · VOCAL REMOVAL · TRANSLATE',
           hl3_title: 'ON-DEVICE AUTOMIX', hl3_sub: 'BEATMATCHED TRANSITIONS · BASS HANDOFF',
           hl4_title: '256 KBPS PREMIUM', hl4_sub: 'NATIVE APPS · ZERO TELEMETRY · OPEN SOURCE',
+          cmp_kicker: '04 · WHY ONDELO', cmp_title: 'BUILT FOR LISTENING. NOT ENGAGEMENT.', cmp_sub: 'ONDELO VS SPOTIFY & YOUTUBE MUSIC',
+          cmp_col_feat: 'CAPABILITY', cmp_paid: 'PAID', cmp_paid_only: 'PAID ONLY',
+          cmp_r1_label: 'AI VOCAL REMOVAL (SING)', cmp_r1_ondelo: 'ON-DEVICE AI · FREE',
+          cmp_r2_label: 'BEATMATCHED AUTOMIX', cmp_r2_ondelo: 'ON-DEVICE · FREE',
+          cmp_r3_label: 'LAN MULTI-DEVICE CASTING', cmp_r3_ondelo: 'TV · TIZEN · WEBOS · AIRPLAY · DLNA', cmp_r3_sp: 'CLOUD CONNECT ONLY', cmp_r3_yt: 'CHROMECAST ONLY',
+          cmp_r4_label: 'OFFLINE VAULT & CACHE', cmp_r4_ondelo: 'OFFLINE-FIRST · NO SUBSCRIPTION',
+          cmp_r5_label: 'UI & PRIVACY', cmp_r5_ondelo: 'PURE OLED · ZERO ADS · ZERO TRACKING', cmp_r5_sp: 'ADS · PODCASTS · CLUTTER', cmp_r5_yt: 'ADS · TRACKING',
+          cmp_r6_label: 'ARCHITECTURE & STABILITY', cmp_r6_ondelo: 'NATIVE APPS · OPEN SOURCE · LTS', cmp_r6_sp: 'ELECTRON · PROPRIETARY', cmp_r6_yt: 'WEB PWA · PROPRIETARY',
+          demo_sound_on: 'SOUND ON', demo_sound_off: 'SOUND OFF',
+          yt_premium_note: 'YouTube Premium is recommended for the best experience (256 kbps audio) — signed-in plays are reported back to YouTube Music so you support the artists you listen to.',
         },
         es: {
           nav_tv: 'TV', nav_desktop_phone: 'ESCRITORIO Y MÓVIL', nav_auto: 'AUTO Y CARPLAY', nav_receivers: 'RECEPTORES', nav_download: 'DESCARGAR',
@@ -1015,6 +1042,16 @@
           hl2_title: 'LETRAS Y SING', hl2_sub: 'PALABRA A PALABRA · QUITAR VOZ · TRADUCCIÓN',
           hl3_title: 'AUTOMIX LOCAL', hl3_sub: 'MEZCLA AL RITMO · TRANSICIÓN DE BAJOS',
           hl4_title: '256 KBPS PREMIUM', hl4_sub: 'APPS NATIVAS · SIN TELEMETRÍA · CÓDIGO ABIERTO',
+          cmp_kicker: '04 · POR QUÉ ONDELO', cmp_title: 'HECHO PARA ESCUCHAR. NO PARA DISTRAER.', cmp_sub: 'ONDELO VS SPOTIFY Y YOUTUBE MUSIC',
+          cmp_col_feat: 'FUNCIÓN', cmp_paid: 'DE PAGO', cmp_paid_only: 'SOLO DE PAGO',
+          cmp_r1_label: 'ELIMINACIÓN DE VOZ IA (SING)', cmp_r1_ondelo: 'IA EN EL DISPOSITIVO · GRATIS',
+          cmp_r2_label: 'AUTOMIX AL RITMO', cmp_r2_ondelo: 'EN EL DISPOSITIVO · GRATIS',
+          cmp_r3_label: 'CAST MULTI-DISPOSITIVO EN LAN', cmp_r3_ondelo: 'TV · TIZEN · WEBOS · AIRPLAY · DLNA', cmp_r3_sp: 'SOLO CONEXIÓN EN LA NUBE', cmp_r3_yt: 'SOLO CHROMECAST',
+          cmp_r4_label: 'BÓVEDA OFFLINE Y CACHÉ', cmp_r4_ondelo: 'OFFLINE PRIMERO · SIN SUSCRIPCIÓN',
+          cmp_r5_label: 'INTERFAZ Y PRIVACIDAD', cmp_r5_ondelo: 'OLED PURO · CERO ANUNCIOS · CERO RASTREO', cmp_r5_sp: 'ANUNCIOS · PODCASTS · RELLENO', cmp_r5_yt: 'ANUNCIOS · RASTREO',
+          cmp_r6_label: 'ARQUITECTURA Y ESTABILIDAD', cmp_r6_ondelo: 'APPS NATIVAS · CÓDIGO ABIERTO · LTS', cmp_r6_sp: 'ELECTRON · PROPIETARIO', cmp_r6_yt: 'WEB PWA · PROPIETARIO',
+          demo_sound_on: 'ACTIVAR SONIDO', demo_sound_off: 'SILENCIAR',
+          yt_premium_note: 'Se recomienda tener YouTube Premium para la mejor experiencia (audio de 256 kbps) — las reproducciones con cuenta se reportan a YouTube Music para apoyar a los artistas.',
         },
         zh: {
           nav_tv: '电视', nav_desktop_phone: '桌面与手机', nav_auto: '车载系统', nav_receivers: '接收端', nav_download: '下载',
@@ -1238,49 +1275,7 @@
       });
 
       /* -----------------------------------------------------------------------
-         2. Photo-Ready Slots: Auto-load assets/*.png if present + Drag-and-Drop
-         ----------------------------------------------------------------------- */
-      document.querySelectorAll('.drop-zone').forEach((zone) => {
-        const img = zone.querySelector('.slot-photo');
-        const assetPath = zone.getAttribute('data-asset');
-
-        if (img && img.getAttribute('src') && img.getAttribute('src').trim() !== '') {
-          zone.classList.add('has-photo');
-        } else if (img && assetPath) {
-          const probe = new Image();
-          probe.onload = () => {
-            img.src = assetPath;
-            zone.classList.add('has-photo');
-          };
-          probe.src = assetPath;
-        }
-
-        zone.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          zone.classList.add('is-dragover');
-        });
-
-        zone.addEventListener('dragleave', () => {
-          zone.classList.remove('is-dragover');
-        });
-
-        zone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          zone.classList.remove('is-dragover');
-          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-          if (!file || !file.type.startsWith('image/') || !img) return;
-
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            img.src = ev.target.result;
-            zone.classList.add('has-photo');
-          };
-          reader.readAsDataURL(file);
-        });
-      });
-
-      /* -----------------------------------------------------------------------
-         3. Platform Download Links + Auto OS Highlight
+         2. Platform Download Links + Auto OS Highlight
          ----------------------------------------------------------------------- */
       const ua = navigator.userAgent || '';
       let detectedPlatform = 'windows';
@@ -1296,14 +1291,10 @@
       }
 
       /* -----------------------------------------------------------------------
-         4. Interactive TV Mode Toggle (Full Blur <-> Pure OLED Light)
+         3. Interactive TV Mode Toggle (Full Blur <-> Pure OLED Light)
          ----------------------------------------------------------------------- */
       const tvSlot = document.getElementById('tv-showcase-slot');
-      const tvPlaceholder = document.getElementById('tv-showcase-placeholder');
-      const tvModeBadge = document.getElementById('tv-mode-badge');
-      const tvModeHint = document.getElementById('tv-mode-hint');
       const tvModeBtns = document.querySelectorAll('.tv-mode-btn');
-      const tvDroppedCache = { full: null, light: null };
       let currentTvMode = 'full';
 
       if (tvSlot) {
@@ -1312,7 +1303,6 @@
           full: tvSlot.getAttribute('data-asset-full'),
           light: tvSlot.getAttribute('data-asset-light'),
         };
-        // Preload Pure OLED Light image immediately so toggling never flashes the placeholder
         const tvPreload = {};
         Object.keys(tvAssets).forEach((k) => {
           if (tvAssets[k]) {
@@ -1320,15 +1310,6 @@
             p.src = tvAssets[k];
             tvPreload[k] = p;
           }
-        });
-
-        // Remember dropped images per TV mode so toggling preserves local previews
-        tvSlot.addEventListener('drop', () => {
-          setTimeout(() => {
-            if (tvImg && tvImg.src && tvImg.src.startsWith('data:')) {
-              tvDroppedCache[currentTvMode] = tvImg.src;
-            }
-          }, 80);
         });
 
         function setTvMode(mode) {
@@ -1341,37 +1322,9 @@
               : 'tv-mode-btn px-3.5 py-1.5 rounded-full text-white/75 hover:text-white font-micro text-[11px] tracking-[0.22em] uppercase transition-colors';
           });
 
-          if (mode === 'light') {
-            tvPlaceholder.classList.remove('slot-blur-ambient');
-            tvModeBadge.textContent = 'TV RECEIVER · PURE OLED LIGHT';
-            tvModeHint.textContent = 'DROP IMAGE OR ADD ASSETS/TV-LIGHT.PNG';
-          } else {
-            tvPlaceholder.classList.add('slot-blur-ambient');
-            tvModeBadge.textContent = 'TV RECEIVER · FULL BLUR';
-            tvModeHint.textContent = 'DROP IMAGE OR ADD ASSETS/TV.PNG';
-          }
-
-          if (tvDroppedCache[mode]) {
-            tvImg.src = tvDroppedCache[mode];
-            tvSlot.classList.add('has-photo');
-            return;
-          }
-
           const targetAsset = tvAssets[mode];
-          if (!targetAsset) return;
-          const cached = tvPreload[mode];
-          if (cached && cached.complete && cached.naturalWidth > 0) {
+          if (tvImg && targetAsset) {
             tvImg.src = targetAsset;
-            tvSlot.classList.add('has-photo');
-          } else {
-            const probe = new Image();
-            probe.onload = () => {
-              if (currentTvMode === mode) {
-                tvImg.src = targetAsset;
-                tvSlot.classList.add('has-photo');
-              }
-            };
-            probe.src = targetAsset;
           }
         }
 
@@ -1381,7 +1334,29 @@
       }
 
       /* -----------------------------------------------------------------------
-         5. Click-to-Zoom OLED Lightbox for Showcase Screenshots
+         3.5. Desktop Demo Video Sound Toggle
+         ----------------------------------------------------------------------- */
+      const demoVideo = document.getElementById('desktop-demo-video');
+      const demoSoundBtn = document.getElementById('desktop-sound-btn');
+      if (demoVideo && demoSoundBtn) {
+        demoSoundBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          demoVideo.muted = !demoVideo.muted;
+          const isUnmuted = !demoVideo.muted;
+          demoSoundBtn.setAttribute('aria-pressed', isUnmuted ? 'true' : 'false');
+          const key = isUnmuted ? 'demo_sound_off' : 'demo_sound_on';
+          demoSoundBtn.setAttribute('data-i18n', key);
+          const curLang = (langSelect && langSelect.value) || 'en';
+          const dict = i18n[curLang] || i18n.en;
+          demoSoundBtn.textContent = dict[key] || (isUnmuted ? 'SOUND OFF' : 'SOUND ON');
+          if (isUnmuted && demoVideo.paused) {
+            demoVideo.play().catch(() => {});
+          }
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         4. Click-to-Zoom OLED Lightbox for Showcase Screenshots
          ----------------------------------------------------------------------- */
       const lightbox = document.getElementById('lightbox');
       const lightboxImg = document.getElementById('lightbox-img');
@@ -1405,7 +1380,6 @@
 
       document.querySelectorAll('.showcase-slot').forEach((slot) => {
         slot.addEventListener('click', () => {
-          if (!slot.classList.contains('has-photo')) return;
           const img = slot.querySelector('.slot-photo');
           if (img && img.src) openLightbox(img.src, img.alt);
         });
