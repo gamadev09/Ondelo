@@ -287,19 +287,45 @@ static void parse_lyrics_array(const char *cmd_json) {
     while (*p && *p != ']' && count < MAX_LYRICS) {
         const char *obj = strchr(p, '{');
         if (!obj) break;
-        const char *end = strchr(obj, '}');
-        if (!end) break;
+        /* Match balanced braces so nested "words":[{...}] don't cut off the line */
+        int depth = 0;
+        int in_str = 0;
+        const char *q = obj;
+        while (*q) {
+            if (*q == '"' && (q == obj || q[-1] != '\\')) in_str = !in_str;
+            else if (!in_str) {
+                if (*q == '{') depth++;
+                else if (*q == '}') {
+                    depth--;
+                    if (depth == 0) break;
+                }
+            }
+            q++;
+        }
+        if (depth != 0) break;
+        const char *end = q;
 
         size_t len = (size_t)(end - obj + 1);
-        char slice[512];
-        if (len >= sizeof(slice)) len = sizeof(slice) - 1;
+        char *slice = (char *)malloc(len + 1);
+        if (!slice) break;
         memcpy(slice, obj, len);
         slice[len] = '\0';
 
         double t = 0;
         char txt[MAX_LINE_LEN] = "";
         json_get_double(slice, "timeMs", &t);
-        json_get_string(slice, "text", txt, sizeof(txt));
+        /* Find top-level "text" (after "timeMs" or before "words") */
+        const char *words_pos = strstr(slice, "\"words\"");
+        if (words_pos) {
+            /* Temporarily check before "words" first so we don't grab a word's text */
+            char saved = *words_pos;
+            *(char *)words_pos = '\0';
+            json_get_string(slice, "text", txt, sizeof(txt));
+            *(char *)words_pos = saved;
+        }
+        if (!txt[0]) json_get_string(slice, "text", txt, sizeof(txt));
+        free(slice);
+
         if (txt[0]) {
             g_lyrics[count].time_ms = (int64_t)t;
             strncpy(g_lyrics[count].text, txt, MAX_LINE_LEN - 1);
@@ -649,10 +675,10 @@ static void scan_subnet_fast(const char *prefix) {
     /* Also check localhost (handy when running RPCS3 + Ondelo Desktop on same PC) */
     register_ondelo_host("127.0.0.1");
 
-    const int BATCH = 24;
+    const int BATCH = 32;
     for (int base = 1; base <= 254 && g_running; base += BATCH) {
-        struct pollfd pfds[24];
-        char ips[24][32];
+        struct pollfd pfds[32];
+        char ips[32][32];
         int n = 0;
 
         for (int k = 0; k < BATCH && (base + k) <= 254; k++) {
@@ -675,7 +701,7 @@ static void scan_subnet_fast(const char *prefix) {
         }
 
         if (n > 0) {
-            int ready = netPoll(pfds, n, 250);
+            int ready = netPoll(pfds, n, 600);
             for (int i = 0; i < n; i++) {
                 int open_ok = 0;
                 if (ready > 0 && (pfds[i].revents & POLLOUT) &&
