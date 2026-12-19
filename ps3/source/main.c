@@ -9,7 +9,6 @@
  *   Cross (X)       : Play / Pause
  *   Right / R2      : Next track
  *   Left / L2       : Previous track
- *   R1 / L1         : Cycle lyrics zoom (90%, 100%, 125%, 150%, 200%)
  *   Triangle        : Force LAN rescan
  */
 
@@ -50,19 +49,12 @@ SYS_PROCESS_PARAM(1001, 0x100000);
 #define SCREEN_H        720
 #define BRIDGE_PORT     8767
 #define RECEIVER_NAME   "PS3"
-#define MAX_LYRICS      256
-#define MAX_LINE_LEN    128
 #define MAX_HOSTS       8
 
 /* ── Minimal 8x8 ASCII bitmap font (32..126) ─────────────────────────────── */
 #include "font8x8.h"
 
 /* ── Shared Receiver State ───────────────────────────────────────────────── */
-typedef struct {
-    int64_t time_ms;
-    char text[MAX_LINE_LEN];
-} LyricLine;
-
 typedef struct {
     char ip[32];
     char name[64];
@@ -87,15 +79,9 @@ static int64_t g_sync_wall_ms = 0;
 static int g_is_playing = 0;
 static float g_volume = 1.0f;
 
-static LyricLine g_lyrics[MAX_LYRICS];
-static int g_lyrics_count = 0;
-
 static HostEntry g_hosts[MAX_HOSTS];
 static int g_host_count = 0;
 static char g_status_msg[160] = "Scanning local network for Ondelo...";
-
-static const float ZOOM_STOPS[5] = { 0.90f, 1.00f, 1.25f, 1.50f, 2.00f };
-static int g_zoom_idx = 1; /* 100% */
 
 /* Audio stream position in seconds */
 static volatile double g_audio_stream_sec = 0.0;
@@ -276,67 +262,6 @@ static void send_remote_action(const char *action) {
 }
 
 /* ── Parse Incoming Bridge Commands ──────────────────────────────────────── */
-static void parse_lyrics_array(const char *cmd_json) {
-    const char *p = strstr(cmd_json, "\"lines\"");
-    if (!p) return;
-    p = strchr(p, '[');
-    if (!p) return;
-    p++;
-
-    int count = 0;
-    while (*p && *p != ']' && count < MAX_LYRICS) {
-        const char *obj = strchr(p, '{');
-        if (!obj) break;
-        /* Match balanced braces so nested "words":[{...}] don't cut off the line */
-        int depth = 0;
-        int in_str = 0;
-        const char *q = obj;
-        while (*q) {
-            if (*q == '"' && (q == obj || q[-1] != '\\')) in_str = !in_str;
-            else if (!in_str) {
-                if (*q == '{') depth++;
-                else if (*q == '}') {
-                    depth--;
-                    if (depth == 0) break;
-                }
-            }
-            q++;
-        }
-        if (depth != 0) break;
-        const char *end = q;
-
-        size_t len = (size_t)(end - obj + 1);
-        char *slice = (char *)malloc(len + 1);
-        if (!slice) break;
-        memcpy(slice, obj, len);
-        slice[len] = '\0';
-
-        double t = 0;
-        char txt[MAX_LINE_LEN] = "";
-        json_get_double(slice, "timeMs", &t);
-        /* Find top-level "text" (after "timeMs" or before "words") */
-        const char *words_pos = strstr(slice, "\"words\"");
-        if (words_pos) {
-            /* Temporarily check before "words" first so we don't grab a word's text */
-            char saved = *words_pos;
-            *(char *)words_pos = '\0';
-            json_get_string(slice, "text", txt, sizeof(txt));
-            *(char *)words_pos = saved;
-        }
-        if (!txt[0]) json_get_string(slice, "text", txt, sizeof(txt));
-        free(slice);
-
-        if (txt[0]) {
-            g_lyrics[count].time_ms = (int64_t)t;
-            strncpy(g_lyrics[count].text, txt, MAX_LINE_LEN - 1);
-            g_lyrics[count].text[MAX_LINE_LEN - 1] = '\0';
-            count++;
-        }
-        p = end + 1;
-    }
-    g_lyrics_count = count;
-}
-
 static void handle_command_object(const char *obj, const char *host) {
     char action[64] = "";
     if (!json_get_string(obj, "action", action, sizeof(action))) return;
@@ -362,7 +287,6 @@ static void handle_command_object(const char *obj, const char *host) {
         g_sync_stream_sec = 0.0;
         g_sync_wall_ms = now_ms();
         g_is_playing = 1;
-        g_lyrics_count = 0;
         g_playing_mode = 1;
         g_stream_gen++;
         sysMutexUnlock(g_mutex);
@@ -385,7 +309,6 @@ static void handle_command_object(const char *obj, const char *host) {
             strncpy(g_artist, artist, sizeof(g_artist) - 1);
         if (json_get_double(obj, "durationMs", &dur))
             g_duration_ms = (int64_t)dur;
-        g_lyrics_count = 0;
     } else if (strcmp(action, "sync") == 0) {
         double pos = 0, dur = 0, ssec = 0;
         int playing = g_is_playing;
@@ -401,8 +324,6 @@ static void handle_command_object(const char *obj, const char *host) {
             if (lvl > 1.0) lvl = 1.0;
             g_volume = (float)lvl;
         }
-    } else if (strcmp(action, "lyrics_sub") == 0) {
-        parse_lyrics_array(obj);
     } else if (strcmp(action, "receiver_stop") == 0) {
         g_playing_mode = 0;
         g_stream_url[0] = '\0';
@@ -860,7 +781,8 @@ static void render_frame(uint32_t *fb) {
     strncpy(status, g_status_msg, sizeof(status));
     int64_t dur = g_duration_ms;
     int64_t pos = g_sync_pos_ms;
-    if (g_is_playing) {
+    int is_playing = g_is_playing;
+    if (is_playing) {
         double asec = g_audio_stream_sec;
         if (asec > 0.0 && g_sync_stream_sec > 0.0) {
             pos = g_sync_pos_ms + (int64_t)((asec - g_sync_stream_sec) * 1000.0);
@@ -868,10 +790,6 @@ static void render_frame(uint32_t *fb) {
             pos = g_sync_pos_ms + (now_ms() - g_sync_wall_ms);
         }
     }
-    int lcount = g_lyrics_count;
-    static LyricLine lcopy[MAX_LYRICS];
-    if (lcount > 0) memcpy(lcopy, g_lyrics, sizeof(LyricLine) * lcount);
-    float zoom = ZOOM_STOPS[g_zoom_idx];
     sysMutexUnlock(g_mutex);
 
     if (!playing_mode) {
@@ -881,63 +799,35 @@ static void render_frame(uint32_t *fb) {
         fill_rect(fb, 260, 425, 760, 52, 0x00141518);
         draw_text_centered(fb, 443, status, 2, 0x00E0E4EC);
         draw_text_centered(fb, 530, "OPEN ONDELO ON PHONE OR DESKTOP -> CAST -> PS3", 2, 0x007E8490);
-        char zbuf[64];
-        snprintf(zbuf, sizeof(zbuf), "LYRICS ZOOM: %d%% (L1/R1)   |   TRIANGLE: RESCAN", (int)(zoom * 100.0f + 0.5f));
-        draw_text_centered(fb, 610, zbuf, 2, 0x00555B66);
+        draw_text_centered(fb, 610, "TRIANGLE: RESCAN NETWORK", 2, 0x00555B66);
         return;
     }
 
-    /* Now Playing — Left: Brand + Track + Progress, Right: Synced Lyrics */
-    draw_ondelo_logo(fb, 110, 120, 42, 0x00FFFFFF);
-    draw_text(fb, 175, 102, "ONDELO", 3, 0x00FFFFFF, 300);
-    draw_text(fb, 175, 134, "PS3 RECEIVER", 2, 0x007E8490, 300);
+    /* Centered Now Playing — Pure OLED minimal player */
+    draw_ondelo_logo(fb, SCREEN_W / 2, 165, 62, 0x00FFFFFF);
+    draw_text_centered(fb, 260, is_playing ? "NOW PLAYING" : "PAUSED", 2, 0x007E8490);
 
-    draw_text(fb, 70, 260, title[0] ? title : "Playing...", 3, 0x00FFFFFF, 440);
-    draw_text(fb, 70, 304, artist, 2, 0x009AA0AA, 440);
+    draw_text_centered(fb, 315, title[0] ? title : "Playing...", 4, 0x00FFFFFF);
+    draw_text_centered(fb, 375, artist, 3, 0x009AA0AA);
 
-    /* Progress bar */
-    fill_rect(fb, 70, 370, 420, 6, 0x0023262E);
+    /* Wide centered progress bar */
+    const int bar_w = 720;
+    const int bar_x = (SCREEN_W - bar_w) / 2;
+    const int bar_y = 465;
+    fill_rect(fb, bar_x, bar_y, bar_w, 8, 0x0023262E);
     if (dur > 0) {
-        int fw = (int)((double)pos / (double)dur * 420.0);
+        int fw = (int)((double)pos / (double)dur * (double)bar_w);
         if (fw < 0) fw = 0;
-        if (fw > 420) fw = 420;
-        fill_rect(fb, 70, 370, fw, 6, 0x00FFFFFF);
+        if (fw > bar_w) fw = bar_w;
+        fill_rect(fb, bar_x, bar_y, fw, 8, 0x00FFFFFF);
     }
     char tcur[16], tdur[16];
     format_ms(pos, tcur, sizeof(tcur));
     format_ms(dur, tdur, sizeof(tdur));
-    draw_text(fb, 70, 386, tcur, 2, 0x007E8490, 100);
-    draw_text(fb, 420, 386, tdur, 2, 0x007E8490, 100);
+    draw_text(fb, bar_x, bar_y + 22, tcur, 2, 0x007E8490, 120);
+    draw_text(fb, bar_x + bar_w - (int)strlen(tdur) * 16, bar_y + 22, tdur, 2, 0x007E8490, 120);
 
-    char ctrl[96];
-    snprintf(ctrl, sizeof(ctrl), "X: PLAY/PAUSE   L2/R2: PREV/NEXT   L1/R1: ZOOM %d%%", (int)(zoom * 100.0f + 0.5f));
-    draw_text(fb, 70, 640, ctrl, 1, 0x00555B66, 460);
-
-    /* Right column: Synced Lyrics */
-    int lx = 550;
-    int lw = 680;
-    if (lcount == 0) {
-        draw_text(fb, lx, 340, "No synced lyrics for this track.", 2, 0x00555B66, lw);
-        return;
-    }
-
-    int active = 0;
-    for (int i = 0; i < lcount; i++) {
-        if (lcopy[i].time_ms <= pos + 150) active = i;
-        else break;
-    }
-
-    int scale = (zoom >= 1.75f) ? 4 : (zoom >= 1.2f) ? 3 : 2;
-    int line_h = 8 * scale + 24;
-    int center_y = 330;
-
-    for (int i = active - 5; i <= active + 6; i++) {
-        if (i < 0 || i >= lcount) continue;
-        int y = center_y + (i - active) * line_h;
-        if (y < 40 || y > SCREEN_H - 60) continue;
-        uint32_t col = (i == active) ? 0x00FFFFFF : (i < active ? 0x003A3E46 : 0x005C626E);
-        draw_text(fb, lx, y, lcopy[i].text, scale, col, lw);
-    }
+    draw_text_centered(fb, 635, "X: PLAY/PAUSE    |    L2 / R2: PREV / NEXT    |    TRIANGLE: RESCAN", 2, 0x00555B66);
 }
 
 static void sysutil_cb(u64 status, u64 param, void *userdata) {
@@ -995,7 +885,7 @@ int main(int argc, char **argv) {
     int first_frame = 1;
     padInfo padinfo;
     padData paddata;
-    int prev_cross = 0, prev_l1 = 0, prev_r1 = 0, prev_l2 = 0, prev_r2 = 0, prev_tri = 0;
+    int prev_cross = 0, prev_l2 = 0, prev_r2 = 0, prev_tri = 0;
 
     while (g_running) {
         sysUtilCheckCallback();
@@ -1005,14 +895,10 @@ int main(int argc, char **argv) {
             if (paddata.BTN_CROSS && !prev_cross) send_remote_action("playPause");
             if (paddata.BTN_R2 && !prev_r2) send_remote_action("next");
             if (paddata.BTN_L2 && !prev_l2) send_remote_action("previous");
-            if (paddata.BTN_R1 && !prev_r1) g_zoom_idx = (g_zoom_idx + 1) % 5;
-            if (paddata.BTN_L1 && !prev_l1) g_zoom_idx = (g_zoom_idx + 4) % 5;
             if (paddata.BTN_TRIANGLE && !prev_tri) g_rescan_req = 1;
             prev_cross = paddata.BTN_CROSS;
             prev_r2 = paddata.BTN_R2;
             prev_l2 = paddata.BTN_L2;
-            prev_r1 = paddata.BTN_R1;
-            prev_l1 = paddata.BTN_L1;
             prev_tri = paddata.BTN_TRIANGLE;
         }
 
