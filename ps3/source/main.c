@@ -25,6 +25,7 @@
 #include <fcntl.h>
 
 #include <sys/socket.h>
+#include <sys/select.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <net/net.h>
@@ -165,15 +166,21 @@ static int json_get_bool(const char *json, const char *key, int *out) {
 }
 
 /* ── Minimal HTTP Client over PS3 Sockets ────────────────────────────────── */
+static void set_nonblock(int fd, int enable) {
+#ifdef SO_NBIO
+    int val = enable ? 1 : 0;
+    setsockopt(fd, SOL_SOCKET, SO_NBIO, &val, sizeof(val));
+#else
+    int fl = fcntl(fd, F_GETFL, 0);
+    if (fl >= 0) fcntl(fd, F_SETFL, enable ? (fl | O_NONBLOCK) : (fl & ~O_NONBLOCK));
+#endif
+}
+
 static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return -1;
 
-    struct timeval tv;
-    tv.tv_sec = timeout_ms / 1000;
-    tv.tv_usec = (timeout_ms % 1000) * 1000;
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    set_nonblock(fd, 1);
 
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
@@ -181,10 +188,32 @@ static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
     addr.sin_port = htons((uint16_t)port);
     addr.sin_addr.s_addr = inet_addr(ip);
 
-    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-        close(fd);
-        return -1;
+    int rc = connect(fd, (struct sockaddr *)&addr, sizeof(addr));
+    if (rc < 0) {
+        fd_set wfds;
+        FD_ZERO(&wfds);
+        FD_SET(fd, &wfds);
+        struct timeval tv;
+        tv.tv_sec = timeout_ms / 1000;
+        tv.tv_usec = (timeout_ms % 1000) * 1000;
+        if (select(fd + 1, NULL, &wfds, NULL, &tv) <= 0) {
+            close(fd);
+            return -1;
+        }
+        int err = 0;
+        socklen_t elen = sizeof(err);
+        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &elen) < 0 || err != 0) {
+            close(fd);
+            return -1;
+        }
     }
+
+    set_nonblock(fd, 0);
+    struct timeval tv;
+    tv.tv_sec = timeout_ms / 1000;
+    tv.tv_usec = (timeout_ms % 1000) * 1000;
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     return fd;
 }
 
@@ -548,16 +577,136 @@ static void audio_thread(void *arg) {
 }
 
 /* ── LAN Discovery & Long-Poll Thread ────────────────────────────────────── */
+static void detect_lan_prefix(char *prefix, size_t sz) {
+    strncpy(prefix, "192.168.1", sz - 1);
+    prefix[sz - 1] = '\0';
+
+    /* 1) Try netCtlGetInfo (real PS3) */
+    union net_ctl_info info;
+    memset(&info, 0, sizeof(info));
+    if (netCtlGetInfo(NET_CTL_INFO_IP_ADDRESS, &info) == 0 &&
+        info.ip_address[0] &&
+        strcmp(info.ip_address, "0.0.0.0") != 0 &&
+        strncmp(info.ip_address, "127.", 4) != 0) {
+        strncpy(prefix, info.ip_address, sz - 1);
+        prefix[sz - 1] = '\0';
+        char *dot = strrchr(prefix, '.');
+        if (dot) *dot = '\0';
+        return;
+    }
+
+    /* 2) Fallback: UDP route probe (works on RPCS3 + real PS3) */
+    int ufd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (ufd >= 0) {
+        struct sockaddr_in dst, local;
+        memset(&dst, 0, sizeof(dst));
+        dst.sin_family = AF_INET;
+        dst.sin_port = htons(53);
+        dst.sin_addr.s_addr = inet_addr("8.8.8.8");
+        if (connect(ufd, (struct sockaddr *)&dst, sizeof(dst)) == 0) {
+            socklen_t llen = sizeof(local);
+            if (getsockname(ufd, (struct sockaddr *)&local, &llen) == 0) {
+                const char *ip = inet_ntoa(local.sin_addr);
+                if (ip && strcmp(ip, "0.0.0.0") != 0 && strncmp(ip, "127.", 4) != 0) {
+                    strncpy(prefix, ip, sz - 1);
+                    prefix[sz - 1] = '\0';
+                    char *dot = strrchr(prefix, '.');
+                    if (dot) *dot = '\0';
+                }
+            }
+        }
+        close(ufd);
+    }
+}
+
+static void register_ondelo_host(const char *ip) {
+    char resp[512];
+    int st = http_request(ip, BRIDGE_PORT, "GET", "/status", NULL, resp, sizeof(resp), 800);
+    if (st != 200 || !strstr(resp, "\"ok\":true")) return;
+
+    char dname[64] = "Ondelo";
+    json_get_string(resp, "deviceName", dname, sizeof(dname));
+
+    sysMutexLock(g_mutex, 0);
+    int exists = 0;
+    for (int h = 0; h < g_host_count; h++) {
+        if (strcmp(g_hosts[h].ip, ip) == 0) {
+            g_hosts[h].online = 1;
+            strncpy(g_hosts[h].name, dname, sizeof(g_hosts[h].name) - 1);
+            exists = 1;
+            break;
+        }
+    }
+    if (!exists && g_host_count < MAX_HOSTS) {
+        strncpy(g_hosts[g_host_count].ip, ip, sizeof(g_hosts[g_host_count].ip) - 1);
+        strncpy(g_hosts[g_host_count].name, dname, sizeof(g_hosts[g_host_count].name) - 1);
+        g_hosts[g_host_count].online = 1;
+        g_host_count++;
+    }
+    snprintf(g_status_msg, sizeof(g_status_msg),
+        "Ready as \"%s\" - Connected to %s (%s)", RECEIVER_NAME, dname, ip);
+    sysMutexUnlock(g_mutex);
+}
+
+static void scan_subnet_fast(const char *prefix) {
+    /* Also check localhost (handy when running RPCS3 + Ondelo Desktop on same PC) */
+    register_ondelo_host("127.0.0.1");
+
+    const int BATCH = 24;
+    for (int base = 1; base <= 254 && g_running; base += BATCH) {
+        int fds[24];
+        char ips[24][32];
+        int n = 0;
+        int maxfd = -1;
+        fd_set wfds;
+        FD_ZERO(&wfds);
+
+        for (int k = 0; k < BATCH && (base + k) <= 254; k++) {
+            snprintf(ips[n], sizeof(ips[n]), "%s.%d", prefix, base + k);
+            int fd = socket(AF_INET, SOCK_STREAM, 0);
+            if (fd < 0) continue;
+            set_nonblock(fd, 1);
+
+            struct sockaddr_in addr;
+            memset(&addr, 0, sizeof(addr));
+            addr.sin_family = AF_INET;
+            addr.sin_port = htons(BRIDGE_PORT);
+            addr.sin_addr.s_addr = inet_addr(ips[n]);
+
+            connect(fd, (struct sockaddr *)&addr, sizeof(addr));
+            fds[n] = fd;
+            FD_SET(fd, &wfds);
+            if (fd > maxfd) maxfd = fd;
+            n++;
+        }
+
+        if (n > 0 && maxfd >= 0) {
+            struct timeval tv;
+            tv.tv_sec = 0;
+            tv.tv_usec = 220000; /* 220ms per 24-IP batch -> ~2.4s full subnet */
+            int ready = select(maxfd + 1, NULL, &wfds, NULL, &tv);
+            for (int i = 0; i < n; i++) {
+                int open_ok = 0;
+                if (ready > 0 && FD_ISSET(fds[i], &wfds)) {
+                    int err = 0;
+                    socklen_t elen = sizeof(err);
+                    if (getsockopt(fds[i], SOL_SOCKET, SO_ERROR, &err, &elen) == 0 && err == 0) {
+                        open_ok = 1;
+                    }
+                }
+                close(fds[i]);
+                if (open_ok) {
+                    register_ondelo_host(ips[i]);
+                }
+            }
+        }
+    }
+}
+
 static void network_thread(void *arg) {
     (void)arg;
-    char prefix[32] = "192.168.1";
-
-    union net_ctl_info info;
-    if (netCtlGetInfo(NET_CTL_INFO_IP_ADDRESS, &info) == 0 && info.ip_address[0]) {
-        strncpy(prefix, info.ip_address, sizeof(prefix) - 1);
-        char *last_dot = strrchr(prefix, '.');
-        if (last_dot) *last_dot = '\0';
-    }
+    char prefix[32];
+    detect_lan_prefix(prefix, sizeof(prefix));
 
     static char poll_buf[65536];
     int64_t last_scan_ms = 0;
@@ -572,6 +721,7 @@ static void network_thread(void *arg) {
         if (g_rescan_req || !has_hosts || (now - last_scan_ms > 20000 && !g_playing_mode)) {
             g_rescan_req = 0;
             last_scan_ms = now;
+            detect_lan_prefix(prefix, sizeof(prefix));
             sysMutexLock(g_mutex, 0);
             if (g_host_count == 0) {
                 snprintf(g_status_msg, sizeof(g_status_msg),
@@ -579,36 +729,7 @@ static void network_thread(void *arg) {
             }
             sysMutexUnlock(g_mutex);
 
-            for (int i = 1; i <= 254 && g_running; i++) {
-                char ip[32];
-                snprintf(ip, sizeof(ip), "%s.%d", prefix, i);
-                char resp[512];
-                int st = http_request(ip, BRIDGE_PORT, "GET", "/status", NULL, resp, sizeof(resp), 120);
-                if (st == 200 && strstr(resp, "\"ok\":true")) {
-                    char dname[64] = "Ondelo";
-                    json_get_string(resp, "deviceName", dname, sizeof(dname));
-
-                    sysMutexLock(g_mutex, 0);
-                    int exists = 0;
-                    for (int h = 0; h < g_host_count; h++) {
-                        if (strcmp(g_hosts[h].ip, ip) == 0) {
-                            g_hosts[h].online = 1;
-                            strncpy(g_hosts[h].name, dname, sizeof(g_hosts[h].name) - 1);
-                            exists = 1;
-                            break;
-                        }
-                    }
-                    if (!exists && g_host_count < MAX_HOSTS) {
-                        strncpy(g_hosts[g_host_count].ip, ip, sizeof(g_hosts[g_host_count].ip) - 1);
-                        strncpy(g_hosts[g_host_count].name, dname, sizeof(g_hosts[g_host_count].name) - 1);
-                        g_hosts[g_host_count].online = 1;
-                        g_host_count++;
-                    }
-                    snprintf(g_status_msg, sizeof(g_status_msg),
-                        "Ready as \"%s\" - Connected to %s (%s)", RECEIVER_NAME, dname, ip);
-                    sysMutexUnlock(g_mutex);
-                }
-            }
+            scan_subnet_fast(prefix);
         }
 
         /* Poll discovered hosts */
