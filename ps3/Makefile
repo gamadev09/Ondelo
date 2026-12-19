@@ -38,7 +38,7 @@ $(TARGET).elf: $(OBJS)
 pkg: $(TARGET).elf
 	@mkdir -p $(BUILD)/pkg/USRDIR
 	@cp -f pkg/ICON0.PNG $(BUILD)/pkg/ICON0.PNG 2>/dev/null || true
-	@if command -v sprx >/dev/null 2>&1; then sprx $(TARGET).elf; fi
+	@sprxlinker $(TARGET).elf
 	@if command -v fself.py >/dev/null 2>&1; then \
 		fself.py -n $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN; \
 	elif command -v make_fself >/dev/null 2>&1; then \

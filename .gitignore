@@ -72,3 +72,4 @@ xcuserdata/
 *.AppImage
 *.ipa
 release-out/
+ps3/out/
