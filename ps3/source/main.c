@@ -165,20 +165,22 @@ static int json_get_bool(const char *json, const char *key, int *out) {
     return 0;
 }
 
-/* ── Minimal HTTP Client over PS3 Sockets ────────────────────────────────── */
+/* ── Minimal HTTP Client over PS3 Native libnet Sockets ──────────────────── */
 static void set_nonblock(int fd, int enable) {
-#ifdef SO_NBIO
     int val = enable ? 1 : 0;
-    setsockopt(fd, SOL_SOCKET, SO_NBIO, &val, sizeof(val));
+#ifdef SO_NBIO
+    netSetSockOpt(fd, SOL_SOCKET, SO_NBIO, &val, sizeof(val));
 #else
-    int fl = fcntl(fd, F_GETFL, 0);
-    if (fl >= 0) fcntl(fd, F_SETFL, enable ? (fl | O_NONBLOCK) : (fl & ~O_NONBLOCK));
+    netSetSockOpt(fd, SOL_SOCKET, 0x1200, &val, sizeof(val));
 #endif
 }
 
 static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) return -1;
+    int fd = netSocket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0 || fd >= FD_SETSIZE) {
+        if (fd >= 0) netClose(fd);
+        return -1;
+    }
 
     set_nonblock(fd, 1);
 
@@ -188,7 +190,7 @@ static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
     addr.sin_port = htons((uint16_t)port);
     addr.sin_addr.s_addr = inet_addr(ip);
 
-    int rc = connect(fd, (struct sockaddr *)&addr, sizeof(addr));
+    int rc = netConnect(fd, (struct sockaddr *)&addr, sizeof(addr));
     if (rc < 0) {
         fd_set wfds;
         FD_ZERO(&wfds);
@@ -196,14 +198,14 @@ static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
         struct timeval tv;
         tv.tv_sec = timeout_ms / 1000;
         tv.tv_usec = (timeout_ms % 1000) * 1000;
-        if (select(fd + 1, NULL, &wfds, NULL, &tv) <= 0) {
-            close(fd);
+        if (netSelect(fd + 1, NULL, &wfds, NULL, &tv) <= 0) {
+            netClose(fd);
             return -1;
         }
         int err = 0;
         socklen_t elen = sizeof(err);
-        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &elen) < 0 || err != 0) {
-            close(fd);
+        if (netGetSockOpt(fd, SOL_SOCKET, SO_ERROR, &err, &elen) < 0 || err != 0) {
+            netClose(fd);
             return -1;
         }
     }
@@ -212,8 +214,8 @@ static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
     struct timeval tv;
     tv.tv_sec = timeout_ms / 1000;
     tv.tv_usec = (timeout_ms % 1000) * 1000;
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    netSetSockOpt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    netSetSockOpt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     return fd;
 }
 
@@ -240,19 +242,19 @@ static int http_request(const char *ip, int port, const char *method, const char
             method, path, ip, port);
     }
 
-    if (send(fd, req, req_len, 0) <= 0) {
-        close(fd);
+    if (netSend(fd, req, req_len, 0) <= 0) {
+        netClose(fd);
         return -1;
     }
 
     size_t total = 0;
     while (total + 1 < resp_sz) {
-        ssize_t n = recv(fd, resp_buf + total, resp_sz - 1 - total, 0);
+        ssize_t n = netRecv(fd, resp_buf + total, resp_sz - 1 - total, 0);
         if (n <= 0) break;
         total += (size_t)n;
     }
     resp_buf[total] = '\0';
-    close(fd);
+    netClose(fd);
 
     char *body_start = strstr(resp_buf, "\r\n\r\n");
     if (!body_start) return -1;
@@ -458,7 +460,7 @@ static void audio_thread(void *arg) {
     while (g_running) {
         int want_gen = g_stream_gen;
         if (want_gen != active_gen) {
-            if (fd >= 0) { close(fd); fd = -1; }
+            if (fd >= 0) { netClose(fd); fd = -1; }
             active_gen = want_gen;
             total_samples = 0;
             g_audio_stream_sec = 0.0;
@@ -490,14 +492,14 @@ static void audio_thread(void *arg) {
                     int rlen = snprintf(req, sizeof(req),
                         "GET %s HTTP/1.1\r\nHost: %s:%d\r\nConnection: close\r\n\r\n",
                         path, host, port);
-                    send(fd, req, rlen, 0);
+                    netSend(fd, req, rlen, 0);
 
                     /* Skip HTTP headers */
                     char hdr[1024];
                     size_t hpos = 0;
                     int found = 0;
                     while (hpos + 1 < sizeof(hdr)) {
-                        ssize_t n = recv(fd, hdr + hpos, 1, 0);
+                        ssize_t n = netRecv(fd, hdr + hpos, 1, 0);
                         if (n <= 0) break;
                         hpos++;
                         if (hpos >= 4 &&
@@ -512,7 +514,7 @@ static void audio_thread(void *arg) {
                         unsigned char wav[44];
                         size_t got = 0;
                         while (got < 44) {
-                            ssize_t n = recv(fd, wav + got, 44 - got, 0);
+                            ssize_t n = netRecv(fd, wav + got, 44 - got, 0);
                             if (n <= 0) break;
                             got += (size_t)n;
                         }
@@ -522,7 +524,7 @@ static void audio_thread(void *arg) {
                             if (sr >= 22050 && sr <= 96000) sample_rate = sr;
                         }
                     } else {
-                        close(fd);
+                        netClose(fd);
                         fd = -1;
                     }
                 }
@@ -538,9 +540,9 @@ static void audio_thread(void *arg) {
         size_t need = sizeof(pcm_in);
         size_t got = 0;
         while (got < need && g_running && g_stream_gen == active_gen) {
-            ssize_t n = recv(fd, ((char *)pcm_in) + got, need - got, 0);
+            ssize_t n = netRecv(fd, ((char *)pcm_in) + got, need - got, 0);
             if (n <= 0) {
-                close(fd);
+                netClose(fd);
                 fd = -1;
                 break;
             }
@@ -569,7 +571,7 @@ static void audio_thread(void *arg) {
         g_audio_stream_sec = (double)total_samples / (double)sample_rate;
     }
 
-    if (fd >= 0) close(fd);
+    if (fd >= 0) netClose(fd);
     audioPortStop(port_num);
     audioPortClose(port_num);
     audioQuit();
@@ -596,16 +598,16 @@ static void detect_lan_prefix(char *prefix, size_t sz) {
     }
 
     /* 2) Fallback: UDP route probe (works on RPCS3 + real PS3) */
-    int ufd = socket(AF_INET, SOCK_DGRAM, 0);
+    int ufd = netSocket(AF_INET, SOCK_DGRAM, 0);
     if (ufd >= 0) {
         struct sockaddr_in dst, local;
         memset(&dst, 0, sizeof(dst));
         dst.sin_family = AF_INET;
         dst.sin_port = htons(53);
         dst.sin_addr.s_addr = inet_addr("8.8.8.8");
-        if (connect(ufd, (struct sockaddr *)&dst, sizeof(dst)) == 0) {
+        if (netConnect(ufd, (struct sockaddr *)&dst, sizeof(dst)) == 0) {
             socklen_t llen = sizeof(local);
-            if (getsockname(ufd, (struct sockaddr *)&local, &llen) == 0) {
+            if (netGetSockName(ufd, (struct sockaddr *)&local, &llen) == 0) {
                 const char *ip = inet_ntoa(local.sin_addr);
                 if (ip && strcmp(ip, "0.0.0.0") != 0 && strncmp(ip, "127.", 4) != 0) {
                     strncpy(prefix, ip, sz - 1);
@@ -615,7 +617,7 @@ static void detect_lan_prefix(char *prefix, size_t sz) {
                 }
             }
         }
-        close(ufd);
+        netClose(ufd);
     }
 }
 
@@ -663,8 +665,11 @@ static void scan_subnet_fast(const char *prefix) {
 
         for (int k = 0; k < BATCH && (base + k) <= 254; k++) {
             snprintf(ips[n], sizeof(ips[n]), "%s.%d", prefix, base + k);
-            int fd = socket(AF_INET, SOCK_STREAM, 0);
-            if (fd < 0) continue;
+            int fd = netSocket(AF_INET, SOCK_STREAM, 0);
+            if (fd < 0 || fd >= FD_SETSIZE) {
+                if (fd >= 0) netClose(fd);
+                continue;
+            }
             set_nonblock(fd, 1);
 
             struct sockaddr_in addr;
@@ -673,7 +678,7 @@ static void scan_subnet_fast(const char *prefix) {
             addr.sin_port = htons(BRIDGE_PORT);
             addr.sin_addr.s_addr = inet_addr(ips[n]);
 
-            connect(fd, (struct sockaddr *)&addr, sizeof(addr));
+            netConnect(fd, (struct sockaddr *)&addr, sizeof(addr));
             fds[n] = fd;
             FD_SET(fd, &wfds);
             if (fd > maxfd) maxfd = fd;
@@ -684,17 +689,17 @@ static void scan_subnet_fast(const char *prefix) {
             struct timeval tv;
             tv.tv_sec = 0;
             tv.tv_usec = 220000; /* 220ms per 24-IP batch -> ~2.4s full subnet */
-            int ready = select(maxfd + 1, NULL, &wfds, NULL, &tv);
+            int ready = netSelect(maxfd + 1, NULL, &wfds, NULL, &tv);
             for (int i = 0; i < n; i++) {
                 int open_ok = 0;
                 if (ready > 0 && FD_ISSET(fds[i], &wfds)) {
                     int err = 0;
                     socklen_t elen = sizeof(err);
-                    if (getsockopt(fds[i], SOL_SOCKET, SO_ERROR, &err, &elen) == 0 && err == 0) {
+                    if (netGetSockOpt(fds[i], SOL_SOCKET, SO_ERROR, &err, &elen) == 0 && err == 0) {
                         open_ok = 1;
                     }
                 }
-                close(fds[i]);
+                netClose(fds[i]);
                 if (open_ok) {
                     register_ondelo_host(ips[i]);
                 }
