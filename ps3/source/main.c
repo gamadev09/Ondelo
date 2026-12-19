@@ -25,10 +25,10 @@
 #include <fcntl.h>
 
 #include <sys/socket.h>
-#include <sys/select.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <net/net.h>
+#include <net/poll.h>
 #include <net/netctl.h>
 
 #include <sys/thread.h>
@@ -177,10 +177,7 @@ static void set_nonblock(int fd, int enable) {
 
 static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
     int fd = netSocket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0 || fd >= FD_SETSIZE) {
-        if (fd >= 0) netClose(fd);
-        return -1;
-    }
+    if (fd < 0) return -1;
 
     set_nonblock(fd, 1);
 
@@ -192,13 +189,11 @@ static int tcp_connect_timeout(const char *ip, int port, int timeout_ms) {
 
     int rc = netConnect(fd, (struct sockaddr *)&addr, sizeof(addr));
     if (rc < 0) {
-        fd_set wfds;
-        FD_ZERO(&wfds);
-        FD_SET(fd, &wfds);
-        struct timeval tv;
-        tv.tv_sec = timeout_ms / 1000;
-        tv.tv_usec = (timeout_ms % 1000) * 1000;
-        if (netSelect(fd + 1, NULL, &wfds, NULL, &tv) <= 0) {
+        struct pollfd pfd;
+        pfd.fd = fd;
+        pfd.events = POLLOUT;
+        pfd.revents = 0;
+        if (netPoll(&pfd, 1, timeout_ms) <= 0 || !(pfd.revents & POLLOUT) || (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))) {
             netClose(fd);
             return -1;
         }
@@ -656,20 +651,14 @@ static void scan_subnet_fast(const char *prefix) {
 
     const int BATCH = 24;
     for (int base = 1; base <= 254 && g_running; base += BATCH) {
-        int fds[24];
+        struct pollfd pfds[24];
         char ips[24][32];
         int n = 0;
-        int maxfd = -1;
-        fd_set wfds;
-        FD_ZERO(&wfds);
 
         for (int k = 0; k < BATCH && (base + k) <= 254; k++) {
             snprintf(ips[n], sizeof(ips[n]), "%s.%d", prefix, base + k);
             int fd = netSocket(AF_INET, SOCK_STREAM, 0);
-            if (fd < 0 || fd >= FD_SETSIZE) {
-                if (fd >= 0) netClose(fd);
-                continue;
-            }
+            if (fd < 0) continue;
             set_nonblock(fd, 1);
 
             struct sockaddr_in addr;
@@ -679,27 +668,25 @@ static void scan_subnet_fast(const char *prefix) {
             addr.sin_addr.s_addr = inet_addr(ips[n]);
 
             netConnect(fd, (struct sockaddr *)&addr, sizeof(addr));
-            fds[n] = fd;
-            FD_SET(fd, &wfds);
-            if (fd > maxfd) maxfd = fd;
+            pfds[n].fd = fd;
+            pfds[n].events = POLLOUT;
+            pfds[n].revents = 0;
             n++;
         }
 
-        if (n > 0 && maxfd >= 0) {
-            struct timeval tv;
-            tv.tv_sec = 0;
-            tv.tv_usec = 220000; /* 220ms per 24-IP batch -> ~2.4s full subnet */
-            int ready = netSelect(maxfd + 1, NULL, &wfds, NULL, &tv);
+        if (n > 0) {
+            int ready = netPoll(pfds, n, 250);
             for (int i = 0; i < n; i++) {
                 int open_ok = 0;
-                if (ready > 0 && FD_ISSET(fds[i], &wfds)) {
+                if (ready > 0 && (pfds[i].revents & POLLOUT) &&
+                    !(pfds[i].revents & (POLLERR | POLLHUP | POLLNVAL))) {
                     int err = 0;
                     socklen_t elen = sizeof(err);
-                    if (netGetSockOpt(fds[i], SOL_SOCKET, SO_ERROR, &err, &elen) == 0 && err == 0) {
+                    if (netGetSockOpt(pfds[i].fd, SOL_SOCKET, SO_ERROR, &err, &elen) == 0 && err == 0) {
                         open_ok = 1;
                     }
                 }
-                netClose(fds[i]);
+                netClose(pfds[i].fd);
                 if (open_ok) {
                     register_ondelo_host(ips[i]);
                 }
