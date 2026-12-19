@@ -38,12 +38,13 @@ $(TARGET).elf: $(OBJS)
 pkg: $(TARGET).elf
 	@mkdir -p $(BUILD)/pkg/USRDIR
 	@cp -f pkg/ICON0.PNG $(BUILD)/pkg/ICON0.PNG 2>/dev/null || true
-	@if command -v make_self_npdrm >/dev/null 2>&1; then \
-		make_self_npdrm $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN $(CONTENTID); \
-	elif command -v fself.py >/dev/null 2>&1; then \
+	@if command -v sprx >/dev/null 2>&1; then sprx $(TARGET).elf; fi
+	@if command -v fself.py >/dev/null 2>&1; then \
 		fself.py -n $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN; \
+	elif command -v make_fself >/dev/null 2>&1; then \
+		make_fself $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN; \
 	else \
-		$(SELF_NPDRM) $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN $(CONTENTID); \
+		make_self_npdrm $(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN $(CONTENTID); \
 	fi
 	@sfo.py --title "$(TITLE)" --appid "$(APPID)" -f $(PS3DEV)/bin/sfo.xml $(BUILD)/pkg/PARAM.SFO
 	@pkg.py --contentid $(CONTENTID) $(BUILD)/pkg/ $(TARGET).pkg

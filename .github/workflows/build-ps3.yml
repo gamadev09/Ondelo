@@ -49,4 +49,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Ondelo-ps3
-          path: ps3/Ondelo-ps3.pkg
+          path: |
+            ps3/Ondelo-ps3.pkg
+            ps3/Ondelo-ps3.elf

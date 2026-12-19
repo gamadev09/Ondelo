@@ -831,8 +831,13 @@ int main(int argc, char **argv) {
     memset(&vcfg, 0, sizeof(vcfg));
     vcfg.resolution = VIDEO_RESOLUTION_720;
     vcfg.format = VIDEO_BUFFER_FORMAT_XRGB;
+    vcfg.aspect = VIDEO_ASPECT_AUTO;
     vcfg.pitch = SCREEN_W * 4;
     videoConfigure(0, &vcfg, NULL, 0);
+    do {
+        usleep(1000);
+        videoGetState(0, 0, &state);
+    } while (state.state != 0);
     gcmSetFlipMode(GCM_FLIP_VSYNC);
 
     uint32_t *buf[2];
@@ -848,6 +853,7 @@ int main(int argc, char **argv) {
     sysThreadCreate(&aud_tid, audio_thread, NULL, 900, 0x20000, THREAD_JOINABLE, "ondelo_aud");
 
     int cur = 0;
+    int first_frame = 1;
     padInfo padinfo;
     padData paddata;
     int prev_cross = 0, prev_l1 = 0, prev_r1 = 0, prev_l2 = 0, prev_r2 = 0, prev_tri = 0;
@@ -872,11 +878,15 @@ int main(int argc, char **argv) {
         }
 
         render_frame(buf[cur]);
-        gcmSetFlip(ctx, cur);
+        if (!first_frame) {
+            while (gcmGetFlipStatus() != 0) usleep(200);
+        }
+        first_frame = 0;
+        gcmResetFlipStatus();
+        while (gcmSetFlip(ctx, cur) != 0) usleep(200);
         rsxFlushBuffer(ctx);
         gcmSetWaitFlip(ctx);
         cur ^= 1;
-        usleep(16000);
     }
 
     u64 retval = 0;
