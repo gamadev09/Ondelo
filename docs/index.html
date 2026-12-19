@@ -574,15 +574,6 @@
                 preload="metadata"
                 aria-label="Ondelo Desktop live demo showing animated artwork, word-synced lyrics, live translation, and vocal removal"
               ></video>
-              <button
-                id="desktop-sound-btn"
-                type="button"
-                aria-pressed="false"
-                data-i18n="demo_sound_on"
-                class="absolute bottom-3.5 right-3.5 z-30 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/75 hover:bg-white hover:text-black text-white/90 border border-white/25 backdrop-blur-md font-micro text-[11px] tracking-[0.2em] uppercase transition-colors cursor-pointer"
-              >
-                SOUND ON
-              </button>
             </div>
           </div>
 
@@ -1330,28 +1321,6 @@
 
         tvModeBtns.forEach((btn) => {
           btn.addEventListener('click', () => setTvMode(btn.getAttribute('data-tv-mode')));
-        });
-      }
-
-      /* -----------------------------------------------------------------------
-         3.5. Desktop Demo Video Sound Toggle
-         ----------------------------------------------------------------------- */
-      const demoVideo = document.getElementById('desktop-demo-video');
-      const demoSoundBtn = document.getElementById('desktop-sound-btn');
-      if (demoVideo && demoSoundBtn) {
-        demoSoundBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          demoVideo.muted = !demoVideo.muted;
-          const isUnmuted = !demoVideo.muted;
-          demoSoundBtn.setAttribute('aria-pressed', isUnmuted ? 'true' : 'false');
-          const key = isUnmuted ? 'demo_sound_off' : 'demo_sound_on';
-          demoSoundBtn.setAttribute('data-i18n', key);
-          const curLang = (langSelect && langSelect.value) || 'en';
-          const dict = i18n[curLang] || i18n.en;
-          demoSoundBtn.textContent = dict[key] || (isUnmuted ? 'SOUND OFF' : 'SOUND ON');
-          if (isUnmuted && demoVideo.paused) {
-            demoVideo.play().catch(() => {});
-          }
         });
       }
 
