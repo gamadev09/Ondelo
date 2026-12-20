@@ -43,7 +43,8 @@
 #include <io/pad.h>
 #include <audio/audio.h>
 
-SYS_PROCESS_PARAM(1001, 0x100000);
+/* 512 KB main-thread stack: every big buffer below is static or on the heap, so a 1 MB stack was just wasted RAM. */
+SYS_PROCESS_PARAM(1001, 0x80000);
 
 #define SCREEN_W        1280
 #define SCREEN_H        720
@@ -592,14 +593,22 @@ static void register_ondelo_host(const char *ip) {
     sysMutexUnlock(g_mutex);
 }
 
+/*
+ * Real PS3 libnet draws every socket from one small fixed pool (not the 256 MB of RAM), and a socket that is
+ * closed while still connecting keeps its buffers until the stack reaps it. The old scan opened 32 at once,
+ * 254 per sweep, every 20 s, which drained that pool until the console crashed (RPCS3 has no such limit).
+ * Now: 8 at a time, a pause between batches, and sweeps only when needed.
+ */
+#define SCAN_BATCH 8
+
 static void scan_subnet_fast(const char *prefix) {
     /* Also check localhost (handy when running RPCS3 + Ondelo Desktop on same PC) */
     register_ondelo_host("127.0.0.1");
 
-    const int BATCH = 32;
+    const int BATCH = SCAN_BATCH;
     for (int base = 1; base <= 254 && g_running; base += BATCH) {
-        struct pollfd pfds[32];
-        char ips[32][32];
+        struct pollfd pfds[SCAN_BATCH];
+        char ips[SCAN_BATCH][32];
         int n = 0;
 
         for (int k = 0; k < BATCH && (base + k) <= 254; k++) {
@@ -639,6 +648,8 @@ static void scan_subnet_fast(const char *prefix) {
                 }
             }
         }
+        /* Let the stack reap this batch's sockets before opening more. */
+        usleep(40000);
     }
 }
 
@@ -647,8 +658,9 @@ static void network_thread(void *arg) {
     char prefix[32];
     detect_lan_prefix(prefix, sizeof(prefix));
 
-    static char poll_buf[65536];
+    static char poll_buf[32768];
     int64_t last_scan_ms = 0;
+    int64_t scan_gap_ms = 15000;   /* grows to 120 s while nothing is found */
 
     while (g_running) {
         int64_t now = now_ms();
@@ -657,9 +669,13 @@ static void network_thread(void *arg) {
         has_hosts = (g_host_count > 0);
         sysMutexUnlock(g_mutex);
 
-        if (g_rescan_req || !has_hosts || (now - last_scan_ms > 20000 && !g_playing_mode)) {
+        /* Sweep only when asked (Triangle), or when nothing has been found. Never while playing. */
+        int manual = g_rescan_req;
+        if (manual || (!has_hosts && !g_playing_mode && (last_scan_ms == 0 || now - last_scan_ms > scan_gap_ms))) {
             g_rescan_req = 0;
             last_scan_ms = now;
+            if (manual) scan_gap_ms = 15000;
+            else if (scan_gap_ms < 120000) scan_gap_ms *= 2;
             detect_lan_prefix(prefix, sizeof(prefix));
             sysMutexLock(g_mutex, 0);
             if (g_host_count == 0) {
@@ -680,7 +696,7 @@ static void network_thread(void *arg) {
         sysMutexUnlock(g_mutex);
 
         if (count == 0) {
-            usleep(500000);
+            usleep(1000000);
             continue;
         }
 
@@ -767,6 +783,38 @@ static void format_ms(int64_t ms, char *out, size_t sz) {
     if (ms < 0) ms = 0;
     int total = (int)(ms / 1000);
     snprintf(out, sz, "%d:%02d", total / 60, total % 60);
+}
+
+/*
+ * The screen only changes when text, play state or the half-second does. Redrawing 3.6 MB of RSX memory
+ * through the CPU 60 times a second kept the console pegged, so a frame is drawn only when this moves.
+ */
+static uint32_t g_last_sig = 0;
+static int g_sig_valid = 0;
+
+static uint32_t hash_str(uint32_t h, const char *s) {
+    while (*s) h = (h ^ (uint8_t)*s++) * 16777619u;
+    return h;
+}
+
+static uint32_t screen_signature(void) {
+    uint32_t h = 2166136261u;
+    sysMutexLock(g_mutex, 0);
+    h = hash_str(h, g_title);
+    h = hash_str(h, g_artist);
+    h = hash_str(h, g_status_msg);
+    int64_t pos = g_sync_pos_ms;
+    if (g_is_playing) {
+        double asec = g_audio_stream_sec;
+        if (asec > 0.0 && g_sync_stream_sec > 0.0) pos += (int64_t)((asec - g_sync_stream_sec) * 1000.0);
+        else pos += now_ms() - g_sync_wall_ms;
+    }
+    h = (h ^ (uint32_t)g_playing_mode) * 16777619u;
+    h = (h ^ (uint32_t)g_is_playing) * 16777619u;
+    h = (h ^ (uint32_t)(pos / 500)) * 16777619u;
+    h = (h ^ (uint32_t)(g_duration_ms / 1000)) * 16777619u;
+    sysMutexUnlock(g_mutex);
+    return h;
 }
 
 static void render_frame(uint32_t *fb) {
@@ -881,7 +929,8 @@ int main(int argc, char **argv) {
     sysThreadCreate(&net_tid, network_thread, NULL, 1000, 0x20000, THREAD_JOINABLE, "ondelo_net");
     sysThreadCreate(&aud_tid, audio_thread, NULL, 900, 0x20000, THREAD_JOINABLE, "ondelo_aud");
 
-    int cur = 0;
+    int cur = 0;          /* buffer drawn into next */
+    int shown = -1;       /* buffer on screen now */
     int first_frame = 1;
     padInfo padinfo;
     padData paddata;
@@ -902,23 +951,33 @@ int main(int argc, char **argv) {
             prev_tri = paddata.BTN_TRIANGLE;
         }
 
-        render_frame(buf[cur]);
+        /* Redraw only when something on screen changed... */
+        uint32_t sig = screen_signature();
+        if (!g_sig_valid || sig != g_last_sig) {
+            g_last_sig = sig;
+            g_sig_valid = 1;
+            render_frame(buf[cur]);
+            shown = cur;
+            cur ^= 1;
+        }
+
+        /* ...but flip EVERY frame. The XMB overlay (PS button) composites over the app's flips; an app that
+         * stops flipping leaves it half-drawn and frozen. Re-flipping the same buffer is free. */
         if (!first_frame) {
             while (gcmGetFlipStatus() != 0) usleep(200);
         }
         first_frame = 0;
         gcmResetFlipStatus();
-        while (gcmSetFlip(ctx, cur) != 0) usleep(200);
+        while (gcmSetFlip(ctx, shown) != 0) usleep(200);
         rsxFlushBuffer(ctx);
         gcmSetWaitFlip(ctx);
-        cur ^= 1;
     }
 
-    u64 retval = 0;
-    sysThreadJoin(net_tid, &retval);
-    sysThreadJoin(aud_tid, &retval);
+    /* The poll thread can sit in a 16 s socket read and the audio thread in a read too: joining them made
+     * "Quit" hang. Leave without waiting. */
     sysMutexDestroy(g_mutex);
     netCtlTerm();
     netDeinitialize();
+    sysProcessExit(0);
     return 0;
 }
