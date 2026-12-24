@@ -1,5 +1,6 @@
-﻿package com.music.ondelo.tv
+package com.music.ondelo.tv
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -114,14 +115,6 @@ fun WaitingScreen(
                 onClick = onOpenSettings,
                 modifier = Modifier.focusRequester(focusRequester),
             )
-            state.updateVersion?.let { ver ->
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = "Update available: v$ver · github.com/gamadev09/Ondelo",
-                    color = Color(0xFF93C5FD),
-                    fontSize = 14.sp,
-                )
-            }
         }
     }
 }
@@ -145,6 +138,10 @@ fun SettingsScreen(
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
     LaunchedEffect(editingName) {
         if (editingName) runCatching { nameFieldFocus.requestFocus() }
+    }
+
+    BackHandler(enabled = editingName) {
+        editingName = false
     }
 
     Row(
@@ -233,8 +230,8 @@ fun SettingsScreen(
                 onClick = onCycleLook,
             )
             SettingRow(
-                label = "Dynamic Blur",
-                value = if (state.dynamicBlur) "On" else "Off",
+                label = stringResource(R.string.tv_dynamic_blur),
+                value = stringResource(if (state.dynamicBlur) R.string.tv_on else R.string.tv_off),
                 onClick = onToggleDynamicBlur,
             )
 

@@ -19,4 +19,7 @@
     <string name="tv_loading">Cargando...</string>
     <string name="tv_looking_lyrics">Buscando letras...</string>
     <string name="tv_no_lyrics">Sin letras para esta canción</string>
+    <string name="tv_dynamic_blur">Desenfoque dinámico</string>
+    <string name="tv_on">Activado</string>
+    <string name="tv_off">Desactivado</string>
 </resources>

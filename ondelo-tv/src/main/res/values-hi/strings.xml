@@ -19,4 +19,7 @@
     <string name="tv_loading">लोड हो रहा है...</string>
     <string name="tv_looking_lyrics">लिरिक्स खोजे जा रहे हैं...</string>
     <string name="tv_no_lyrics">इस गाने के लिए लिरिक्स नहीं हैं</string>
+    <string name="tv_dynamic_blur">डायनेमिक ब्लर</string>
+    <string name="tv_on">चालू</string>
+    <string name="tv_off">बंद</string>
 </resources>
