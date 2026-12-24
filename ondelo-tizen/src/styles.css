@@ -482,7 +482,8 @@ body,
   background: rgba(255, 255, 255, 0.22);
 }
 
-.setup-btn:focus {
+.setup-btn:focus,
+.setup-btn:hover {
   outline: none;
   background: #ffffff;
   color: #0a0a0e;
@@ -720,7 +721,8 @@ body,
   cursor: pointer;
 }
 
-.setting-row:focus {
+.setting-row:focus,
+.setting-row:hover {
   outline: none;
   background: #ffffff;
   color: #0a0a0e;
@@ -1323,6 +1325,82 @@ body,
   background: #ffffff;
   color: #0a0a0e;
   border-color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Exit & Network Disconnected Modals (no position:fixed or flex gap for Chrome 68/69) ---- */
+.tv-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.82);
+}
+
+.tv-modal-card {
+  width: 680px;
+  max-width: 90vw;
+  padding: 44px 48px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #14141b;
+  color: #ffffff;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+.tv-modal-title {
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tv-modal-msg {
+  margin-top: 16px;
+  font-size: 24px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.tv-modal-actions {
+  margin-top: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-modal-actions .setup-btn {
+  min-width: 180px;
+}
+
+.tv-modal-actions .setup-btn + .setup-btn {
+  margin-left: 20px;
+}
+
+/* ---- RTL adjustments ---- */
+[dir="rtl"] .settings-hero {
+  margin-right: 0;
+  margin-left: 64px;
+}
+
+[dir="rtl"] .tv-wait-dot {
+  margin-right: 0;
+  margin-left: 12px;
+}
+
+[dir="rtl"] .setting-input {
+  text-align: right;
+}
+
+[dir="rtl"] .tv-modal-actions .setup-btn + .setup-btn {
+  margin-left: 0;
+  margin-right: 20px;
 }
 
 /* A break in the second voice's part sits on its side. */

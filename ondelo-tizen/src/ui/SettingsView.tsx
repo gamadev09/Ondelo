@@ -8,6 +8,7 @@ import { SonoraAppMark } from './SonoraLogo';
 interface SettingsViewProps {
   settings: TizenSettings;
   onUpdate: (patch: Partial<TizenSettings>) => void;
+  onRegisterCancel?: (cancel: (() => void) | null) => void;
 }
 
 const FONT_SCALES = [0.9, 1.0, 1.25, 1.5, 2.0];
@@ -18,14 +19,21 @@ const LOOK_CHOICES = ['auto', 'full', 'light'] as const;
 const KEY_IME_DONE = 65376;
 const KEY_IME_CANCEL = 65385;
 
-export function SettingsView({ settings, onUpdate }: SettingsViewProps) {
+export function SettingsView({ settings, onUpdate, onRegisterCancel }: SettingsViewProps) {
   const [blurb, setBlurb] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
+  const nameBtnRef = useRef<HTMLButtonElement>(null);
   const tvName = settings.tvName.trim() || TV_NAME;
   const chosen = LANGUAGES.find((l) => l.code === settings.language);
   const languageName = chosen ? chosen.name : t('automatic');
   const look = settings.look || 'auto';
   const lookName = look === 'full' ? t('lookFull') : look === 'light' ? t('lookLight') : t('automatic');
+
+  const closeNameEdit = (name: string | null) => {
+    setEditingName(false);
+    if (name !== null) onUpdate({ tvName: name.trim() || TV_NAME });
+    window.setTimeout(() => nameBtnRef.current?.focus({ preventScroll: true }), 0);
+  };
 
   return (
     <div class="settings-split">
@@ -39,13 +47,12 @@ export function SettingsView({ settings, onUpdate }: SettingsViewProps) {
         {editingName ? (
           <NameField
             initial={tvName}
-            onDone={(name) => {
-              setEditingName(false);
-              if (name !== null) onUpdate({ tvName: name.trim() || TV_NAME });
-            }}
+            onDone={closeNameEdit}
+            onRegisterCancel={onRegisterCancel}
           />
         ) : (
           <button
+            ref={nameBtnRef}
             class="setting-row focusable"
             onFocus={() => setBlurb(t('tvNameBlurb'))}
             onClick={() => setEditingName(true)}
@@ -95,11 +102,11 @@ export function SettingsView({ settings, onUpdate }: SettingsViewProps) {
         </button>
         <button
           class="setting-row focusable"
-          onFocus={() => setBlurb('Shifts the blurred backdrop live with animated album artwork (Full mode).')}
+          onFocus={() => setBlurb(t('dynamicBlurBlurb'))}
           onClick={() => onUpdate({ dynamicBlur: !settings.dynamicBlur })}
         >
-          <span>Dynamic Blur</span>
-          <span class="setting-val">{settings.dynamicBlur ? 'On' : 'Off'}</span>
+          <span>{t('dynamicBlur')}</span>
+          <span class="setting-val">{settings.dynamicBlur ? t('on') : t('off')}</span>
         </button>
       </div>
     </div>
@@ -107,14 +114,32 @@ export function SettingsView({ settings, onUpdate }: SettingsViewProps) {
 }
 
 /** The TV name, typed with the TV's on-screen keyboard. [onDone] gets null when cancelled. */
-function NameField({ initial, onDone }: { initial: string; onDone: (name: string | null) => void }) {
+function NameField({
+  initial,
+  onDone,
+  onRegisterCancel,
+}: {
+  initial: string;
+  onDone: (name: string | null) => void;
+  onRegisterCancel?: (cancel: (() => void) | null) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const finished = useRef(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
   const finish = (name: string | null) => {
     if (finished.current) return;
     finished.current = true;
-    onDone(name);
+    onDoneRef.current(name);
   };
+
+  useEffect(() => {
+    onRegisterCancel?.(() => finish(null));
+    return () => {
+      onRegisterCancel?.(null);
+    };
+  }, [onRegisterCancel]);
 
   useEffect(() => {
     const el = input.current;

@@ -1,13 +1,12 @@
 import { tizenPlayer } from './player';
-import { loadSettings, saveSettings } from './storage';
+import { loadSettings } from './storage';
 import { localIp } from '../platform';
 
 const BRIDGE_PORT = 8767;
 
-export interface DiscoveredPhone {
+interface DiscoveredPhone {
   ip: string;
   deviceName: string;
-  hasCookie: boolean;
 }
 
 async function getSubnetPrefix(): Promise<string> {
@@ -29,7 +28,6 @@ async function probePhone(ip: string): Promise<DiscoveredPhone | null> {
       return {
         ip,
         deviceName: String(data.deviceName || 'Android Phone'),
-        hasCookie: Boolean(data.hasCookie),
       };
     }
     return null;
@@ -40,56 +38,10 @@ async function probePhone(ip: string): Promise<DiscoveredPhone | null> {
   }
 }
 
-/**
- * Auto-discovers an Android phone running Sonora's on-demand "Pair with TV"
- * LAN bridge on the local Wi-Fi subnet.
- */
-export async function discoverPhoneOnLan(): Promise<DiscoveredPhone | null> {
-  const saved = loadSettings().phoneHost;
-  if (saved) {
-    const hit = await probePhone(saved);
-    if (hit) return hit;
-  }
-
-  const prefix = await getSubnetPrefix();
-  const batchSize = 32;
-  for (let start = 1; start <= 254; start += batchSize) {
-    const batch: Array<Promise<DiscoveredPhone | null>> = [];
-    for (let i = start; i < start + batchSize && i <= 254; i++) {
-      batch.push(probePhone(`${prefix}.${i}`));
-    }
-    const results = await Promise.all(batch);
-    const found = results.find((r): r is DiscoveredPhone => r !== null);
-    if (found) return found;
-  }
-  return null;
-}
-
-export async function pairWithPhone(ip: string): Promise<{ cookie: string; deviceName: string }> {
-  const res = await fetch(`http://${ip}:${BRIDGE_PORT}/pair`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{}',
-  });
-  if (!res.ok) {
-    throw new Error(`Pairing failed (${res.status})`);
-  }
-  const data = await res.json();
-  if (!data?.cookie) {
-    throw new Error('Phone did not return a session cookie.');
-  }
-  saveSettings({
-    cookie: String(data.cookie),
-    phoneHost: ip,
-    phoneName: String(data.deviceName || 'Android Phone'),
-  });
-  return { cookie: String(data.cookie), deviceName: String(data.deviceName || 'Android Phone') };
-}
-
 /** What this TV is called in the cast buttons until it's renamed in Settings. */
 export const TV_NAME = 'Ondelo TV';
 
-/** Every phone and computer running Sonora on this Wi-Fi, not just the first. */
+/** Every phone and computer running Ondelo on this Wi-Fi, not just the first. */
 async function discoverAllOnLan(): Promise<DiscoveredPhone[]> {
   const prefix = await getSubnetPrefix();
   const found: DiscoveredPhone[] = [];
@@ -111,7 +63,7 @@ interface Source {
 }
 
 /**
- * Listens to every phone and computer running Sonora on this Wi-Fi, each found by a scan
+ * Listens to every phone and computer running Ondelo on this Wi-Fi, each found by a scan
  * of the network, so any of them can cast here without pairing.
  *
  * Each keeps a request open from this TV, which it answers the moment it has something to
@@ -137,6 +89,7 @@ export function startCastListening(onChange: (names: string[]) => void): () => v
     if (sources.has(host)) return;
     let ended = false;
     let timer: number | null = null;
+    let activeController: AbortController | null = null;
     const src: Source = {
       host,
       name,
@@ -145,6 +98,10 @@ export function startCastListening(onChange: (names: string[]) => void): () => v
       stop: () => {
         ended = true;
         if (timer !== null) window.clearTimeout(timer);
+        if (activeController) {
+          activeController.abort();
+          activeController = null;
+        }
       },
     };
     sources.set(host, src);
@@ -154,6 +111,7 @@ export function startCastListening(onChange: (names: string[]) => void): () => v
       let ok = false;
       // The device holds a poll for 15 s; past 25 s it's gone, not quiet.
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      activeController = controller;
       const guard = controller ? window.setTimeout(() => controller.abort(), 25_000) : null;
       try {
         const tvName = loadSettings().tvName.trim() || TV_NAME;
@@ -170,6 +128,7 @@ export function startCastListening(onChange: (names: string[]) => void): () => v
         ok = false;
       } finally {
         if (guard !== null) window.clearTimeout(guard);
+        if (activeController === controller) activeController = null;
       }
       if (ended || stopped) return;
       if (ok !== src.online) {
@@ -228,6 +187,11 @@ export function startCastListening(onChange: (names: string[]) => void): () => v
 
 function handle(cmd: any, host: string) {
   if (!cmd) return;
+  if (cmd.action === 'receiver_stop') {
+    tizenPlayer.clearDismissed(host);
+    if (host === tizenPlayer.activeHost) tizenPlayer.stop();
+    return;
+  }
   const track = {
     videoId: cmd.videoId,
     title: cmd.title,
@@ -277,8 +241,5 @@ function handle(cmd: any, host: string) {
       tizenPlayer.setSubLyrics(videoId, lines);
       break;
     }
-    case 'receiver_stop':
-      tizenPlayer.stop();
-      break;
   }
 }

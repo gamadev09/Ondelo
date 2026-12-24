@@ -22,17 +22,17 @@ export function synthesizeWordSync(lines: LyricLine[], trackDurationMs = 0): Lyr
           : line.timeMs + 3200;
 
     const span = Math.max(400, Math.min(8000, rawEnd - line.timeMs - 100));
-    const tokens = line.text.trim().split(/\s+/).filter(Boolean);
-    if (tokens.length === 0) return line;
+    const parts = line.text.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return line;
 
-    const weights = tokens.map((t) => Math.max(1, t.length));
+    const weights = parts.map((t) => Math.max(1, t.length));
     const total = weights.reduce((a, b) => a + b, 0);
     let cursor = line.timeMs;
     let acc = 0;
 
-    const words: LyricWord[] = tokens.map((text, i) => {
+    const words: LyricWord[] = parts.map((text, i) => {
       acc += weights[i];
-      const endMs = i === tokens.length - 1
+      const endMs = i === parts.length - 1
         ? line.timeMs + span
         : Math.max(cursor + 20, Math.round(line.timeMs + (span * acc) / total));
       const word: LyricWord = { startMs: cursor, endMs, text };
