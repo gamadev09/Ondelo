@@ -1,0 +1,196 @@
+name: Build TV Receivers (Prerelease)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub prerelease tag (e.g. tv-v1.0.0-pre)"
+        required: false
+        default: "tv-v1.0.0-pre"
+  push:
+    branches:
+      - tvs-upload-review
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-android-tv:
+    name: Build Android TV (Release APK & AAB)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDK_MANAGER" ]; then
+            yes | "$SDK_MANAGER" --licenses > /dev/null || true
+          fi
+
+      - name: Configure release keystore (if secrets provided)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            cat > keystore.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+            echo "Configured release keystore."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret set; falling back to default signing config."
+          fi
+
+      - name: Build Android TV Release APK & AAB
+        run: |
+          chmod +x gradlew
+          ./gradlew :ondelo-tv:assembleRelease :ondelo-tv:bundleRelease --stacktrace
+          APK_FILE="$(find ondelo-tv/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          AAB_FILE="$(find ondelo-tv/build/outputs/bundle/release -name '*.aab' | head -n 1)"
+          cp "$APK_FILE" Ondelo-android-tv-release.apk
+          cp "$AAB_FILE" Ondelo-android-tv-release.aab
+          ls -lh Ondelo-android-tv-release.apk Ondelo-android-tv-release.aab
+
+      - name: Upload Android TV artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ondelo-android-tv
+          path: |
+            Ondelo-android-tv-release.apk
+            Ondelo-android-tv-release.aab
+
+  build-tizen:
+    name: Build Samsung Tizen TV (Release)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & build ondelo-tizen
+        working-directory: ondelo-tizen
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Package unsigned Tizen widget & dist archive
+        run: |
+          (cd ondelo-tizen/dist && zip -qry ../../Ondelo-tizen-unsigned.wgt .)
+          ls -lh Ondelo-tizen-unsigned.wgt
+
+      - name: Upload Tizen artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ondelo-tizen
+          path: Ondelo-tizen-unsigned.wgt
+
+  build-webos:
+    name: Build LG webOS TV (Release .ipk)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & build ondelo-webos
+        working-directory: ondelo-webos
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Package LG webOS .ipk
+        run: |
+          npm install -g @webos-tools/cli
+          ares-package ondelo-webos/dist -o .
+          IPK_FILE="$(find . -maxdepth 1 -name '*.ipk' | head -n 1)"
+          cp "$IPK_FILE" Ondelo-webos-release.ipk
+          ls -lh Ondelo-webos-release.ipk
+
+      - name: Upload webOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ondelo-webos
+          path: Ondelo-webos-release.ipk
+
+  publish-prerelease:
+    name: Publish GitHub Prerelease
+    needs: [build-android-tv, build-tizen, build-webos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all TV artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || 'tv-v1.0.0-pre' }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          NOTES="Automated release prerelease build of the Ondelo TV receivers from branch \`$TARGET_BRANCH\` (\`${GITHUB_SHA::7}\`).
+
+          ### Included Assets
+          - **Android TV / Google TV:** \`Ondelo-android-tv-release.apk\` & \`Ondelo-android-tv-release.aab\`
+          - **LG webOS TV:** \`Ondelo-webos-release.ipk\` (\`com.gamadev09.ondelo\`)
+          - **Samsung Tizen TV:** \`Ondelo-tizen-unsigned.wgt\` (\`gamadev09v.ondelo\` — unzip and sign with your Tizen Studio certificate profile before Seller Office upload)
+          - **Checksums:** \`SHA256SUMS.txt\`"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --prerelease --notes "$NOTES"
+          else
+            gh release create "$TAG" release-assets/* \
+              --target "$TARGET_BRANCH" \
+              --prerelease \
+              --title "Ondelo TV Receivers ($TAG)" \
+              --notes "$NOTES"
+          fi
