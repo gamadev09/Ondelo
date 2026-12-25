@@ -131,10 +131,10 @@ jobs:
           node-version: "22"
 
       - name: Install & build ondelo-webos
-        working-directory: ondelo-webos
         run: |
-          pnpm install --frozen-lockfile
-          pnpm build
+          pnpm --dir ondelo-tizen install --frozen-lockfile
+          pnpm --dir ondelo-webos install --frozen-lockfile
+          pnpm --dir ondelo-webos build
 
       - name: Package LG webOS .ipk
         run: |
