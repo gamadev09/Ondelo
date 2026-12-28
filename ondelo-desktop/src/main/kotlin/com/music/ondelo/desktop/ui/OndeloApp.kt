@@ -319,7 +319,7 @@ private fun Message(app: AppState, hazeState: HazeState, modifier: Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White,
             modifier = modifier
-                .padding(top = ToolbarHeight + 8.dp)
+                .padding(top = 14.dp)
                 .glass(CircleShape, tint = Color(0xBF18181C), blur = 22.dp, borderColor = ink(0.16f), source = hazeState)
                 .clickable { app.message = null }
                 .padding(horizontal = 18.dp, vertical = 10.dp),
