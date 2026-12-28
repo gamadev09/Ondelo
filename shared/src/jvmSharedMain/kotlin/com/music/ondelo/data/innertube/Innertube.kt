@@ -1218,6 +1218,42 @@ object Innertube {
 
     private val TV_RELAY_ENDPOINTS = setOf("browse", "search", "next", "account/account_menu")
 
+    /** Called whenever YouTube rotates session cookies via Set-Cookie so callers can persist them securely. */
+    @Volatile
+    var onCookieUpdated: ((String) -> Unit)? = null
+
+    private fun mergeSetCookies(setCookieHeaders: List<String>) {
+        val current = cookie?.takeIf { it.isNotBlank() } ?: return
+        if (setCookieHeaders.isEmpty()) return
+        val jar = LinkedHashMap<String, String>()
+        current.split(';').forEach { entry ->
+            val name = entry.substringBefore('=').trim()
+            val value = entry.substringAfter('=', "").trim()
+            if (name.isNotEmpty() && value.isNotEmpty()) jar[name] = value
+        }
+        var changed = false
+        for (raw in setCookieHeaders) {
+            val parts = raw.split(';')
+            val pair = parts.firstOrNull()?.trim().orEmpty()
+            val name = pair.substringBefore('=').trim()
+            val value = pair.substringAfter('=', "").trim()
+            if (name.isEmpty() || value.isEmpty()) continue
+            val isDeleting = parts.drop(1).any { attr ->
+                attr.trim().equals("Max-Age=0", ignoreCase = true)
+            }
+            if (isDeleting) continue
+            if (jar[name] != value) {
+                jar[name] = value
+                changed = true
+            }
+        }
+        if (changed) {
+            val merged = jar.entries.joinToString("; ") { "${it.key}=${it.value}" }
+            cookie = merged
+            runCatching { onCookieUpdated?.invoke(merged) }
+        }
+    }
+
     // ---- Request plumbing ---------------------------------------------------
 
     private suspend fun postMusic(
@@ -1286,7 +1322,10 @@ object Innertube {
                         bodyExtras()
                     },
                 )
-            }.body<JsonObject>()
+            }.let { httpResponse ->
+                mergeSetCookies(httpResponse.headers.getAll(io.ktor.http.HttpHeaders.SetCookie).orEmpty())
+                httpResponse.body<JsonObject>()
+            }
         }
 
         if (visitorData == null) {
@@ -1345,7 +1384,10 @@ object Innertube {
                         bodyExtras()
                     },
                 )
-            }.body<JsonObject>()
+            }.let { httpResponse ->
+                mergeSetCookies(httpResponse.headers.getAll(io.ktor.http.HttpHeaders.SetCookie).orEmpty())
+                httpResponse.body<JsonObject>()
+            }
         }
     }
 

@@ -71,6 +71,9 @@ object DesktopAuthManager {
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
     init {
+        Innertube.onCookieUpdated = { updated ->
+            DesktopSecureStore.save(configDir, updated)
+        }
         restoreSavedSession()
     }
 
