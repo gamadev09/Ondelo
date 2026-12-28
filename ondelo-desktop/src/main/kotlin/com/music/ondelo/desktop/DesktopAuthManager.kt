@@ -79,14 +79,21 @@ object DesktopAuthManager {
 
         Innertube.cookie = saved
         _account.value = rememberedAccount()
+        _expired.value = false
         _isSignedIn.value = true
         scope.launch {
-            YtMusicRepository.account().onSuccess(::remember).onFailure { failure ->
-                // YouTube answers a login it no longer accepts as if there were none. Offline isn't an answer.
-                if (failure !is IllegalStateException || Innertube.cookie != saved) return@onFailure
-                Innertube.cookie = null
-                _expired.value = true
-                _isSignedIn.value = false
+            // Verify account metadata in the background; retry once on transient failure
+            // and never wipe a working session just because account_menu failed once.
+            var result = YtMusicRepository.account()
+            if (result.isFailure) {
+                delay(1500)
+                if (Innertube.cookie != saved) return@launch
+                result = YtMusicRepository.account()
+            }
+            result.onSuccess { acc ->
+                remember(acc)
+                _expired.value = false
+                _isSignedIn.value = true
             }
         }
     }
