@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -355,7 +356,7 @@ fun SettingsScreen(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
@@ -366,7 +367,7 @@ fun SettingsScreen(
                 onQueryChange = { searchQuery = it },
                 onSubmit = {},
                 placeholder = stringResource(R.string.settings_search_hint),
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = GROUP_INSET, end = GROUP_INSET, bottom = 4.dp),
             )
 
             SearchableSettingsGroup(search, header = stringResource(R.string.settings_group_account)) {
@@ -793,7 +794,7 @@ fun SettingsScreen(
             }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
-                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
+                SettingsRow(icon = SfIcons.Gradient, title = themeTitle)
                 SegmentedControl(
                     options = ThemeMode.entries.map { it.localizedLabel() },
                     selectedIndex = ThemeMode.entries.indexOf(theme),
@@ -882,11 +883,20 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .width(84.dp)
                                 .clip(RoundedCornerShape(16.dp))
+                                .then(
+                                    if (selected) {
+                                        Modifier
+                                            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .clickable {
                                     AppIcon.apply(context, option)
                                     selectedIcon = option
                                 }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             AndroidView(
@@ -1031,28 +1041,29 @@ fun SettingsScreen(
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
-        Text(
-            text = buildAnnotatedString {
-                append("sonora $version  ")
-                val linkStyles = TextLinkStyles(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                    ),
-                )
-                withLink(LinkAnnotation.Url("https://github.com/gamadev09/Sonora", linkStyles)) {
-                    append("GitHub")
-                }
-                append("\n~YouTube Music")
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 24.dp, bottom = 8.dp),
-        )
+            Text(
+                text = buildAnnotatedString {
+                    append("Ondelo $version  ")
+                    val linkStyles = TextLinkStyles(
+                        style = SpanStyle(
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                        ),
+                    )
+                    withLink(LinkAnnotation.Url("https://github.com/gamadev09/Ondelo", linkStyles)) {
+                        append("GitHub")
+                    }
+                    append("\n~YouTube Music")
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp, bottom = 8.dp),
+            )
         }
+        Spacer(Modifier.height(24.dp))
     }
 
     // Everything in the Cached songs folder goes with it, so say so first.
@@ -1655,6 +1666,7 @@ internal fun SettingsRow(
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val hasIcon = iconContent != null || iconPainter != null || icon != null
         if (iconContent != null) {
             iconContent()
         } else if (iconPainter != null) {
@@ -1672,7 +1684,9 @@ internal fun SettingsRow(
                 modifier = Modifier.size(ICON_SIZE),
             )
         }
-        Spacer(Modifier.width(ICON_GAP))
+        if (hasIcon) {
+            Spacer(Modifier.width(ICON_GAP))
+        }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -1698,7 +1712,9 @@ internal fun SettingsRow(
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        if (trailing != null || value != null || onClick != null) {
+            Spacer(Modifier.width(12.dp))
+        }
         if (trailing != null) {
             trailing()
         } else if (value != null || onClick != null) {
@@ -1981,21 +1997,21 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_QUALITY(R.string.download_quality),
 }
 
-/** The main page's grouped categories: Listening experience, Application, Connectivity & data, Support. */
+/** The main page's grouped categories, balanced without single-row orphan cards. */
 @Composable
 private fun SettingsCategorySectionList(onOpen: (SettingsCategory) -> Unit) {
     val sections = listOf(
-        R.string.settings_group_listening to listOf(
+        R.string.settings_group_experience to listOf(
             SettingsCategory.PLAYBACK,
-        ),
-        R.string.settings_group_application to listOf(
             SettingsCategory.APPEARANCE,
+        ),
+        R.string.settings_group_library_storage to listOf(
             SettingsCategory.DOWNLOADS_STORAGE,
             SettingsCategory.LIBRARY,
-            SettingsCategory.LANGUAGE_ACCESSIBILITY,
             SettingsCategory.PRIVACY_DATA,
         ),
-        R.string.settings_group_support to listOf(
+        R.string.settings_group_general to listOf(
+            SettingsCategory.LANGUAGE_ACCESSIBILITY,
             SettingsCategory.ABOUT,
         ),
     )
@@ -2029,7 +2045,7 @@ fun SettingsChoicePage(
 ) {
     Column(
         modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
@@ -2076,7 +2092,7 @@ fun SettingsChoicePage(
             }
 
         }
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 

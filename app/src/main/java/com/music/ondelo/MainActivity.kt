@@ -265,6 +265,7 @@ import com.music.ondelo.ui.components.FloatingBarsTapGuard
 import com.music.ondelo.ui.components.BottomTab
 import com.music.ondelo.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.ondelo.ui.components.FloatingBottomBar
+import com.music.ondelo.ui.components.floatingBarInsets
 import com.music.ondelo.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.ondelo.ui.components.FrostedTopBar
 import com.music.ondelo.ui.components.LastfmLoginAlert
@@ -2497,9 +2498,10 @@ private fun BitChordApp(
     // under the status bar inset, and that inset varies by device and by window,
     // so a fixed number only ever lines up on the one device it was picked on.
     // See [topBarContentPadding].
+    val bottomBarInset = floatingBarInsets.asPaddingValues().calculateBottomPadding()
     val listPadding = PaddingValues(
         top = topBarContentPadding(),
-        bottom = if (player.song != null) 210.dp else 140.dp,
+        bottom = (if (player.song != null) 195.dp else 125.dp) + bottomBarInset,
     )
 
     // What colour the page currently under the bars is. The fades either end

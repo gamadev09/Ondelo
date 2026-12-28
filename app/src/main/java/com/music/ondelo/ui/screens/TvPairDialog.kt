@@ -78,7 +78,7 @@ fun TvPairDialog(
                 PhoneTizenBridgeServer.markPaired(context)
                 pairedSuccess = true
             }.onFailure { err ->
-                errorMessage = err.message ?: "Could not reach Sonora TV on your Wi-Fi."
+                errorMessage = err.message ?: "Could not reach Ondelo TV on your Wi-Fi."
             }
         }
     }
@@ -89,9 +89,9 @@ fun TvPairDialog(
         title = {
             Text(
                 when {
-                    pairedSuccess -> "Paired with Sonora TV"
-                    request != null -> "Sign In to Sonora TV?"
-                    else -> "Pair with Sonora TV"
+                    pairedSuccess -> "Paired with Ondelo TV"
+                    request != null -> "Sign In to Ondelo TV?"
+                    else -> "Pair with Ondelo TV"
                 },
             )
         },
@@ -103,20 +103,20 @@ fun TvPairDialog(
                 when {
                     pairedSuccess -> {
                         Text(
-                            "Your account was sent securely to Sonora TV over your local Wi-Fi.",
+                            "Your account was sent securely to Ondelo TV over your local Wi-Fi.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                     !signedIn -> {
                         Text(
-                            "Sign in to your YouTube Music account on this phone first, then scan the QR code on Sonora TV.",
+                            "Sign in to your YouTube Music account on this phone first, then scan the QR code on Ondelo TV.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                     request != null -> {
                         val who = accountLabel?.takeIf { it.isNotBlank() } ?: "your signed-in account"
                         Text(
-                            "Sign in to Sonora TV at ${request.host} as $who? Your session is encrypted end-to-end with a single-use key from the QR code.",
+                            "Sign in to Ondelo TV at ${request.host} as $who? Your session is encrypted end-to-end with a single-use key from the QR code.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -128,7 +128,7 @@ fun TvPairDialog(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            "Scan the QR code on Sonora TV with your phone's camera. Sonora opens to confirm.",
+                            "Scan the QR code on Ondelo TV with your phone's camera. Ondelo opens to confirm.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         if (phoneLanIp != null) {
