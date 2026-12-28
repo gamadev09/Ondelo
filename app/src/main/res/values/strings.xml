@@ -887,6 +887,10 @@
     <string name="settings_music_sources">Music Sources</string>
     <string name="settings_personalisation">Personalisation</string>
     <string name="settings_downloads_storage">Downloads &amp; Storage</string>
+    <string name="settings_storage_cache">Storage &amp; cache</string>
+    <string name="settings_group_experience">Experience</string>
+    <string name="settings_group_library_storage">Library &amp; storage</string>
+    <string name="settings_group_general">General</string>
     <string name="settings_library">Library</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_accessibility">Language &amp; Accessibility</string>

@@ -328,7 +328,12 @@ fun SettingsScreen(
     // A category page shows all of its rows, so it searches for nothing. The
     // main page searches every category at once: typed into, it lays out the
     // rows that answer from all of them, as the single page Settings once was.
-    val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
+    val pageTitle = section?.let { stringResource(it.title) }
+    val search = SettingsSearch(
+        query = if (section == null) searchQuery else "",
+        inPage = section != null,
+        pageTitle = pageTitle,
+    )
     val searching = section == null && searchQuery.isNotBlank()
     fun shows(category: SettingsCategory) = section == category.page || searching
 
@@ -404,6 +409,8 @@ fun SettingsScreen(
         if (shows(SettingsCategory.AUDIO_QUALITY)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.audio_quality),
+            topSpacing = if (section == SettingsCategory.PLAYBACK) 10.dp else 26.dp,
+            forceHeader = section == SettingsCategory.PLAYBACK,
         ) {
             val onWifiTitle = stringResource(R.string.on_wifi)
             row(onWifiTitle, "wi-fi", "streaming quality", "audio quality") {
@@ -427,111 +434,141 @@ fun SettingsScreen(
             }
         }
 
-        // Its own group rather than rows bolted onto the two above, because a
-        // download is not a third kind of connection. The ceilings answer "what
-        // does this minute cost"; these answer "what am I keeping, and when may
-        // it be fetched" — and those two questions only make sense read
-        // together, which is what puts them side by side here.
-        if (shows(SettingsCategory.DOWNLOADS_STORAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_downloads_storage)) {
-            val downloadQualityTitle = stringResource(R.string.download_quality)
-            row(downloadQualityTitle, "offline", "lossless") {
-                SettingsRow(
-                    icon = SfIcons.Download,
-                    title = downloadQualityTitle,
-                    subtitle = stringResource(R.string.download_quality_subtitle, downloadQuality.perTrack),
-                    value = downloadQuality.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.DOWNLOAD_QUALITY) },
-                )
+        // Split into Downloads (what to keep & when to fetch) and Storage & cache
+        // (disk limit & cleanup) so each card reads as one focused group.
+        if (shows(SettingsCategory.DOWNLOADS_STORAGE)) {
+            SearchableSettingsGroup(
+                search,
+                header = stringResource(R.string.downloads),
+                topSpacing = if (section == SettingsCategory.DOWNLOADS_STORAGE) 10.dp else 26.dp,
+                forceHeader = section == SettingsCategory.DOWNLOADS_STORAGE,
+            ) {
+                val downloadQualityTitle = stringResource(R.string.download_quality)
+                row(downloadQualityTitle, "offline", "lossless") {
+                    SettingsRow(
+                        icon = SfIcons.Download,
+                        title = downloadQualityTitle,
+                        subtitle = stringResource(R.string.download_quality_subtitle, downloadQuality.perTrack),
+                        value = downloadQuality.localizedLabel(),
+                        onClick = { onOpenChoice(SettingsChoiceKind.DOWNLOAD_QUALITY) },
+                    )
+                }
+                val downloadWifiOnlyTitle = stringResource(R.string.download_wifi_only)
+                row(downloadWifiOnlyTitle, "wi-fi", "cellular", divided = false) {
+                    SettingsSubRow(
+                        title = downloadWifiOnlyTitle,
+                        checked = wifiOnlyDownloads,
+                        onCheckedChange = AppSettings::setWifiOnlyDownloads,
+                        badge = stringResource(R.string.blocking).takeIf { wifiOnlyDownloads && metered == true },
+                        indent = ICON_SIZE + ICON_GAP,
+                    )
+                }
+                val exportDownloadsTitle = stringResource(R.string.export_compatible_downloads)
+                row(exportDownloadsTitle, "music folder") {
+                    SettingsRow(
+                        icon = SfIcons.Folder,
+                        title = exportDownloadsTitle,
+                        subtitle = "Music/Ondelo".takeIf { exportDownloads },
+                        trailing = {
+                            IosSwitch(
+                                checked = exportDownloads,
+                                onCheckedChange = AppSettings::setExportDownloads,
+                            )
+                        },
+                        onClick = { AppSettings.setExportDownloads(!exportDownloads) },
+                    )
+                }
+                val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
+                row(syncPlaylistsTitle, "playlist", "new songs", "background", "automatic") {
+                    SettingsRow(
+                        icon = SfIcons.Cached,
+                        title = syncPlaylistsTitle,
+                        subtitle = stringResource(R.string.sync_downloaded_playlists_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = syncDownloadedPlaylists,
+                                onCheckedChange = AppSettings::setSyncDownloadedPlaylists,
+                            )
+                        },
+                        onClick = { AppSettings.setSyncDownloadedPlaylists(!syncDownloadedPlaylists) },
+                    )
+                }
+                val downloadLikedTitle = stringResource(R.string.download_liked_songs)
+                row(downloadLikedTitle, "liked", "favorites", "offline", "automatic") {
+                    SettingsRow(
+                        icon = SfIcons.Heart,
+                        title = downloadLikedTitle,
+                        subtitle = stringResource(R.string.download_liked_songs_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = downloadLikedSongs,
+                                onCheckedChange = AppSettings::setDownloadLikedSongs,
+                            )
+                        },
+                        onClick = { AppSettings.setDownloadLikedSongs(!downloadLikedSongs) },
+                    )
+                }
             }
-            val downloadWifiOnlyTitle = stringResource(R.string.download_wifi_only)
-            row(downloadWifiOnlyTitle, "wi-fi", "cellular", divided = false) {
-                SettingsSubRow(
-                    title = downloadWifiOnlyTitle,
-                    checked = wifiOnlyDownloads,
-                    onCheckedChange = AppSettings::setWifiOnlyDownloads,
-                    badge = stringResource(R.string.blocking).takeIf { wifiOnlyDownloads && metered == true },
-                )
-            }
-            val exportDownloadsTitle = stringResource(R.string.export_compatible_downloads)
-            row(exportDownloadsTitle, "music folder") {
-                SettingsSubRow(
-                    title = exportDownloadsTitle,
-                    checked = exportDownloads,
-                    onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/Ondelo".takeIf { exportDownloads },
-                )
-            }
-            val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
-            row(syncPlaylistsTitle, "playlist", "new songs", "background", "automatic") {
-                SettingsSubRow(
-                    title = syncPlaylistsTitle,
-                    checked = syncDownloadedPlaylists,
-                    onCheckedChange = AppSettings::setSyncDownloadedPlaylists,
-                    subtitle = stringResource(R.string.sync_downloaded_playlists_subtitle),
-                )
-            }
-            val downloadLikedTitle = stringResource(R.string.download_liked_songs)
-            row(downloadLikedTitle, "liked", "favorites", "offline", "automatic") {
-                SettingsSubRow(
-                    title = downloadLikedTitle,
-                    checked = downloadLikedSongs,
-                    onCheckedChange = AppSettings::setDownloadLikedSongs,
-                    subtitle = stringResource(R.string.download_liked_songs_subtitle),
-                )
-            }
-            val cacheUnlimited = cacheLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES
-            val cacheLimitMb = if (cacheUnlimited) CACHE_UNLIMITED_STOP_MB else (cacheLimitBytes / (1024 * 1024)).toInt()
-            val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
-            val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
-            val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
-            row(songCacheLimitTitle, "cache", "space", "unlimited", "storage") {
-                SliderRow(
-                    icon = SfIcons.Storage,
-                    title = songCacheLimitTitle,
-                    subtitle = when {
-                        cacheUnlimited -> stringResource(R.string.song_cache_unlimited_subtitle)
-                        cacheLimitMb > CACHE_WARNING_MB ->
-                            stringResource(R.string.song_cache_large_subtitle, cacheLimitLabel)
-                        else -> stringResource(R.string.song_cache_limit_subtitle)
-                    },
-                    value = cacheLimitLabel,
-                    sliderValue = cacheLimitMb.toFloat(),
-                    onSliderValue = {
-                        AppSettings.setAudioCacheLimitBytes(it.roundToInt().toLong() * 1024 * 1024)
-                    },
-                    valueRange = (AppSettings.DEFAULT_CACHE_LIMIT_BYTES / (1024 * 1024)).toFloat()..
-                        CACHE_UNLIMITED_STOP_MB.toFloat(),
-                    steps = 19,
-                )
-            }
-            val clearSongCacheTitle = stringResource(R.string.clear_song_cache)
-            row(clearSongCacheTitle, "cache", "free space", "storage") {
-                SettingsRow(
-                    icon = SfIcons.DeleteSweep,
-                    title = clearSongCacheTitle,
-                    subtitle = stringResource(R.string.clear_song_cache_subtitle),
-                    onClick = { confirmClearSongCache = true },
-                )
-            }
-            val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
-            row(clearImageCacheTitle, "cache", "artwork", "free space", "storage") {
-                SettingsRow(
-                    icon = SfIcons.DeleteSweep,
-                    title = clearImageCacheTitle,
-                    subtitle = stringResource(R.string.clear_image_cache_subtitle),
-                    onClick = {
-                        val loader = SingletonImageLoader.get(context)
-                        loader.memoryCache?.clear()
-                        loader.diskCache?.clear()
-                        Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
-                    },
-                )
+            SearchableSettingsGroup(
+                search,
+                header = stringResource(R.string.settings_storage_cache),
+                forceHeader = section == SettingsCategory.DOWNLOADS_STORAGE,
+            ) {
+                val cacheUnlimited = cacheLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES
+                val cacheLimitMb = if (cacheUnlimited) CACHE_UNLIMITED_STOP_MB else (cacheLimitBytes / (1024 * 1024)).toInt()
+                val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
+                val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
+                val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
+                row(songCacheLimitTitle, "cache", "space", "unlimited", "storage") {
+                    SliderRow(
+                        icon = SfIcons.Storage,
+                        title = songCacheLimitTitle,
+                        subtitle = when {
+                            cacheUnlimited -> stringResource(R.string.song_cache_unlimited_subtitle)
+                            cacheLimitMb > CACHE_WARNING_MB ->
+                                stringResource(R.string.song_cache_large_subtitle, cacheLimitLabel)
+                            else -> stringResource(R.string.song_cache_limit_subtitle)
+                        },
+                        value = cacheLimitLabel,
+                        sliderValue = cacheLimitMb.toFloat(),
+                        onSliderValue = {
+                            AppSettings.setAudioCacheLimitBytes(it.roundToInt().toLong() * 1024 * 1024)
+                        },
+                        valueRange = (AppSettings.DEFAULT_CACHE_LIMIT_BYTES / (1024 * 1024)).toFloat()..
+                            CACHE_UNLIMITED_STOP_MB.toFloat(),
+                        steps = 19,
+                    )
+                }
+                val clearSongCacheTitle = stringResource(R.string.clear_song_cache)
+                row(clearSongCacheTitle, "cache", "free space", "storage") {
+                    SettingsRow(
+                        icon = SfIcons.DeleteSweep,
+                        title = clearSongCacheTitle,
+                        subtitle = stringResource(R.string.clear_song_cache_subtitle),
+                        onClick = { confirmClearSongCache = true },
+                    )
+                }
+                val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
+                row(clearImageCacheTitle, "cache", "artwork", "free space", "storage") {
+                    SettingsRow(
+                        icon = SfIcons.DeleteSweep,
+                        title = clearImageCacheTitle,
+                        subtitle = stringResource(R.string.clear_image_cache_subtitle),
+                        onClick = {
+                            val loader = SingletonImageLoader.get(context)
+                            loader.memoryCache?.clear()
+                            loader.diskCache?.clear()
+                            Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                }
             }
         }
 
         if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.playback),
+            forceHeader = section == SettingsCategory.PLAYBACK,
         ) {
             val loudnessTitle = stringResource(R.string.loudness_normalization)
             row(loudnessTitle, "loudness", "volume", "normalize", "replaygain", "lufs") {
@@ -824,6 +861,7 @@ fun SettingsScreen(
                         title = coverCellularTitle,
                         checked = canvasOverCellular,
                         onCheckedChange = AppSettings::setCanvasOverCellular,
+                        indent = ICON_SIZE + ICON_GAP,
                     )
                 }
             }
@@ -949,6 +987,8 @@ fun SettingsScreen(
         if (shows(SettingsCategory.DIAGNOSTICS)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.settings_diagnostics),
+            topSpacing = if (section == SettingsCategory.ABOUT) 10.dp else 26.dp,
+            forceHeader = section == SettingsCategory.ABOUT,
         ) {
             val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)
             row(showNerdStatsTitle, "debug", "bitrate", "codec", "diagnostics", "logs", "stats") {
@@ -970,6 +1010,7 @@ fun SettingsScreen(
         if (shows(SettingsCategory.ABOUT)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.settings_about_sonora),
+            forceHeader = section == SettingsCategory.ABOUT,
         ) {
             val aboutTitle = stringResource(R.string.settings_about_sonora)
             row(aboutTitle, "version", "github", "sonora", "attribution") {
@@ -1381,6 +1422,7 @@ private class SettingsSearch(
     query: String,
     /** Drawing one category's page rather than the main one: its top bar names it. */
     val inPage: Boolean = false,
+    val pageTitle: String? = null,
 ) {
     // Trimmed, because a trailing space is a typo rather than a search for
     // something ending in one — and on a phone keyboard it is one keystroke
@@ -1446,19 +1488,22 @@ private inline fun SearchableSettingsGroup(
     header: String? = null,
     footer: String? = null,
     topSpacing: Dp = 26.dp,
+    forceHeader: Boolean = false,
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
     val scope = SettingsGroupScope(search, header)
     scope.content()
     if (scope.entries.isEmpty()) return
-    // A category's page is titled by its large heading; the header over its
-    // first card would only say the same word again. The card takes the
-    // header's place, straight under the heading, as on Account's page.
-    val inPageHeader = header != null && search.inPage
+    // Suppress the header only when it repeats the page's own large heading
+    // on single-group pages; merged multi-group pages pass forceHeader = true
+    // so distinct cards keep clear headers and separation.
+    val hideHeader = !forceHeader && header != null && search.inPage &&
+        (search.pageTitle == null || header.equals(search.pageTitle, ignoreCase = true))
     SettingsGroup(
-        header = header.takeUnless { inPageHeader },
+        header = header.takeUnless { hideHeader },
         footer = footer,
-        topSpacing = if (inPageHeader) 0.dp else topSpacing,
+        topSpacing = if (hideHeader) 0.dp else topSpacing,
+        headerTopSpacing = topSpacing,
     ) {
         scope.entries.forEachIndexed { index, entry ->
             when {
@@ -1499,6 +1544,8 @@ internal fun SettingsGroup(
     footer: String? = null,
     /** Room above the card, where there is no [header] to provide it. */
     topSpacing: Dp = 26.dp,
+    /** Room above the [header] when shown. */
+    headerTopSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
     if (header != null) {
@@ -1509,7 +1556,7 @@ internal fun SettingsGroup(
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
-                top = 26.dp,
+                top = headerTopSpacing,
                 bottom = 8.dp,
             ),
         )
@@ -1701,10 +1748,11 @@ internal fun SettingsSubRow(
             .fillMaxWidth()
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .alpha(if (enabled) 1f else 0.45f)
+            .heightIn(min = 48.dp)
             .padding(
                 start = ROW_INSET + indent,
                 end = ROW_INSET,
-                top = if (LocalSubRowStandalone.current) 10.dp else 0.dp,
+                top = if (LocalSubRowStandalone.current) 10.dp else 4.dp,
                 bottom = 10.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -1733,6 +1781,7 @@ internal fun SettingsSubRow(
                 )
             }
         }
+        Spacer(Modifier.width(12.dp))
         IosSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
