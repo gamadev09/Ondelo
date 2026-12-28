@@ -20,6 +20,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -42,7 +45,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.window.Dialog
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import com.music.ondelo.desktop.AppState
 import com.music.ondelo.desktop.DesktopEqualizer
 import com.music.ondelo.desktop.DesktopLocalStore
@@ -57,18 +65,104 @@ private val PanelShape = RoundedCornerShape(18.dp)
 
 @Composable
 internal fun Panel(title: String, onDismiss: () -> Unit, width: Dp = 400.dp, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.width(width).clip(PanelShape).background(PanelBackground).border(1.dp, ink(0.12f), PanelShape).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) IconAction(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", Modifier.padding(end = 6.dp), size = 22.dp, onClick = onBack)
-                Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
-                IconAction(Icons.Rounded.Close, "Close", size = 17.dp, onClick = onDismiss)
+    val host = LocalPanelHost.current
+    if (host != null) {
+        val id = remember { Any() }
+        val latestOnDismiss by rememberUpdatedState(onDismiss)
+        val latestOnBack by rememberUpdatedState(onBack)
+        val latestContent by rememberUpdatedState(content)
+        SideEffect {
+            val current = host.active
+            if (current == null || current.id !== id || current.title != title || current.width != width || (current.onBack != null) != (onBack != null)) {
+                host.show(
+                    PanelEntry(
+                        id = id,
+                        title = title,
+                        width = width,
+                        onBack = latestOnBack?.let { { latestOnBack?.invoke() } },
+                        onDismiss = { latestOnDismiss() },
+                        content = { latestContent() },
+                    ),
+                )
             }
-            content()
         }
+        DisposableEffect(host, id) {
+            onDispose { host.dismissIf(id) }
+        }
+        return
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        PanelCard(title = title, onDismiss = onDismiss, width = width, onBack = onBack, hazeState = null, content = content)
+    }
+}
+
+@Composable
+internal fun PanelHost(host: PanelHostState, hazeState: HazeState?) {
+    val entry = host.active ?: return
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.56f))
+            .clickable(interactionSource = null, indication = null) {
+                host.dismissIf(entry.id)
+                entry.onDismiss()
+            }
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        PanelCard(
+            title = entry.title,
+            onDismiss = {
+                host.dismissIf(entry.id)
+                entry.onDismiss()
+            },
+            width = entry.width,
+            onBack = entry.onBack,
+            hazeState = hazeState,
+            content = entry.content,
+        )
+    }
+}
+
+@Composable
+private fun PanelCard(
+    title: String,
+    onDismiss: () -> Unit,
+    width: Dp,
+    onBack: (() -> Unit)?,
+    hazeState: HazeState?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier
+            .width(width)
+            .clip(PanelShape)
+            .let { base ->
+                if (hazeState != null) {
+                    base.hazeEffect(
+                        hazeState,
+                        HazeStyle(
+                            backgroundColor = Color(0xC8161618),
+                            tints = listOf(HazeTint(Color(0x9E161618))),
+                            blurRadius = 28.dp,
+                            noiseFactor = 0f,
+                        ),
+                    )
+                } else {
+                    base.background(PanelBackground)
+                }
+            }
+            .border(1.dp, ink(0.14f), PanelShape)
+            .clickable(interactionSource = null, indication = null) {}
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) IconAction(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", Modifier.padding(end = 6.dp), size = 22.dp, onClick = onBack)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
+            IconAction(Icons.Rounded.Close, "Close", size = 17.dp, onClick = onDismiss)
+        }
+        content()
     }
 }
 

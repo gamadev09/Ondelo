@@ -91,6 +91,38 @@ internal class GlassMenuEntry(
 
 internal val LocalGlassMenuHost = staticCompositionLocalOf<GlassMenuHostState?> { null }
 
+/** Root-level host for in-window frosted glass dialogs so panels blur whatever is behind them. */
+internal class PanelHostState {
+    var active by mutableStateOf<PanelEntry?>(null)
+        private set
+
+    fun show(entry: PanelEntry) {
+        active = entry
+    }
+
+    fun dismissIf(id: Any) {
+        if (active?.id === id) active = null
+    }
+
+    fun dismiss(): Boolean {
+        val current = active ?: return false
+        active = null
+        current.onDismiss()
+        return true
+    }
+}
+
+internal class PanelEntry(
+    val id: Any,
+    val title: String,
+    val width: Dp,
+    val onBack: (() -> Unit)?,
+    val onDismiss: () -> Unit,
+    val content: @Composable ColumnScope.() -> Unit,
+)
+
+internal val LocalPanelHost = staticCompositionLocalOf<PanelHostState?> { null }
+
 /** Frosted glass with a hairline rim and dark backing so white icons/text stay legible over bright art. */
 @Composable
 internal fun Modifier.glass(
