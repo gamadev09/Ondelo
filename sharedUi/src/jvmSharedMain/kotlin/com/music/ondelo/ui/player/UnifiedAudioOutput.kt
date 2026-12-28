@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -227,7 +228,8 @@ internal fun UnifiedAudioOutputSheet(
                     }
                 }
                 if (watch.available && !watch.active) {
-                    UnifiedDeviceRow(watch.name.orEmpty(), null, Icons.Rounded.PhoneAndroid) {
+                    val watchLabel = watch.name?.takeIf(String::isNotBlank) ?: "Watch"
+                    UnifiedDeviceRow(watchLabel, null, Icons.Rounded.Watch) {
                         host.selectWatchOutput()
                     }
                 }

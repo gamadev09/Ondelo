@@ -1057,11 +1057,8 @@ fun NowPlayingScreen(
     // keeps only play/pause, which from here moves this device alone.
     val controlsLocked = rememberControlsLocked()
     var showListenTogetherMembers by remember { mutableStateOf(false) }
-    // Who's actually in the party is worth a look before the settings page —
-    // see [ListenTogetherMembersSheet]. Only meaningful once there is a party
-    // to show, so the pill and the caption fall back to [onListenTogether]
-    // itself (create/join) when there isn't one.
-    val openListenTogetherMembers: () -> Unit = { showListenTogetherMembers = true }
+    // Route straight to onListenTogether since no inline members sheet is mounted here.
+    val openListenTogetherMembers: () -> Unit = onListenTogether
 
     val syncedLyricsEnabled by PlayerSettings.syncedLyrics.collectAsStateWithLifecycle()
     val hideLyricsPreview by PlayerSettings.hideLyricsPreview.collectAsStateWithLifecycle()
@@ -4305,7 +4302,7 @@ fun NowPlayingScreen(
                                         val scale = 1f - 0.2f * p()
                                         scaleX = scale
                                         scaleY = scale
-                                        transformOrigin = TransformOrigin(0f, 0.5f)
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
                                     },
                             ) {
 
@@ -4359,7 +4356,7 @@ fun NowPlayingScreen(
                                                         )
                                                     }
                                                 }
-                                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                                                .padding(horizontal = 24.dp, vertical = 5.dp),
                                         ) {
                                             MarqueeText(
                                                 text = song.title,
@@ -4669,8 +4666,8 @@ fun NowPlayingScreen(
                                         onClick = { showLyricsProviders = true },
                                     )
                                 }
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    if (vocalSeparation != null) {
+                                if (vocalSeparation != null) {
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                         VocalSeparationToggleButton(
                                             controller = vocalSeparation,
                                             trackId = song.videoId,
@@ -4699,7 +4696,6 @@ fun NowPlayingScreen(
                         } else {
                             null
                         },
-                        modifier = Modifier.menuAnchor(),
                     )
                     Spacer(Modifier.height(14.dp))
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()

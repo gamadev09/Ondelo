@@ -382,7 +382,7 @@ internal fun AutoMixGestureCover(
 internal fun DecodedCover(result: DecodedAutoMixCover, modifier: Modifier) {
     val context = LocalPlatformContext.current
     val painter = result.painter ?: remember(result.image, context) { result.image.asPainter(context) }
-    Image(painter, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
+    Image(painter, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
 }
 
 @Composable
@@ -391,7 +391,7 @@ internal fun AutoMixPlayerCover(art: PlayerArtwork, frames: AutoMixCoverFrames?,
         AsyncImage(
             model = art.request,
             contentDescription = null,
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.Crop,
             onState = art::onState,
             modifier = artworkModifier,
         )

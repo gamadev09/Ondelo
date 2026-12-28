@@ -21,6 +21,7 @@ import com.music.ondelo.ui.components.PillSegmentedControl
 import com.music.ondelo.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import coil3.compose.AsyncImage
 import com.music.ondelo.data.model.BrowseItem
@@ -87,6 +89,7 @@ import com.music.ondelo.ui.components.PAGE_GUTTER
 import com.music.ondelo.ui.components.RowMoreButton
 import com.music.ondelo.ui.components.ROW_DIVIDER_INSET
 import com.music.ondelo.ui.components.SearchField
+import com.music.ondelo.ui.components.ShelfRow
 import com.music.ondelo.ui.components.SongRow
 import com.music.ondelo.ui.components.SearchPlayingBars
 import com.music.ondelo.ui.components.thumbnailBorder
@@ -288,11 +291,13 @@ fun SearchScreen(
             }
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-        ) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val browseColumns = moodColumns(maxWidth)
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+            ) {
             when {
                 searchingLibrary || searchingAddons -> librarySearchResults(
                     query = query.trim(),
@@ -349,7 +354,7 @@ fun SearchScreen(
                         )
                     }
                     if (query.isBlank() && browseCategories != null) {
-                        moodGenreBrowse(browseCategories, preferredGenres, onCategoryClick, onCategoriesRetry)
+                        moodGenreBrowse(browseCategories, preferredGenres, onCategoryClick, onCategoriesRetry, columns = browseColumns)
                     } else if (history.isEmpty() && query.isBlank()) {
                         item(key = "search:empty", contentType = "message") {
                             MessageState(stringResource(Res.string.search_empty))
@@ -403,7 +408,7 @@ fun SearchScreen(
                         }
                         if (isArtistsCarousel) {
                             item(key = "search-artists-carousel", contentType = "artists-carousel") {
-                                LazyRow(
+                                ShelfRow(
                                     contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -428,6 +433,7 @@ fun SearchScreen(
                                                 modifier = Modifier
                                                     .size(84.dp)
                                                     .clip(CircleShape)
+                                                    .thumbnailBorder(CircleShape)
                                                     .background(MaterialTheme.colorScheme.surfaceVariant),
                                             )
                                             Spacer(Modifier.height(6.dp))
@@ -490,14 +496,18 @@ fun SearchScreen(
                         }
                     }
                     if (loadingMore) {
-                        songListSkeleton(
-                            count = 3,
-                            keyPrefix = "skeleton:search:more",
-                            circular = filter == SearchFilter.ARTISTS,
-                        )
+                        item(key = "search:loading-more", contentType = "loading") {
+                            Box(
+                                Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                com.music.ondelo.ui.components.OndeloLoadingMark(size = 24.dp)
+                            }
+                        }
                     }
                 }
             }
+        }
         }
     }
 }
@@ -610,13 +620,21 @@ private fun TopResultCard(
     modifier: Modifier = Modifier,
 ) {
     val cardShape = RoundedCornerShape(18.dp)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
             .clip(cardShape)
-            .background(Color.White.copy(alpha = 0.08f), cardShape)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
+            .background(
+                if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.04f),
+                cardShape,
+            )
+            .border(
+                1.dp,
+                if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f),
+                cardShape,
+            )
             .longPressMenuClickable(onClick = onPlay, onLongClick = onLongPress)
             .contextClick(onLongPress)
             .padding(16.dp),

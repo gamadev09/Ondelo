@@ -634,39 +634,11 @@ internal fun CurrentLyricStrip(
     // strip level.  This lets us override the parent Column's forced
     // CenterHorizontally alignment and flush RTL lines to the right edge.
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
-    var stripRtl by remember { mutableStateOf(false) }
-    var activeText by remember { mutableStateOf("") }
-    if (isSynced) {
-        val clock = rememberLyricClock(trackKey, playhead, isPlaying)
-        val index by remember(lines) {
-            derivedStateOf { lyricIndexAt(lines, clock.longValue) }
-        }
-        val current = lines.getOrNull(index)
-        val instrumental = current == null || current.isGap
-        val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
-        val intro = instrumental && firstSung >= 0 && index < firstSung
-        val introLines = stringArrayResource(Res.array.lyrics_intro_lines)
-        val introLine = remember(trackKey) { introLines.random() }
-        activeText = when {
-            intro -> introLine
-            instrumental -> stringResource(Res.string.instrumental)
-            else -> current.text
-        }
-        stripRtl = isRtl(activeText)
-    }
-
-    val align: Alignment = if (stripRtl) Alignment.CenterStart else Alignment.CenterStart
+    val firstLineRtl = remember(lines) { isRtl(lines.firstOrNull { !it.isGap }?.text.orEmpty()) }
+    val stripRtl = if (isSynced) firstLineRtl else false
 
     CompositionLocalProvider(LocalLayoutDirection provides if (stripRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                // The slider's touch target reaches ~13dp above the drawn bar, so
-                // the strip reads as further off it than it is. Nudged down into
-                // that dead space, the same way the timestamps below are pulled
-                // back up into it.
-                .offset(y = 6.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             if (lines.isNotEmpty()) {
                 CurrentLyricLine(
                     lines = lines,
@@ -675,8 +647,7 @@ internal fun CurrentLyricStrip(
                     isPlaying = isPlaying,
                     durationMs = durationMs,
                     onClick = onClick,
-                    modifier = Modifier
-                        .align(align),
+                    modifier = Modifier.align(Alignment.CenterStart),
                 )
             } else if (lyricsUnavailable) {
                 LyricsUnavailableLine(
@@ -3795,7 +3766,7 @@ fun DesktopLyricsContent(
     modifier: Modifier = Modifier,
 ) {
     val playbackPos = remember(trackKey) { PlaybackPosition() }
-    val offsetState = remember { mutableIntStateOf(0) }
+    val offsetState = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val playhead = remember(playbackPos, offsetState) { LyricPlayhead(playbackPos, offsetState) }
 
     LaunchedEffect(positionMs, isPlaying) {

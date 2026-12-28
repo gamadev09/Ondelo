@@ -1196,7 +1196,8 @@ internal fun PlayerGlassActionRow(
                                 ) {
                                     haptics.play(moreHaptic)
                                     onMoreClick()
-                                },
+                                }
+                                .menuAnchor(),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(

@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -397,11 +398,18 @@ fun CompactTrackRow(
     }
     val hoverSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isHovered by hoverSource.collectIsHoveredAsState()
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(if (isHovered) Color.White.copy(alpha = 0.06f) else Color.Transparent)
+            .background(
+                if (isHovered) {
+                    if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.05f)
+                } else {
+                    Color.Transparent
+                },
+            )
             .hoverable(hoverSource)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)

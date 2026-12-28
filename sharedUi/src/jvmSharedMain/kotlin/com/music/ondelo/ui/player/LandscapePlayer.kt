@@ -526,11 +526,18 @@ internal fun LandscapeCredits(
     hazeState: HazeState? = null,
     overlayOpen: () -> Boolean = { false },
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    val pillShape = RoundedCornerShape(percent = 50)
+    val showLike = signedIn || song.localUri != null
+    val liked = likeStatus == LikeStatus.LIKE
+    val haptics = rememberHaptics()
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+
+    @Composable
+    fun CreditsTitle(titleModifier: Modifier) {
         SlidingSongInfo(
             song = song,
             transition = infoTransition,
-            modifier = Modifier.weight(1f).additiveChrome(LocalPlayerChrome.current),
+            modifier = titleModifier.additiveChrome(LocalPlayerChrome.current),
         ) { infoSong ->
             val song = infoSong
             Column {
@@ -561,16 +568,14 @@ internal fun LandscapeCredits(
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        val pillShape = RoundedCornerShape(percent = 50)
-        val showLike = signedIn || song.localUri != null
-        val liked = likeStatus == LikeStatus.LIKE
-        val haptics = rememberHaptics()
+    }
+
+    @Composable
+    fun CreditsActions() {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
             Row(
                 modifier = Modifier
                     .clip(pillShape)
@@ -644,6 +649,27 @@ internal fun LandscapeCredits(
                 active = queueOpen,
                 haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
             )
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        if (maxWidth < 340.dp) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CreditsTitle(Modifier.fillMaxWidth())
+                CreditsActions()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CreditsTitle(Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
+                CreditsActions()
+            }
         }
     }
 }
