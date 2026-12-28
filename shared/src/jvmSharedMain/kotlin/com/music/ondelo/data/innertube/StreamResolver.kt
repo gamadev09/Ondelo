@@ -70,6 +70,13 @@ object StreamResolver {
     var premiumAudio: () -> Boolean = { false }
 
     /**
+     * When true (Desktop), trusts InnerTubeX's first returned URL without a separate blocking
+     * `probe()` HTTP round-trip; Desktop's local proxy retries on HTTP 403 automatically.
+     */
+    @Volatile
+    var skipInitialProbe: Boolean = false
+
+    /**
      * Drops the remembered stream URLs, so the next play of a track resolves
      * afresh — for a setting that changes which stream a resolve picks.
      */
@@ -562,6 +569,10 @@ object StreamResolver {
                 }
                 return null
             } ?: return null
+            if (skipInitialProbe && attempt == 0) {
+                TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${found.profileId} @ ${found.kbps}kbps (fast path)")
+                return Stream(found.url, found.kbps, found.mimeType, found.loudnessDb)
+            }
             val verdict = timed("$videoId InnerTubeX ${found.profileId} probe") { probe(found.url) }
             if (verdict == Probe.OK) {
                 TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${found.profileId} @ ${found.kbps}kbps")

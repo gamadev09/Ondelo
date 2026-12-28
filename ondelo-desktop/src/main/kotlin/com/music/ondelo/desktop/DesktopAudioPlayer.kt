@@ -150,7 +150,8 @@ class DesktopAudioPlayer {
             cleanupIpcPath(socketPath)
         })
         scope.launch(Dispatchers.IO) {
-            startStreamProxy()
+            StreamResolver.skipInitialProbe = true
+        startStreamProxy()
             startMpv()
             startPolling()
             mpris.start()
@@ -291,6 +292,7 @@ class DesktopAudioPlayer {
                     var firstResp = Http.client.newCall(buildUpstreamReq("bytes=$reqStart-$firstChunkEnd")).execute()
                     if (firstResp.code == 403) {
                         firstResp.close()
+                        StreamResolver.forgetResolved()
                         currentResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
                         firstResp = Http.client.newCall(buildUpstreamReq("bytes=$reqStart-$firstChunkEnd")).execute()
                     }
