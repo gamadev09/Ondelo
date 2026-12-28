@@ -1028,4 +1028,8 @@
     <string name="settings_favourite_genres">Ulubione gatunki</string>
     <string name="settings_favourite_genres_subtitle">Używane lokalnie do personalizacji Start i Nowości</string>
     <string name="playlist_tile">Playlista</string>
+    <string name="settings_storage_cache">Pamięć i pamięć podręczna</string>
+    <string name="settings_group_experience">Doświadczenie</string>
+    <string name="settings_group_library_storage">Biblioteka i pamięć</string>
+    <string name="settings_group_general">Ogólne</string>
 </resources>

@@ -978,4 +978,8 @@
     <string name="settings_favourite_genres">喜爱的流派</string>
     <string name="settings_favourite_genres_subtitle">仅在本地用于个性化首页与最新内容</string>
     <string name="playlist_tile">歌单</string>
+    <string name="settings_storage_cache">存储与缓存</string>
+    <string name="settings_group_experience">体验</string>
+    <string name="settings_group_library_storage">资料库与存储</string>
+    <string name="settings_group_general">通用</string>
 </resources>

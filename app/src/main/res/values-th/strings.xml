@@ -956,4 +956,8 @@
     <string name="settings_favourite_genres">แนวเพลงโปรด</string>
     <string name="settings_favourite_genres_subtitle">ใช้ภายในเครื่องเพื่อปรับแต่งหน้าแรกและใหม่</string>
     <string name="playlist_tile">เพลย์ลิสต์</string>
+    <string name="settings_storage_cache">พื้นที่จัดเก็บและแคช</string>
+    <string name="settings_group_experience">ประสบการณ์</string>
+    <string name="settings_group_library_storage">คลังเพลงและพื้นที่จัดเก็บ</string>
+    <string name="settings_group_general">ทั่วไป</string>
 </resources>

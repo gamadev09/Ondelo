@@ -978,4 +978,8 @@
     <string name="settings_favourite_genres">喜愛的類型</string>
     <string name="settings_favourite_genres_subtitle">僅在本機用於個人化首頁與最新內容</string>
     <string name="playlist_tile">播放清單</string>
+    <string name="settings_storage_cache">儲存空間與快取</string>
+    <string name="settings_group_experience">體驗</string>
+    <string name="settings_group_library_storage">資料庫與儲存空間</string>
+    <string name="settings_group_general">一般</string>
 </resources>

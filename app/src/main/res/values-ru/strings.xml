@@ -1021,4 +1021,8 @@
     <string name="settings_favourite_genres">Любимые жанры</string>
     <string name="settings_favourite_genres_subtitle">Используются локально для персонализации Главной и Нового</string>
     <string name="playlist_tile">Плейлист</string>
+    <string name="settings_storage_cache">Хранилище и кэш</string>
+    <string name="settings_group_experience">Воспроизведение и вид</string>
+    <string name="settings_group_library_storage">Медиатека и хранилище</string>
+    <string name="settings_group_general">Общие</string>
 </resources>

@@ -958,4 +958,8 @@
     <string name="settings_favourite_genres">Generi preferiti</string>
     <string name="settings_favourite_genres_subtitle">Usati localmente per personalizzare Home e Novità</string>
     <string name="playlist_tile">Playlist</string>
+    <string name="settings_storage_cache">Archiviazione e cache</string>
+    <string name="settings_group_experience">Esperienza</string>
+    <string name="settings_group_library_storage">Libreria e archiviazione</string>
+    <string name="settings_group_general">Generali</string>
 </resources>

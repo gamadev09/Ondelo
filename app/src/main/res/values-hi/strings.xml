@@ -996,4 +996,8 @@
     <string name="settings_favourite_genres">पसंदीदा शैलियाँ</string>
     <string name="settings_favourite_genres_subtitle">होम और नया को स्थानीय रूप से निजीकृत करने के लिए उपयोग किया जाता है</string>
     <string name="playlist_tile">प्लेलिस्ट</string>
+    <string name="settings_storage_cache">स्टोरेज और कैश</string>
+    <string name="settings_group_experience">अनुभव</string>
+    <string name="settings_group_library_storage">लाइब्रेरी और स्टोरेज</string>
+    <string name="settings_group_general">सामान्य</string>
 </resources>

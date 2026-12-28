@@ -997,4 +997,8 @@
     <string name="settings_favourite_genres">Genres favoris</string>
     <string name="settings_favourite_genres_subtitle">Utilisés localement pour personnaliser Accueil et Nouveautés</string>
     <string name="playlist_tile">Playlist</string>
+    <string name="settings_storage_cache">Stockage et cache</string>
+    <string name="settings_group_experience">Expérience</string>
+    <string name="settings_group_library_storage">Bibliothèque et stockage</string>
+    <string name="settings_group_general">Général</string>
 </resources>
