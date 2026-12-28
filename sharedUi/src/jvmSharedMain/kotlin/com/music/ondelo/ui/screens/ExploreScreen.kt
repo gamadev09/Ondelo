@@ -53,7 +53,6 @@ import com.music.ondelo.ui.components.MessageState
 import com.music.ondelo.ui.components.PAGE_GUTTER
 import com.music.ondelo.ui.components.PullToRefresh
 import com.music.ondelo.ui.components.ShimmerBox
-import com.music.ondelo.ui.components.feedSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,14 +79,6 @@ fun ExploreScreen(
         modifier = modifier,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val columns = moodColumns(maxWidth)
-            val rows = remember(state, columns) {
-                (state as? UiState.Success)?.data
-                    ?.flatMap(MoodGenreSection::items)
-                    ?.distinctBy { it.browseId to it.params }
-                    ?.chunked(columns)
-                    .orEmpty()
-            }
             LazyColumn(
                 state = listState,
                 contentPadding = contentPadding,

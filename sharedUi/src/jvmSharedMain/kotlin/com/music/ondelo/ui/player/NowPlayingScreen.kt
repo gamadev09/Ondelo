@@ -1518,37 +1518,14 @@ fun NowPlayingScreen(
     )
 
     val volume = rememberPlayerVolume()
-    // The player stays under the lyrics for as long as they are open, as on
-    // the iPhone: the scrubber and transport are always there to be reached.
-    // How collapsed the sleeve is, whichever surface asked for it — one 420ms
-    // ease for the queue and the lyrics both.
-    val animatedCollapse = animateFloatAsState(
-        targetValue = if (lyricsOpen || queueOpen) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = 300,
-            easing = FastOutSlowInEasing,
-        ),
-        label = "sleeveCollapse",
-    )
     // A queue tap/drag already owns a 420ms progress value. Reusing it avoids
     // driving this large layout from two independent animations on every frame.
-    // Lyrics retain the ordinary collapse animation; switching queue -> lyrics
-    // stays at one because its target never changed.
-    //
-    // A function rather than a value. It moves on every frame of a 420ms
-    // collapse and of a finger dragging the queue, and read here as a value it
-    // recomposed this whole function on each of those frames — the sleeve, the
-    // credits, both panels and the controls, just to move a few of them. Layout
-    // and draw lambdas call it where they place or paint; composition only asks
-    // the thresholds below, each of which changes once per collapse.
     val p: () -> Float = {
         queueSlide.floatValue
     }
     val collapseStarted by remember { derivedStateOf { p() > 0f } }
-    val collapseAtRest by remember { derivedStateOf { p() == 0f } }
     val collapsePastSettling by remember { derivedStateOf { p() >= 0.01f } }
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
-    val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
     val chordSource = remember { PlayerPlatform.host.chordAnalysis }
