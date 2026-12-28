@@ -138,7 +138,9 @@ object YtMusicRepository {
             val key = shelf.title.trim().lowercase()
             if (key.isEmpty()) return@filter false
             // Drop generic regional/editorial "For you" playlist mix carousels.
-            val allPlaylists = shelf.items.isNotEmpty() && shelf.items.all { it.type == BrowseType.PLAYLIST }
+            val allPlaylists = shelf.items.isNotEmpty() && shelf.items.all {
+                it.videoId == null && (it.browseId?.startsWith("VL") == true || it.browseId?.startsWith("RD") == true)
+            }
             if (key in GENERIC_HOME_MIX_TITLES && allPlaylists) return@filter false
             // Avoid stacking duplicate shelves with the exact same title.
             seenTitles.add(key)
