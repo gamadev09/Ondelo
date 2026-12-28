@@ -1261,7 +1261,17 @@ object YtMusicRepository {
         if (Innertube.cookie == null) return@call emptyList()
         coroutineScope {
             val shown = async {
-                InnertubeParser.parseTwoRowItemsDeep(Innertube.browse("FEmusic_mixed_for_you"))
+                val response = try {
+                    Innertube.browse("FEmusic_mixed_for_you")
+                } catch (e: Exception) {
+                    if (e.message?.contains("401") == true) {
+                        Innertube.refreshSessionScope()
+                        Innertube.browse("FEmusic_mixed_for_you")
+                    } else {
+                        throw e
+                    }
+                }
+                InnertubeParser.parseTwoRowItemsDeep(response)
             }
             val english = if (Innertube.currentLanguage.startsWith("en")) {
                 null

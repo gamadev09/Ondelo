@@ -114,8 +114,10 @@ internal fun ErrorState(app: AppState, error: UiState.Error, padding: PaddingVal
     val isOffline = "resolve host" in msg || "unable to resolve" in msg || "unknownhost" in msg ||
         "failed to connect" in msg || "network is unreachable" in msg || "no route to host" in msg ||
         "sockettimeout" in msg || "connectexception" in msg || "no internet" in msg
-    if ("401" in error.message || "sign in" in msg) {
+    if (("401" in error.message || "sign in" in msg) && !app.signedIn) {
         MessageState(Icons.Rounded.AccountCircle, "Log In to Your Account", "YouTube Music only shows this to people who are logged in.", Modifier.centred(padding), "Log In", app::startSignIn)
+    } else if ("401" in error.message && app.signedIn) {
+        MessageState(Icons.Rounded.AccountCircle, "Session Needs Refresh", "YouTube Music rejected this request (${error.message}). Try again or sign in again.", Modifier.centred(padding), "Try Again", again)
     } else if (isOffline) {
         MessageState(Icons.Rounded.CloudOff, "No internet connection", "Open your library to see Offline Vault and downloaded songs", Modifier.centred(padding), "Try Again", again)
     } else {
