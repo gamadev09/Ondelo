@@ -521,12 +521,20 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
 
     fun changeRepeat(mode: RepeatMode) {
         repeat = mode
+        if (mode == RepeatMode.One && shuffle) {
+            shuffle = false
+            player.setShuffle(false)
+        }
         player.setRepeatList(mode == RepeatMode.All)
         player.setRepeatSong(mode == RepeatMode.One)
     }
 
     fun toggleShuffle() {
         shuffle = !shuffle
+        if (shuffle && repeat == RepeatMode.One) {
+            repeat = RepeatMode.Off
+            player.setRepeatSong(false)
+        }
         player.setShuffle(shuffle)
     }
 

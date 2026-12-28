@@ -314,7 +314,7 @@ internal fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) = Switch(
 )
 
 @Composable
-private fun Tip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun Tip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val density = LocalDensity.current
     var hovered by remember { mutableStateOf(false) }
