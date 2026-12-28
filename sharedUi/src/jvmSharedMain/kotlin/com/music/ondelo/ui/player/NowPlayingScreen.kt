@@ -1563,7 +1563,7 @@ fun NowPlayingScreen(
         derivedStateOf {
             currentMenuOpen() || chordState?.options == true || showAudioPipeline || showCast || showAirPlay ||
                 showDlna || showAudioOutput || showVideoQuality || showLyricsProviders ||
-                showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen
+                showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open
         }
     }
 
@@ -2374,7 +2374,7 @@ fun NowPlayingScreen(
         if (videoFullscreen) {
             val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
             val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
-            Box(modifier = Modifier.fillMaxSize().then(dockHost)) {
+            Box(modifier = Modifier.fillMaxSize().hazeSource(playerHaze).then(dockHost)) {
                 FullscreenVideoPlayer(
                     song = song,
                     isPlaying = isPlaying,
@@ -2798,7 +2798,9 @@ fun NowPlayingScreen(
                             LyricsTranslationMotion(
                                 trigger = lyricsTranslation.transition,
                                 reduceMotion = lyricsTranslation.reduceMotion,
-                                modifier = panelModifier,
+                                modifier = panelModifier.then(
+                                    if (lyricsOpen && !frostOff) Modifier.hazeSource(queueHaze, zIndex = 1f) else Modifier,
+                                ),
                             ) { particleProgress ->
                                 LyricsPanel(
                                     lines = lyrics.orEmpty(),
@@ -3278,19 +3280,20 @@ fun NowPlayingScreen(
                                 // deck's glass under them would be a second live blur
                                 // of the same video for a deck nobody can see.
                                 if (reduceDynamicBlur || !renderEffectBlurSupported || overlayOpen.value) {
-                                    // A real backdrop RenderEffect is unavailable on
-                                    // older Android versions and intentionally skipped
-                                    // when dynamic blur is reduced. Retain the deck's
-                                    // contrast without paying for a fake blur path,
-                                    // while keeping the same progressive top edge as
-                                    // the live glass surface.
-                                    Modifier.background(
-                                        Brush.verticalGradient(
-                                            0.00f to Color.Transparent,
-                                            SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.40f),
-                                            1.00f to Color.Black.copy(alpha = 0.40f),
-                                        ),
-                                    )
+                                    // Avoid stacking a second 40% black gradient under the
+                                    // full-screen 50% spotifyCanvasDim, which created a dark
+                                    // mid-screen seam across the Canvas deck.
+                                    if (spotifyCanvasPresentation && spotifyCanvasControlsOpen) {
+                                        Modifier
+                                    } else {
+                                        Modifier.background(
+                                            Brush.verticalGradient(
+                                                0.00f to Color.Transparent,
+                                                SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.40f),
+                                                1.00f to Color.Black.copy(alpha = 0.40f),
+                                            ),
+                                        )
+                                    }
                                 } else {
                                     Modifier.optimizedHazeEffect(
                                         state = playerHaze,

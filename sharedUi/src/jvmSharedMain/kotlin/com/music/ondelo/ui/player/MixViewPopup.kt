@@ -102,9 +102,8 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val PopupShape = RoundedCornerShape(24.dp)
-private val ScrimColor = Color.Black.copy(alpha = 0.6f)
-private val PopupColor = Color(0xFF0D0D0D)
+private val PopupShape = RoundedCornerShape(26.dp)
+private val ScrimColor = Color.Black.copy(alpha = 0.5f)
 private val PopupMaxWidth = 480.dp
 
 /** The decks' geometry: the whole well, each deck, and the gap between them. */
@@ -165,7 +164,6 @@ internal fun MixViewPopup(
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(visible) { shown = visible }
     val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "mixViewScrim")
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     Box(
         modifier = modifier
@@ -196,23 +194,7 @@ internal fun MixViewPopup(
                     .widthIn(max = PopupMaxWidth)
                     .fillMaxWidth()
                     .padding(horizontal = 26.dp)
-                    .clip(PopupShape)
-                    .then(
-                        if (reduceDynamicBlur) {
-                            Modifier.background(PopupColor)
-                        } else {
-                            Modifier
-                                .optimizedHazeEffect(
-                                    state = hazeState,
-                                    style = HazeMaterials.regular(PopupColor),
-                                ) {
-                                    // Laid beside the player, never in it, so every
-                                    // one of its sources — see [liveMenuFrost].
-                                    canDrawArea = { true }
-                                }
-                                .background(PopupColor.copy(alpha = 0.94f))
-                        },
-                    )
+                    .playerMenuSurface(PopupShape, hazeState)
                     // Taps on the card are the card's, not the scrim's.
                     .clickable(
                         indication = null,

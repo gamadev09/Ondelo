@@ -161,16 +161,20 @@ fun QueueSidePanel(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    InlineQueue(
-        queue = queue,
-        currentIndex = queueIndex,
-        autoplayEnabled = autoplayEnabled,
-        controlsLocked = rememberControlsLocked(),
-        hazeState = remember { HazeState() },
-        onJumpTo = onJumpTo,
-        onRemove = onRemove,
-        onMove = onMove,
-        onClear = onClear,
-        modifier = modifier,
-    )
+    val haze = remember { HazeState() }
+    Box(modifier.fillMaxSize()) {
+        Box(Modifier.matchParentSize().hazeSource(haze, zIndex = -1f))
+        InlineQueue(
+            queue = queue,
+            currentIndex = queueIndex,
+            autoplayEnabled = autoplayEnabled,
+            controlsLocked = rememberControlsLocked(),
+            hazeState = haze,
+            onJumpTo = onJumpTo,
+            onRemove = onRemove,
+            onMove = onMove,
+            onClear = onClear,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
