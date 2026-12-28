@@ -3,6 +3,9 @@ package com.music.ondelo.desktop.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -113,8 +116,17 @@ private fun String.withUnit(artist: ArtistPage): String =
 @Composable
 private fun About(text: String) {
     var expanded by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(ink(0.07f)).clickable { expanded = !expanded }.padding(14.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Gutter, vertical = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(ink(if (hovered) 0.11f else 0.07f))
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null) { expanded = !expanded }
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text("About", style = MaterialTheme.typography.titleSmall, color = Color.White)

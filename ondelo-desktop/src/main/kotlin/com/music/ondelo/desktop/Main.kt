@@ -128,7 +128,7 @@ private fun FrameWindowScope.rememberChrome(titleBar: WindowDecorations.CustomTi
         Chrome(macOs = isMacOs, captionInset = captionInset) { modifier, content ->
             // On Windows the system moves the window itself, which is what lets it snap and maximize;
             // Linux keeps its own title bar, and dragging the page as well would only surprise.
-            if (isMacOs) WindowDraggableArea(modifier) { Box(modifier, content = content) } else Box(modifier, content = content)
+            if (isMacOs) WindowDraggableArea(modifier) { Box(Modifier.fillMaxSize(), content = content) } else Box(modifier, content = content)
         }
     }
 }
@@ -138,7 +138,7 @@ private fun FrameWindowScope.rememberChrome(titleBar: WindowDecorations.CustomTi
  * Windows 11 still rounds its corners, draws its shadow and lets it snap, and draws the window's buttons itself.
  */
 private fun FrameWindowScope.runUnderWindowsTitleBar(): WindowDecorations.CustomTitleBar? {
-    window.background = AwtColor(0x0B, 0x0B, 0x0D)
+    window.background = AwtColor(0, 0, 0)
     val decorations = JBR.getWindowDecorations() ?: return null
     val bar = decorations.createCustomTitleBar()
     bar.height = ToolbarHeight.value
@@ -190,7 +190,7 @@ private fun FrameWindowScope.runUnderTitleBar() {
     window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
     window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
     window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
-    window.background = AwtColor(0x0B, 0x0B, 0x0D)
+    window.background = AwtColor(0, 0, 0)
     // Null on any Java but the JetBrains Runtime.
     val decorations = JBR.getWindowDecorations() ?: return
     val bar = decorations.createCustomTitleBar()

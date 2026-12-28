@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -88,8 +89,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import coil3.compose.AsyncImage
 import com.music.ondelo.data.model.ShelfItem
@@ -205,12 +210,15 @@ internal fun GlassDisc(
 
 @Composable
 internal fun PlayPill(enabled: Boolean = true, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Row(
         modifier = Modifier
             .height(42.dp)
             .clip(CircleShape)
-            .background(ink(if (enabled) 1f else 0.4f))
-            .clickable(enabled = enabled, onClick = onClick)
+            .background(ink(if (!enabled) 0.4f else if (hovered) 0.90f else 1f))
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(start = 20.dp, end = 26.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -230,19 +238,28 @@ internal fun PillButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     val content = if (primary) Color.Black else Color.White
+    val contentAlpha = if (enabled || primary) 1f else 0.4f
+    val bg = when {
+        primary -> ink(if (!enabled) 0.4f else if (hovered) 0.90f else 1f)
+        hovered && enabled -> ink(0.18f)
+        else -> ink(0.12f)
+    }
     Row(
         modifier = modifier
             .height(34.dp)
             .clip(CircleShape)
-            .background(if (primary) ink(if (enabled) 1f else 0.4f) else ink(0.12f))
-            .clickable(enabled = enabled, onClick = onClick)
+            .background(bg)
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = if (enabled || primary) 1f else 0.4f), maxLines = 1)
+        if (icon != null) Icon(icon, contentDescription = null, tint = content.copy(alpha = contentAlpha), modifier = Modifier.size(16.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = contentAlpha), maxLines = 1)
     }
 }
 
@@ -251,14 +268,17 @@ internal fun PillButton(
 internal fun PillSwitch(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     Row(modifier.clip(CircleShape).background(ink(0.1f)).padding(3.dp)) {
         options.forEachIndexed { index, label ->
+            val interaction = remember { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
-                color = ink(if (index == selected) 1f else 0.65f),
+                color = ink(if (index == selected) 1f else if (hovered) 0.85f else 0.65f),
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(ink(if (index == selected) 0.2f else 0f))
-                    .clickable { onSelect(index) }
+                    .background(ink(if (index == selected) 0.2f else if (hovered) 0.08f else 0f))
+                    .hoverable(interaction)
+                    .clickable(interactionSource = interaction, indication = null) { onSelect(index) }
                     .padding(horizontal = 16.dp, vertical = 6.dp),
             )
         }
@@ -268,6 +288,8 @@ internal fun PillSwitch(options: List<String>, selected: Int, modifier: Modifier
 /** Filter chips and the like: one line of capsules, the chosen one white. */
 @Composable
 internal fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Text(
         label,
         style = MaterialTheme.typography.labelLarge,
@@ -275,8 +297,9 @@ internal fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
         maxLines = 1,
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (selected) Color.White else ink(0.1f))
-            .clickable(onClick = onClick)
+            .background(if (selected) Color.White else ink(if (hovered) 0.16f else 0.1f))
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }
@@ -335,9 +358,33 @@ private fun Tip(text: String, modifier: Modifier = Modifier, content: @Composabl
     ) {
         content()
         if (visible && windowFocused) {
+            val gapPx = with(density) { 6.dp.roundToPx() }
+            val marginPx = with(density) { 8.dp.roundToPx() }
+            val provider = remember(gapPx, marginPx) {
+                object : PopupPositionProvider {
+                    override fun calculatePosition(
+                        anchorBounds: IntRect,
+                        windowSize: IntSize,
+                        layoutDirection: LayoutDirection,
+                        popupContentSize: IntSize,
+                    ): IntOffset {
+                        val x = (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2)
+                            .coerceIn(marginPx, (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx))
+                        val aboveY = anchorBounds.top - popupContentSize.height - gapPx
+                        val y = if (aboveY >= marginPx) {
+                            aboveY
+                        } else {
+                            (anchorBounds.bottom + gapPx).coerceIn(
+                                marginPx,
+                                (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx),
+                            )
+                        }
+                        return IntOffset(x, y)
+                    }
+                }
+            }
             Popup(
-                alignment = Alignment.TopCenter,
-                offset = IntOffset(0, -with(density) { 36.dp.roundToPx() }),
+                popupPositionProvider = provider,
                 properties = PopupProperties(focusable = false),
             ) {
                 Text(
@@ -346,8 +393,8 @@ private fun Tip(text: String, modifier: Modifier = Modifier, content: @Composabl
                     color = Color.White,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFF2C2C2E))
-                        .border(1.dp, ink(0.14f), RoundedCornerShape(6.dp))
+                        .background(Color(0xEB222226))
+                        .border(1.dp, ink(0.16f), RoundedCornerShape(6.dp))
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                 )
             }
@@ -442,7 +489,8 @@ internal fun InputField(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(ink(0.1f))
+            .background(ink(if (focused) 0.13f else 0.1f))
+            .border(1.dp, ink(if (focused) 0.38f else 0.12f), RoundedCornerShape(10.dp))
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -545,8 +593,16 @@ internal fun SongRow(
 
 @Composable
 internal fun ItemCard(item: ShelfItem, modifier: Modifier = Modifier, circle: Boolean = false, aspect: Float = 1f, onMenu: (() -> Unit)? = null, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Column(
-        modifier = modifier.contextClick(onMenu).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(ink(if (hovered) 0.06f else 0f))
+            .contextClick(onMenu)
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(4.dp),
         horizontalAlignment = if (circle) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Cover(item.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(aspect), pixels = 400, corner = 10.dp, circle = circle)
@@ -557,6 +613,17 @@ internal fun ItemCard(item: ShelfItem, modifier: Modifier = Modifier, circle: Bo
         }
     }
 }
+
+@Composable
+internal fun CardGroup(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (title != null) Text(title, style = MaterialTheme.typography.labelMedium, color = ink(0.62f), modifier = Modifier.padding(start = 14.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ink(0.07f)), content = content)
+    }
+}
+
+@Composable
+internal fun CardDivider() = Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(ink(0.09f)))
 
 /** With [onOpen], an arrow after the words, and a click leads to the rest. */
 @Composable
@@ -626,14 +693,17 @@ internal object ShelfArrows : ShelfRowChrome {
 
     @Composable
     private fun Arrow(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+        val interaction = remember { MutableInteractionSource() }
+        val hovered by interaction.collectIsHoveredAsState()
         Box(
             modifier
                 .padding(horizontal = 8.dp)
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(Color(0xE61C1C1E))
-                .border(1.dp, ink(0.16f), CircleShape)
-                .clickable(onClick = onClick),
+                .background(if (hovered) Color(0xF028282C) else Color(0xE01A1A1E))
+                .border(1.dp, ink(if (hovered) 0.24f else 0.14f), CircleShape)
+                .hoverable(interaction)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(22.dp))

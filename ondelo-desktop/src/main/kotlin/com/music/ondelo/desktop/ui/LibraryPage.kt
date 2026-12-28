@@ -103,6 +103,6 @@ private fun ListRow(label: String, icon: ImageVector, count: Int = 0, onClick: (
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.weight(1f))
         if (count > 0) Text("$count", style = MaterialTheme.typography.bodyMedium, color = ink(0.55f))
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.35f), modifier = Modifier.size(20.dp))
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.42f), modifier = Modifier.size(20.dp))
     }
 }

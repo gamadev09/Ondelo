@@ -177,7 +177,12 @@ internal fun RepeatButton(app: AppState, size: Dp) {
             anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
         },
     ) {
-        IconAction(icon, "Repeat, Shuffle and Autoplay", size = size) { open = true }
+        IconAction(
+            icon,
+            "Repeat, Shuffle and Autoplay",
+            size = size,
+            active = open || app.repeat != RepeatMode.Off || app.shuffle || app.autoMix,
+        ) { open = true }
         GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 230.dp) {
             MenuCaption("Repeat")
             RepeatMode.entries.forEach { mode -> MenuRow(mode.name, checked = app.repeat == mode) { app.changeRepeat(mode); open = false } }
@@ -213,6 +218,7 @@ internal fun VolumeSlider(app: AppState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun VolumeButton(app: AppState) {
+    val volume by app.player.volume.collectAsState()
     var open by remember { mutableStateOf(false) }
     var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
     Box(
@@ -221,7 +227,12 @@ private fun VolumeButton(app: AppState) {
             anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
         },
     ) {
-        IconAction(Icons.AutoMirrored.Rounded.VolumeUp, "Volume", size = 18.dp, active = open) { open = true }
+        IconAction(
+            if (volume == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+            if (volume == 0) "Muted" else "Volume",
+            size = 18.dp,
+            active = open,
+        ) { open = true }
         GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 220.dp) { VolumeSlider(app, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) }
     }
 }

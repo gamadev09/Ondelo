@@ -149,6 +149,7 @@ private fun Entry(label: String, selected: Boolean, icon: @Composable (Color) ->
 private fun AccountRow(app: AppState) {
     val account by app.auth.account.collectAsState()
     val expired by app.auth.expired.collectAsState()
+    val s = DesktopI18n.current
     var menu by remember { mutableStateOf(false) }
     var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
     Box(
@@ -160,19 +161,19 @@ private fun AccountRow(app: AppState) {
             },
     ) {
         if (app.signedIn) {
-            Entry(account?.name ?: "Signed in", selected = false, icon = { Cover(account?.thumbnailUrl, Modifier.size(24.dp), 80, circle = true) }) { menu = true }
+            Entry(account?.name ?: s.signedIn, selected = false, icon = { Cover(account?.thumbnailUrl, Modifier.size(24.dp), 80, circle = true) }) { menu = true }
         } else if (expired) {
             val label = account?.let { "${it.name}: Log In Again" } ?: "Log In Again"
             Entry(label, selected = false, icon = { tint -> account?.thumbnailUrl?.let { Cover(it, Modifier.size(24.dp), 80, circle = true) } ?: EntryIcon(Icons.Rounded.AccountCircle, tint) }, onClick = app::startSignIn)
         } else {
-            Entry("Sign In", selected = false, icon = { EntryIcon(Icons.Rounded.AccountCircle, it) }, onClick = app::startSignIn)
+            Entry(s.signIn, selected = false, icon = { EntryIcon(Icons.Rounded.AccountCircle, it) }, onClick = app::startSignIn)
         }
         GlassMenu(menu, onDismiss = { menu = false }, anchorBounds = anchorBounds, width = 220.dp) {
             account?.email?.takeIf { it.isNotBlank() }?.let { MenuCaption(it) }
-            MenuRow(DesktopI18n.current.settings, Icons.Rounded.Settings) { menu = false; app.settingsOpen = true }
+            MenuRow(s.settings, Icons.Rounded.Settings) { menu = false; app.settingsOpen = true }
             MenuDivider()
             MenuRow("Switch Account…", Icons.Rounded.SwitchAccount) { menu = false; app.startSignIn() }
-            MenuRow("Sign Out", Icons.AutoMirrored.Rounded.Logout) { menu = false; app.auth.signOut() }
+            MenuRow(s.signOut, Icons.AutoMirrored.Rounded.Logout) { menu = false; app.auth.signOut() }
         }
     }
 }

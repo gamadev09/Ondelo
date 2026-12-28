@@ -25,9 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -143,7 +143,7 @@ internal fun FullPlayer(
                 fun toggle(which: Drawer) { pane = if (pane == which) null else which }
                 GlassDisc("Lyrics", BitChordIcons.LyricsQuote, active = pane == Drawer.Lyrics) { toggle(Drawer.Lyrics) }
                 GlassDisc("Queue", BitChordIcons.Queue, active = pane == Drawer.Queue) { toggle(Drawer.Queue) }
-                GlassDisc("Settings", Icons.Outlined.Settings, active = app.settingsOpen) { app.settingsOpen = true }
+                GlassDisc("Settings", Icons.Rounded.Settings, active = app.settingsOpen) { app.settingsOpen = true }
                 GlassDisc("Close Now Playing", Icons.Rounded.KeyboardArrowDown) { app.fullPlayer = false }
             }
             app.songMenu?.let { menuSong ->

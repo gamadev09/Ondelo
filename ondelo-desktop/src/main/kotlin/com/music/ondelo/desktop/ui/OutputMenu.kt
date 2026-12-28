@@ -63,7 +63,7 @@ internal fun OutputButton(app: AppState, size: Dp, showsVolume: Boolean = false)
             anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
         },
     ) {
-        IconAction(BitChordIcons.AirPlay, "Output", size = size, active = away) { open = true }
+        IconAction(BitChordIcons.AirPlay, "Output", size = size, active = away || open) { open = true }
         GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 270.dp) {
             if (showsVolume) {
                 VolumeSlider(app, Modifier.fillMaxWidth().padding(horizontal = 12.dp))

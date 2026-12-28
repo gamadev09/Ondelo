@@ -2,6 +2,9 @@ package com.music.ondelo.desktop.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,15 +110,10 @@ private fun Sources(lyrics: LyricsState, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Group(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (title != null) Text(title, style = MaterialTheme.typography.labelMedium, color = ink(0.55f), modifier = Modifier.padding(start = 14.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ink(0.07f)), content = content)
-    }
-}
+private fun Group(title: String? = null, content: @Composable ColumnScope.() -> Unit) = CardGroup(title, content)
 
 @Composable
-private fun Line() = Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(ink(0.08f)))
+private fun Line() = CardDivider()
 
 @Composable
 private fun ControlRow(label: String, trailing: @Composable () -> Unit) {
@@ -128,10 +126,16 @@ private fun ControlRow(label: String, trailing: @Composable () -> Unit) {
 /** [leads] puts an arrow at the end, for a row that opens another screen. */
 @Composable
 private fun OptionRow(label: String, value: String? = null, leads: Boolean = false, onClick: (() -> Unit)? = null) {
-    Box(Modifier.clickable(enabled = onClick != null) { onClick?.invoke() }) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(
+        Modifier
+            .background(ink(if (hovered && onClick != null) 0.07f else 0f))
+            .then(if (onClick != null) Modifier.hoverable(interaction).clickable(interactionSource = interaction, indication = null, onClick = onClick) else Modifier),
+    ) {
         ControlRow(label, trailing = {
-            if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = ink(0.6f), modifier = Modifier.padding(end = if (leads) 0.dp else 4.dp))
-            if (leads) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.4f), modifier = Modifier.size(20.dp))
+            if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = ink(0.62f), modifier = Modifier.padding(end = if (leads) 0.dp else 4.dp))
+            if (leads) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.42f), modifier = Modifier.size(20.dp))
         })
     }
 }
@@ -140,10 +144,20 @@ private fun OptionRow(label: String, value: String? = null, leads: Boolean = fal
 private fun <T> Choices(all: List<T>, chosen: T, label: (T) -> String, detail: (T) -> String? = { null }, onChoose: (T) -> Unit) {
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp).clip(RoundedCornerShape(12.dp)).background(ink(0.07f))) {
         items(all) { choice ->
-            Row(Modifier.fillMaxWidth().clickable { onChoose(choice) }.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            val interaction = remember { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(ink(if (hovered) 0.08f else 0f))
+                    .hoverable(interaction)
+                    .clickable(interactionSource = interaction, indication = null) { onChoose(choice) }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(label(choice), style = MaterialTheme.typography.bodyMedium, color = Color.White)
-                    detail(choice)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink(0.55f)) }
+                    detail(choice)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink(0.62f)) }
                 }
                 if (choice == chosen) Icon(Icons.Rounded.Check, contentDescription = "Chosen", tint = Color.White, modifier = Modifier.size(18.dp))
             }

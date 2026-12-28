@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -196,7 +196,7 @@ private fun SongTile(app: AppState, song: Song, modifier: Modifier, onClick: () 
         song.durationText?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink(0.5f), modifier = Modifier.padding(end = 4.dp)) }
         val saved = downloads.any { it.videoId == song.videoId }
         val busy = song.videoId in downloading
-        IconAction(if (saved) Icons.Rounded.Check else Icons.Rounded.ArrowDownward, if (saved) "Downloaded" else if (busy) "Downloading…" else "Download", size = 16.dp, enabled = !saved && !busy) { app.download(song) }
+        IconAction(if (saved) Icons.Rounded.Check else Icons.Rounded.FileDownload, if (saved) "Downloaded" else if (busy) "Downloading…" else "Download", size = 16.dp, enabled = !saved && !busy) { app.download(song) }
         val liked = app.isLiked(song)
         IconAction(if (liked) BitChordIcons.Check else BitChordIcons.Plus, if (liked) "Remove From Liked" else "Like", size = 16.dp) { app.toggleLike(song) }
         IconAction(Icons.Rounded.MoreHoriz, "More", size = 17.dp, onClick = menu)
