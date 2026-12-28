@@ -3,7 +3,10 @@ package com.music.ondelo.ui.screens
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.border
+import com.music.ondelo.ui.components.GLASS_EDGE_WIDTH
+import com.music.ondelo.ui.components.glassEdgeColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -372,9 +375,9 @@ internal fun LazyListScope.localFolderItems(
                 ArtistGridCard(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
             }
         } else {
-            items(groups, key = { it.browseId }) { group ->
+            itemsIndexed(groups, key = { _, group -> group.browseId }) { index, group ->
                 ArtistRow(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
-                FolderDivider(palette)
+                if (index < groups.lastIndex) FolderDivider(palette)
             }
         }
 
@@ -389,7 +392,7 @@ internal fun LazyListScope.localFolderItems(
                 )
             }
         } else {
-            items(groups, key = { it.browseId }) { group ->
+            itemsIndexed(groups, key = { _, group -> group.browseId }) { index, group ->
                 AlbumRow(
                     group = group,
                     palette = palette,
@@ -397,7 +400,7 @@ internal fun LazyListScope.localFolderItems(
                     onClick = groupClick,
                     onLongPress = { groupHold(group) },
                 )
-                FolderDivider(palette)
+                if (index < groups.lastIndex) FolderDivider(palette)
             }
         }
     }
@@ -818,13 +821,16 @@ internal fun LocalFolderSelectionBar(
     val allSelected = songs.isNotEmpty() && songs.all { it.videoId in state.selectedIds }
     fun chosen() = songs.filter { it.videoId in state.selectedIds }.also { state.clear() }
     val shape = RoundedCornerShape(14.dp)
-    val dark = isSystemInDarkTheme()
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val barColor = MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.94f else 0.96f)
+    val barContent = MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
-            .shadow(10.dp, shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant, shape)
+            .shadow(8.dp, shape)
+            .background(barColor, shape)
+            .border(GLASS_EDGE_WIDTH, glassEdgeColor(), shape)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -832,14 +838,14 @@ internal fun LocalFolderSelectionBar(
             Icon(
                 Icons.Rounded.Check,
                 contentDescription = stringResource(R.string.select_all),
-                tint = if (dark) Color.White else MaterialTheme.colorScheme.primary,
+                tint = barContent.copy(alpha = if (allSelected) 0.38f else 1f),
                 modifier = Modifier.size(20.dp),
             )
         }
         Text(
             text = "$count ${stringResource(R.string.selected)}",
             style = MaterialTheme.typography.titleSmall,
-            color = if (dark) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = barContent,
             modifier = Modifier.weight(1f),
         )
         folder.onUpload?.let { upload ->

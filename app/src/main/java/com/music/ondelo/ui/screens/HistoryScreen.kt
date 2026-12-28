@@ -55,6 +55,9 @@ fun HistoryScreen(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
+        item(key = "history:title") {
+            SettingsPageTitle(stringResource(R.string.history))
+        }
         if (onOpenReplay != null) item(key = "history:replay") {
             SettingsGroup(topSpacing = 8.dp) {
                 SettingsRow(

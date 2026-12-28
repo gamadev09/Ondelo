@@ -69,6 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.ondelo.data.settings.AppSettings
 import com.music.ondelo.R
 import com.music.ondelo.sharedui.resources.Res
 import com.music.ondelo.sharedui.resources.ic_google_g
@@ -105,6 +107,7 @@ fun OnboardingScreen(
 ) {
     var page by rememberSaveable { mutableIntStateOf(PAGE_NAME) }
     var name by rememberSaveable { mutableStateOf(initialName) }
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
 
     BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
@@ -123,6 +126,15 @@ fun OnboardingScreen(
             // away, which is where a thumb goes to dismiss one.
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
     ) {
+        if (!reduceAnimation) {
+            val activePalettes = if (page == PAGE_CONNECT) ConnectPalettes else WelcomeMeshPalettes
+            MeshGradientBackground(
+                palette = cyclingMeshPalette(activePalettes, MESH_CYCLE_MILLIS),
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Dark readability scrim so white onboarding copy and buttons keep high contrast.
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
+        }
 
         AnimatedContent(
             targetState = page,

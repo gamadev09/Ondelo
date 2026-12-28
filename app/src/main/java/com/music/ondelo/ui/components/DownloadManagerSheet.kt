@@ -217,14 +217,18 @@ fun DownloadManagerPage(
     ) {
         item(key = "header") {
             Column(Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.downloads),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // The title is the bar's, in the same style as the new-playlist
-                    // form's; a second one here would only repeat it.
                     Text(
                         text = session.summary(),
                         style = MaterialTheme.typography.bodyMedium,

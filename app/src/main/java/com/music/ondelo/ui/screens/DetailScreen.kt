@@ -171,7 +171,10 @@ import com.music.ondelo.ui.components.libraryGrid
 import com.music.ondelo.ui.components.lightweightLiquidGlass
 import com.music.ondelo.ui.components.thumbnailBorder
 import com.music.ondelo.ui.components.detailSkeleton
+import com.music.ondelo.ui.components.GLASS_EDGE_WIDTH
+import com.music.ondelo.ui.components.glassEdgeColor
 import com.music.ondelo.ui.components.topBarContentPadding
+import com.music.ondelo.ui.components.topBarHeight
 import com.music.ondelo.ui.components.trackColumnWidth
 import com.music.ondelo.ui.haptics.Haptic
 import com.music.ondelo.ui.haptics.rememberHaptics
@@ -1181,12 +1184,13 @@ private fun ReleaseHeader(
                     modifier = Modifier.weight(1f),
                 )
                 val pillShape = RoundedCornerShape(percent = 50)
+                val pillInk = MaterialTheme.colorScheme.onSurface
                 Row(
                     modifier = Modifier
                         .height(RELEASE_SIDE_BUTTON)
                         .clip(pillShape)
-                        .background(Color.White.copy(alpha = 0.10f), pillShape)
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), pillShape)
+                        .background(pillInk.copy(alpha = 0.10f), pillShape)
+                        .border(GLASS_EDGE_WIDTH, glassEdgeColor(), pillShape)
                         .padding(horizontal = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1200,7 +1204,7 @@ private fun ReleaseHeader(
                                 } else {
                                     stringResource(R.string.add_to_library)
                                 },
-                                tint = Color.White,
+                                tint = pillInk,
                                 modifier = Modifier.size(22.dp),
                             )
                         }
@@ -1209,7 +1213,7 @@ private fun ReleaseHeader(
                             Icon(
                                 imageVector = BitChordIcons.Plus,
                                 contentDescription = stringResource(R.string.add_to_library),
-                                tint = Color.White.copy(alpha = 0.4f),
+                                tint = pillInk.copy(alpha = 0.4f),
                                 modifier = Modifier.size(22.dp),
                             )
                         }
@@ -1219,7 +1223,7 @@ private fun ReleaseHeader(
                             Icon(
                                 imageVector = Icons.Rounded.Download,
                                 contentDescription = stringResource(R.string.download),
-                                tint = Color.White,
+                                tint = pillInk,
                                 modifier = Modifier.size(22.dp),
                             )
                         }
@@ -1269,8 +1273,8 @@ private fun DetailSearchField(
             .padding(bottom = 10.dp)
             .height(46.dp)
             .clip(PILL_SHAPE)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), PILL_SHAPE)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .border(GLASS_EDGE_WIDTH, glassEdgeColor(), PILL_SHAPE)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1503,7 +1507,7 @@ private fun PageBackground(
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val art = heroUrl ?: page.thumbnailUrl.artworkAt(HEADER_ART_PX)
 
-    val topClearance = 88.dp
+    val topClearance = topBarHeight()
     Box(modifier.clipToBounds()) {
         Box(
             Modifier
@@ -1687,19 +1691,20 @@ private fun ActionPill(
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
     val haptics = rememberHaptics()
-    val content = if (filled) Color.Black else MaterialTheme.colorScheme.onSurface
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val content = if (filled) MaterialTheme.colorScheme.surface else onSurface
     Row(
         modifier = modifier
             .height(size)
             .clip(CircleShape)
             .then(
                 if (filled) {
-                    Modifier.background(Color.White)
+                    Modifier.background(onSurface)
                 } else {
                     Modifier
-                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+                        .background(onSurface.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
                         .liquidGlassRim(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+                        .border(GLASS_EDGE_WIDTH, glassEdgeColor(), CircleShape)
                 },
             )
             .clickable {
@@ -1798,16 +1803,17 @@ private fun CircleIconButton(
     enabled: Boolean = true,
 ) {
     val haptics = rememberHaptics()
+    val onSurface = MaterialTheme.colorScheme.onSurface
     Box(
         modifier = Modifier
             .size(size)
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+            .background(onSurface.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
             // The glass rim the floating bars wear, with Liquid Glass on. Rim
             // only: over the page's flat tint a blurred fill would look the same.
             .liquidGlassRim(CircleShape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+            .border(GLASS_EDGE_WIDTH, glassEdgeColor(), CircleShape)
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -2203,7 +2209,7 @@ private fun TopReleaseCard(
             modifier = Modifier
                 .size(96.dp)
                 .clip(coverShape)
-                .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_COVER_EDGE_ALPHA), coverShape)
+                .border(GLASS_EDGE_WIDTH, glassEdgeColor(), coverShape)
                 .background(palette.elevated),
         )
         Spacer(Modifier.width(12.dp))
@@ -2378,6 +2384,14 @@ private fun ArtistShelfGridPage(
                 .fillMaxSize()
                 .padding(horizontal = PAGE_GUTTER),
         ) {
+            item(key = "artist-shelf:title", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = shelf.title,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = palette.onBackground,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 14.dp),
+                )
+            }
             gridItemsIndexed(
                 items = shelf.items,
                 key = { idx, _ -> gridKeys[idx] },
