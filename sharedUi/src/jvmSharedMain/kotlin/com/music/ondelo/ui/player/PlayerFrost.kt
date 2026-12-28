@@ -147,7 +147,7 @@ fun Modifier.playerMenuSurface(
             frost != null -> with(frost) { Modifier.frostPanel(shape, MenuFrostDark.copy(alpha = slabAlpha)) }
             else -> Modifier.liveMenuFrost(hazeState!!, MenuFrostDark, slabAlpha)
         },
-    )
+    ).border(0.5.dp, Color.White.copy(alpha = 0.12f), shape)
 }
 
 /**

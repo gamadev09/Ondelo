@@ -742,7 +742,11 @@ internal fun SingleRowPlaybackControls(
                 Icon(
                     imageVector = output.icon,
                     contentDescription = stringResource(Res.string.audio_output),
-                    tint = if (output.active) Color.White else chromeWhite(0.86f),
+                    tint = when {
+                        output.active -> Color.White
+                        chrome -> brightRowInk()
+                        else -> chromeWhite(0.86f)
+                    },
                     modifier = Modifier
                         .size(output.size)
                         .then(if (!output.active) Modifier.brightRowChrome(chrome) else Modifier),
@@ -767,7 +771,11 @@ internal fun SingleRowPlaybackControls(
                 Icon(
                     imageVector = BitChordIcons.LyricsQuote,
                     contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
-                    tint = if (lyricsOpen) Color.White else chromeWhite(0.82f),
+                    tint = when {
+                        lyricsOpen -> Color.White
+                        chrome -> brightRowInk()
+                        else -> chromeWhite(0.82f)
+                    },
                     modifier = Modifier
                         .size(23.dp)
                         .then(if (!lyricsOpen) Modifier.brightRowChrome(chrome) else Modifier),
@@ -865,7 +873,7 @@ internal fun SingleRowPlaybackControls(
                         else -> Icon(
                             imageVector = BitChordIcons.Repeat,
                             contentDescription = stringResource(Res.string.repeat_off),
-                            tint = optionTint,
+                            tint = if (chrome) brightRowInk() else optionTint,
                             modifier = Modifier
                                 .size(23.dp)
                                 .brightRowChrome(chrome),
@@ -969,7 +977,11 @@ internal fun SingleRowPlaybackControls(
                 Icon(
                     imageVector = output.icon,
                     contentDescription = stringResource(Res.string.audio_output),
-                    tint = if (output.active) Color.White else chromeWhite(0.86f),
+                    tint = when {
+                        output.active -> Color.White
+                        chrome -> brightRowInk()
+                        else -> chromeWhite(0.86f)
+                    },
                     modifier = Modifier
                         .size(output.size)
                         .then(if (!output.active) Modifier.brightRowChrome(chrome) else Modifier),
@@ -1141,8 +1153,8 @@ internal fun PlayerGlassActionRow(
                     1 -> Row(
                         modifier = Modifier
                             .clip(pillShape)
-                            .background(Color.White.copy(alpha = 0.14f))
-                            .border(1.dp, Color.White.copy(alpha = 0.22f), pillShape)
+                            .background(Color.Black.copy(alpha = 0.36f))
+                            .glassRim(pillShape)
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1218,21 +1230,34 @@ internal fun CircleGlyphContainer(
     active: Boolean,
     enabled: Boolean = true,
     onClick: () -> Unit,
+    accentColor: Color = Color.White,
     haptic: Haptic? = Haptic.Tap,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val haptics = rememberHaptics()
-    val discAlphaState = animateFloatAsState(
-        targetValue = if (active) 0.36f else 0.14f,
+    val hasAccent = active && accentColor != Color.White
+    val fillAlpha by animateFloatAsState(
+        targetValue = when {
+            hasAccent -> 0.48f
+            active -> 0.48f
+            else -> 0.34f
+        },
         label = "glyphDisc",
     )
+    val fillColor = if (hasAccent) {
+        accentColor.copy(alpha = fillAlpha)
+    } else if (active) {
+        Color.White.copy(alpha = 0.30f)
+    } else {
+        Color.Black.copy(alpha = fillAlpha)
+    }
     Box(
         modifier = modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = discAlphaState.value))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .background(fillColor)
+            .glassRim(CircleShape)
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1249,7 +1274,7 @@ internal fun CircleGlyphContainer(
 
 /**
  * Circular utility disc button placed in the utility row above the seekbar,
- * reusing [CircleGlyphContainer] (`vibrantChrome`, [discFill], `glassRim`).
+ * reusing [CircleGlyphContainer] with un-washed active accent fill and `glassRim`.
  */
 @Composable
 internal fun UtilityDiscButton(
@@ -1262,8 +1287,9 @@ internal fun UtilityDiscButton(
 ) {
     CircleGlyphContainer(
         active = active,
+        accentColor = accentColor,
         onClick = onClick,
-        modifier = modifier.clip(CircleShape).activeFill(active, accentColor),
+        modifier = modifier,
     ) {
         // White on the cover's colour, as the chord controls: the colour as an icon can
         // vanish into a backdrop of about the same brightness, animated artwork above all.
@@ -1633,11 +1659,11 @@ private fun sliderChromeInk(): Color =
 private const val SLIDER_TRACK_ALPHA = 0.6f
 
 /** Played, unplayed and the Automix window, in the bars' ink. */
-private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
+internal data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
 
 /** Null where the bars are drawn as they always were. */
 @Composable
-private fun sliderInk(): SliderInk? =
+internal fun sliderInk(): SliderInk? =
     if (LocalPlayerChrome.current && SLIDERS_DODGED) {
         SliderInk(
             active = sliderChromeInk(),
@@ -2094,7 +2120,7 @@ private fun OutputPartyPill(
             Text(
                 text = deviceLabel,
                 style = MaterialTheme.typography.labelSmall,
-                color = brightRowInk(),
+                color = if (chrome) brightRowInk() else chromeWhite(0.80f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -2993,6 +3019,19 @@ private fun ShimmerText(
     ),
     baseAlpha: Float = 0.55f,
 ) {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val tint = Color.White.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
+    if (reduceAnimation) {
+        Text(
+            text = text,
+            style = style,
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier,
+        )
+        return
+    }
     val transition = rememberInfiniteTransition(label = "lossless-shimmer")
     val progress = transition.animateFloat(
         initialValue = 0f,
@@ -3003,7 +3042,6 @@ private fun ShimmerText(
         ),
         label = "lossless-shimmer-progress",
     )
-    val tint = Color.White.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
     val baseColor = chromeWhite(baseAlpha)
     val colorStops = remember(baseColor, tint) {
         arrayOf(0f to baseColor, 0.5f to tint, 1f to baseColor)

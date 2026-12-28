@@ -1720,13 +1720,15 @@ internal fun VocalLevelSliderBar(
                 color = chromeWhite(0.78f),
                 maxLines = 1,
             )
+            val ink = sliderInk()
             ThinSlider(
                 value = { gain },
                 onValueChange = { v -> controller.setVocalGain(v) },
                 idleHeight = 6.dp,
                 activeHeight = 10.dp,
-                activeColor = Color.White.copy(alpha = 0.92f),
-                inactiveColor = Color.White.copy(alpha = 0.24f),
+                activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
+                inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.24f),
+                vibrant = ink != null,
                 modifier = Modifier
                     .weight(1f)
                     .semantics {

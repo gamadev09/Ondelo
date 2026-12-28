@@ -570,11 +570,13 @@ internal fun LandscapeCredits(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
             Row(
                 modifier = Modifier
                     .clip(pillShape)
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), pillShape)
+                    .glassFrost(hazeState, flat = reduceDynamicBlur || overlayOpen())
+                    .background(Color.Black.copy(alpha = 0.24f))
+                    .glassRim(pillShape)
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,

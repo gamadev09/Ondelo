@@ -4346,11 +4346,14 @@ fun NowPlayingScreen(
                                                         val radius = size.height / 2f
                                                         val corner = CornerRadius(radius, radius)
                                                         drawRoundRect(
-                                                            color = Color.White.copy(alpha = 0.12f * pillAlpha),
+                                                            color = Color.Black.copy(alpha = 0.44f * pillAlpha),
                                                             cornerRadius = corner,
                                                         )
                                                         drawRoundRect(
-                                                            color = Color.White.copy(alpha = 0.22f * pillAlpha),
+                                                            brush = Brush.verticalGradient(
+                                                                0f to Color.White.copy(alpha = 0.40f * pillAlpha),
+                                                                1f to Color.White.copy(alpha = 0.14f * pillAlpha),
+                                                            ),
                                                             cornerRadius = corner,
                                                             style = Stroke(width = 1.dp.toPx()),
                                                         )

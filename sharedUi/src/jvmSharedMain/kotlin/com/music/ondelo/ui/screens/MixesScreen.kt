@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -224,6 +226,7 @@ private fun StationTile(
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val reduceDynamicBlur by com.music.ondelo.ui.player.PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -243,7 +246,7 @@ private fun StationTile(
                     scaleX = TILE_BLUR_OVERSCAN
                     scaleY = TILE_BLUR_OVERSCAN
                 }
-                .blur(TILE_BLUR_RADIUS),
+                .then(if (reduceDynamicBlur) Modifier else Modifier.blur(TILE_BLUR_RADIUS)),
         )
         // A light veil, so a pale wash still carries the white mark and name.
         Box(

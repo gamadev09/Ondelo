@@ -886,6 +886,7 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
             trackKey = trackKey,
             continuous = true,
             blurRadius = 24.dp,
+            paused = !LocalArtworkMotion.current,
         )
         Icon(
             imageVector = icon,
@@ -928,6 +929,7 @@ internal fun ShelfCard(
                         trackKey = "local:downloads",
                         continuous = true,
                         blurRadius = 24.dp,
+                        paused = !LocalArtworkMotion.current,
                     )
                     Icon(
                         imageVector = BitChordIcons.Download,
