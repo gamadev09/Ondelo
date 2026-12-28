@@ -654,14 +654,14 @@ internal fun CurrentLyricStrip(
                     trackKey = trackKey,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .align(align),
+                        .align(Alignment.CenterStart),
                 )
             } else {
                 LyricsLoadingLine(
                     text = loadingText,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .align(align),
+                        .align(Alignment.CenterStart),
                 )
             }
         }
