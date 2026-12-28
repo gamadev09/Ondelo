@@ -60,6 +60,7 @@ private const val MIX_FILTER = "@mix:lavfi=[bass=g=0:f=180]"
 private const val PLAN_AHEAD = 100.0
 
 /** Chunk size for upstream Range fetches so YouTube CDN never resets slow-drained TCP streams. */
+private const val INITIAL_RANGE_CHUNK_BYTES = 256L * 1024L
 private const val UPSTREAM_RANGE_CHUNK_BYTES = 512L * 1024L
 
 private val CONTENT_RANGE_TOTAL = Regex("""bytes\s+\d+-\d+/(\d+)""")
@@ -187,6 +188,9 @@ class DesktopAudioPlayer {
         val next = _queue.value.getOrNull(_queueIndex.value + 1)
         BetterCopies.keepOnly(listOfNotNull(song, next))
         improveJob = scope.launch {
+            // Let mpv resolve and start audio first without competing for bandwidth or StreamResolver.
+            delay(2_500L)
+            if (_currentSong.value?.videoId != song.videoId) return@launch
             DesktopLocalStore.cacheSongInVault(song)
             val file = fileFor(song)
             if (file != null) describe(song, file) else BetterCopies.fetch(song)?.let { changeOver(song, it) }
@@ -274,10 +278,11 @@ class DesktopAudioPlayer {
                     val dashIdx = rangeSpec?.indexOf('-') ?: -1
                     val reqStart = if (dashIdx > 0) rangeSpec!!.substring(0, dashIdx).trim().toLongOrNull() ?: 0L else 0L
                     val reqEnd = if (dashIdx >= 0) rangeSpec!!.substring(dashIdx + 1).trim().toLongOrNull() else null
+                    val firstSliceBytes = if (reqStart == 0L) INITIAL_RANGE_CHUNK_BYTES else UPSTREAM_RANGE_CHUNK_BYTES
                     val firstChunkEnd = if (reqEnd != null) {
-                        minOf(reqEnd, reqStart + UPSTREAM_RANGE_CHUNK_BYTES - 1L)
+                        minOf(reqEnd, reqStart + firstSliceBytes - 1L)
                     } else {
-                        reqStart + UPSTREAM_RANGE_CHUNK_BYTES - 1L
+                        reqStart + firstSliceBytes - 1L
                     }
                     val isHead = exchange.requestMethod.equals("HEAD", ignoreCase = true)
 
@@ -462,6 +467,8 @@ class DesktopAudioPlayer {
             "--audio-buffer=0.1",
             "--cache=yes",
             "--cache-pause=no",
+            "--demuxer-lavf-probesize=65536",
+            "--demuxer-lavf-analyzeduration=0.5",
             "--demuxer-readahead-secs=15",
             "--input-ipc-server=$socket",
             "--af=${fullAfFilter()}",
@@ -518,8 +525,8 @@ class DesktopAudioPlayer {
     private fun startPolling() {
         scope.launch {
             while (isActive) {
-                delay(if (_isPlaying.value) 60L else 400L)
-                if (_currentSong.value == null) continue
+                delay(if (_isPlaying.value) 120L else 400L)
+                if (_currentSong.value == null || playJob?.isActive == true) continue
                 if (DesktopCastController.isCasting || DesktopAirPlayController.isStreaming || DesktopDlnaController.isStreaming) {
                     continue
                 }
