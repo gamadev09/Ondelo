@@ -80,6 +80,7 @@ private val ButtonsTop = 44.dp
 internal fun FullPlayer(
     app: AppState,
     clip: ImageBitmap?,
+    playerGlass: HazeState = remember { HazeState() },
     onMorePositioned: (IntRect) -> Unit = {},
     onMoreToggle: (Song) -> Unit = { app.songMenu = if (app.songMenu != null) null else it },
 ) {
@@ -88,13 +89,10 @@ internal fun FullPlayer(
     var pane by rememberSaveable { mutableStateOf<Drawer?>(Drawer.Lyrics) }
     val shownPane = remember { mutableStateOf(Drawer.Lyrics) }
     pane?.let { shownPane.value = it }
-    val playerGlass = remember { HazeState() }
     // Takes every click, so nothing behind it answers.
-    CompositionLocalProvider(
-        LocalGlassSource provides playerGlass,
-    ) {
-        Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {}) {
-            ArtworkBackdrop(song.thumbnailUrl, clip, Modifier.hazeSource(playerGlass))
+    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {}) {
+        Box(Modifier.fillMaxSize().hazeSource(playerGlass)) {
+            ArtworkBackdrop(song.thumbnailUrl, clip)
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val windowWidth = maxWidth
                 val cover = min(maxWidth * (if (pane == null) 0.5f else 0.34f), maxHeight - 340.dp).coerceIn(180.dp, 620.dp)
@@ -123,8 +121,10 @@ internal fun FullPlayer(
                     }
                 }
             }
-            DragArea(Modifier.fillMaxWidth().height(buttonsTop)) {}
-            // Clear of the window's own caption buttons on Windows.
+        }
+        DragArea(Modifier.fillMaxWidth().height(buttonsTop)) {}
+        // Clear of the window's own caption buttons on Windows.
+        CompositionLocalProvider(LocalGlassSource provides playerGlass) {
             Row(Modifier.align(Alignment.TopEnd).padding(top = buttonsTop, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 fun toggle(which: Drawer) { pane = if (pane == which) null else which }
                 GlassDisc("Lyrics", BitChordIcons.LyricsQuote, active = pane == Drawer.Lyrics) { toggle(Drawer.Lyrics) }

@@ -84,7 +84,7 @@ internal fun SonoraApp(app: AppState) {
     val pointer = remember { arrayOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
     val appGlass = remember { HazeState() }
-    val overlayGlass = remember { HazeState() }
+    val playerGlass = remember { HazeState() }
     val menuHost = remember { GlassMenuHostState() }
     val panelHost = remember { PanelHostState() }
     val clip = rememberCoverClip(app)
@@ -120,12 +120,13 @@ internal fun SonoraApp(app: AppState) {
         ) {
             val song by app.player.currentSong.collectAsState()
             val fullPlayerVisible = app.fullPlayer && song != null
+            val activeGlass = if (fullPlayerVisible) playerGlass else appGlass
             var fullPlayerMoreBounds by remember { mutableStateOf(androidx.compose.ui.unit.IntRect.Zero) }
             var fullPlayerMenuFromMore by remember { mutableStateOf(false) }
             LaunchedEffect(app.songMenu) {
                 if (app.songMenu == null) fullPlayerMenuFromMore = false
             }
-            Box(Modifier.fillMaxSize().hazeSource(overlayGlass)) {
+            Box(Modifier.fillMaxSize()) {
                 Row {
                     AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Sidebar(app) }
                     PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
@@ -134,6 +135,7 @@ internal fun SonoraApp(app: AppState) {
                     FullPlayer(
                         app = app,
                         clip = clip,
+                        playerGlass = playerGlass,
                         onMorePositioned = { fullPlayerMoreBounds = it },
                         onMoreToggle = { currentSong ->
                             if (app.songMenu != null) {
@@ -162,18 +164,18 @@ internal fun SonoraApp(app: AppState) {
                     anchor = anchorOffset,
                     anchorTop = if (useMoreAnchor) fullPlayerMoreBounds.top else anchorOffset.y,
                     anchorBottom = if (useMoreAnchor) fullPlayerMoreBounds.bottom else anchorOffset.y,
-                    hazeState = overlayGlass,
+                    hazeState = activeGlass,
                     onDismiss = {
                         fullPlayerMenuFromMore = false
                         app.songMenu = null
                     },
                 )
             }
-            GlassMenuHost(menuHost, hazeState = overlayGlass)
+            GlassMenuHost(menuHost, hazeState = activeGlass)
             Dialogs(app)
             AirPlayPrompt()
-            PanelHost(panelHost, hazeState = overlayGlass)
-            Message(app, overlayGlass, Modifier.align(Alignment.TopCenter))
+            PanelHost(panelHost, hazeState = activeGlass)
+            Message(app, activeGlass, Modifier.align(Alignment.TopCenter))
         }
     }
 }
