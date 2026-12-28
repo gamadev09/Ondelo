@@ -128,7 +128,9 @@ internal fun SonoraApp(app: AppState) {
             }
             Box(Modifier.fillMaxSize()) {
                 Row {
-                    AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Sidebar(app) }
+                    AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                        Box(Modifier.hazeSource(appGlass)) { Sidebar(app) }
+                    }
                     PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
                 }
                 AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
