@@ -2,6 +2,7 @@ package com.music.ondelo.ui.components
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -111,7 +114,10 @@ fun TranslationLanguageDialog(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
-            ),
+            )
+            .safeDrawingPadding()
+            .imePadding()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -120,7 +126,7 @@ fun TranslationLanguageDialog(
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
+                        Modifier.background(glassSurfaceFallback())
                     } else {
                         Modifier.optimizedHazeEffect(
                             state = hazeState,
@@ -128,6 +134,7 @@ fun TranslationLanguageDialog(
                         )
                     },
                 )
+                .border(GLASS_EDGE_WIDTH, glassEdgeColor(), shape)
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },

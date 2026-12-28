@@ -2,6 +2,7 @@ package com.music.ondelo.ui.components
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -146,7 +147,7 @@ fun AppLanguageDialog(
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
+                        Modifier.background(glassSurfaceFallback())
                     } else {
                         Modifier.optimizedHazeEffect(
                             state = hazeState,
@@ -154,6 +155,7 @@ fun AppLanguageDialog(
                         )
                     },
                 )
+                .border(GLASS_EDGE_WIDTH, glassEdgeColor(), shape)
                 // Swallows the tap before it reaches the scrim behind, so
                 // touching the card itself never dismisses it.
                 .clickable(

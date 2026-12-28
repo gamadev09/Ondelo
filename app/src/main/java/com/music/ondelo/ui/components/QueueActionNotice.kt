@@ -62,18 +62,21 @@ fun QueueActionNoticeHost(
         modifier = modifier.fillMaxWidth(),
     ) { current ->
         if (current != null) {
+            val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+            val noticeShape = RoundedCornerShape(16.dp)
             Surface(
-                color = if (hazeState != null) Color.Transparent else Color(0xFF282828),
-                contentColor = Color.White,
-                shape = RoundedCornerShape(if (hazeState != null) 16.dp else 5.dp),
-                shadowElevation = if (hazeState != null) 0.dp else 4.dp,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shape = noticeShape,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp)
-                    .then(
-                        if (hazeState != null) Modifier.playerBarSurface(RoundedCornerShape(16.dp), hazeState)
-                        else Modifier,
+                    .chromeGlassSurface(
+                        shape = noticeShape,
+                        hazeState = hazeState,
+                        reduceDynamicBlur = reduceDynamicBlur,
                     )
                     .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
@@ -84,7 +87,7 @@ fun QueueActionNoticeHost(
                     Text(
                         text = current.message,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = if (hazeState != null) 0.75f else 1f),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f).padding(vertical = 16.dp),
                     )
                     if (actionLabel != null && onAction != null) {

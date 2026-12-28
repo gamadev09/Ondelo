@@ -1,6 +1,7 @@
 package com.music.ondelo.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -98,7 +99,8 @@ internal fun SongInfoDialog(
             Modifier
                 .width(ALERT_WIDTH)
                 .clip(RoundedCornerShape(ALERT_CORNER))
-                .background(MaterialTheme.colorScheme.surface),
+                .background(MaterialTheme.colorScheme.surface)
+                .border(GLASS_EDGE_WIDTH, glassEdgeColor(), RoundedCornerShape(ALERT_CORNER)),
         ) {
             Column(
                 Modifier

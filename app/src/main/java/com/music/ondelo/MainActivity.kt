@@ -4197,31 +4197,12 @@ private fun BitChordApp(
                             // the one thing a playlist or album card carries: a
                             // title.
                             if (route is AppRoute.LibraryShowAll) {
-                                Box {
-                                    IconButton(onClick = { librarySortMenuOpen = true }) {
-                                        Icon(
-                                            Icons.Rounded.Sort,
-                                            contentDescription = stringResource(R.string.sort_library),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                    com.music.ondelo.ui.components.FloatingCardMenu(
-                                        expanded = librarySortMenuOpen,
-                                        onDismissRequest = { librarySortMenuOpen = false },
-                                    ) {
-                                        LibrarySort.entries.forEach { option ->
-                                            DropdownMenuItem(
-                                                text = { Text(option.localizedLabel()) },
-                                                trailingIcon = if (option == librarySort) {
-                                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
-                                                } else null,
-                                                onClick = {
-                                                    AppSettings.setLibrarySort(option)
-                                                    librarySortMenuOpen = false
-                                                },
-                                            )
-                                        }
-                                    }
+                                IconButton(onClick = { librarySortMenuOpen = true }) {
+                                    Icon(
+                                        Icons.Rounded.Sort,
+                                        contentDescription = stringResource(R.string.sort_library),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
                             }
                             // Sort, only on an album or playlist page or a device
@@ -4459,7 +4440,7 @@ private fun BitChordApp(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    QueueActionNoticeHost(queueNotice)
+                    QueueActionNoticeHost(queueNotice, hazeState = hazeState)
                     player.song?.let { song ->
                         MiniPlayer(
                             song = song,
@@ -5797,6 +5778,25 @@ private fun BitChordApp(
             )
         }
 
+        if (librarySortMenuOpen) {
+            BackHandler { librarySortMenuOpen = false }
+            FrostedMenuPanel(
+                hazeState = hazeState,
+                onDismiss = { librarySortMenuOpen = false },
+            ) {
+                LibrarySort.entries.forEach { option ->
+                    FrostedMenuRow(
+                        label = option.localizedLabel(),
+                        checked = option == librarySort,
+                        onClick = {
+                            AppSettings.setLibrarySort(option)
+                            librarySortMenuOpen = false
+                        },
+                    )
+                }
+            }
+        }
+
         if (songSortMenuOpen) {
             BackHandler { songSortMenuOpen = false }
             FrostedSortMenu(
@@ -6325,7 +6325,7 @@ private fun FrostedMenuPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = MaterialTheme.shapes.extraLarge
+    val shape = RoundedCornerShape(28.dp)
     Box(
         Modifier
             .fillMaxSize()
@@ -6338,18 +6338,12 @@ private fun FrostedMenuPanel(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
             modifier = Modifier
-                .padding(top = 56.dp, end = 20.dp)
+                .padding(top = topBarHeight() + 4.dp, end = 20.dp)
                 .width(IntrinsicSize.Max)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
-                        )
-                    },
+                .chromeGlassSurface(
+                    shape = shape,
+                    hazeState = hazeState,
+                    reduceDynamicBlur = reduceDynamicBlur,
                 )
                 .clickable(onClick = {}),
         ) {

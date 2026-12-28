@@ -243,7 +243,12 @@ fun <T : Any> HeldContextMenu(
                     .pointerInput(Unit) {}
                     // The same frosted plate the held item sits on, so the
                     // item and its menu read as one thing lifted off the page.
-                    .iosMenuPanel(fillOverride = plate, rimOverride = hairline)
+                    .iosMenuPanel(
+                        translucent = true,
+                        hazeState = hazeState,
+                        fillOverride = plate.copy(alpha = if (dark) 0.80f else 0.86f),
+                        rimOverride = hairline,
+                    )
                     .padding(vertical = 8.dp),
             ) {
                 // Added onto the plate, on a dark one only: see [IosMenuPopover].
