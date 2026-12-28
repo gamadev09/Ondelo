@@ -162,7 +162,7 @@ internal fun IconAction(
     }
 }
 
-/** A glass disc around a symbol or a couple of letters, brighter while on. */
+/** A high-contrast frosted glass disc around a symbol or a couple of letters, brighter while on. */
 @Composable
 internal fun GlassDisc(
     label: String,
@@ -174,23 +174,30 @@ internal fun GlassDisc(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) 0.92f else 1f)
+    val tint = when {
+        active -> Color(0x991C1C20)
+        hovered && enabled -> Color(0x8018181C)
+        else -> Color(0x66121216)
+    }
+    val rim = Color.White.copy(alpha = if (active) 0.30f else if (hovered && enabled) 0.22f else 0.16f)
     Tip(label) {
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .clip(CircleShape)
-                .background(ink(if (active) 0.28f else if (hovered) 0.16f else 0.1f))
-                .border(1.dp, ink(0.14f), CircleShape)
+                .scale(scale)
+                .glass(CircleShape, tint = tint, blur = 20.dp, borderColor = rim)
                 .hoverable(interaction)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            val tint = ink(if (enabled) 1f else 0.35f)
+            val contentTint = ink(if (enabled) 1f else 0.38f)
             if (icon != null) {
-                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = label, tint = contentTint, modifier = Modifier.size(20.dp))
             } else if (text != null) {
                 val style = if (text.length > 2) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium
-                Text(text, style = style.copy(fontWeight = FontWeight.Bold), color = tint)
+                Text(text, style = style.copy(fontWeight = FontWeight.Bold), color = contentTint)
             }
         }
     }

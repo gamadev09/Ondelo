@@ -50,6 +50,8 @@ internal fun SongMenuOverlay(
     song: Song,
     anchor: IntOffset,
     hazeState: HazeState? = LocalGlassSource.current,
+    anchorTop: Int = anchor.y,
+    anchorBottom: Int = anchor.y,
     onDismiss: () -> Unit,
 ) {
     val downloads by app.store.downloads.collectAsState()
@@ -60,7 +62,13 @@ internal fun SongMenuOverlay(
     fun Action(label: String, icon: ImageVector, enabled: Boolean = true, action: () -> Unit) =
         MenuRow(label, icon, enabled = enabled) { onDismiss(); action() }
 
-    GlassMenuOverlay(anchor = anchor, onDismiss = onDismiss, hazeState = hazeState) {
+    GlassMenuOverlay(
+        anchor = anchor,
+        onDismiss = onDismiss,
+        hazeState = hazeState,
+        anchorTop = anchorTop,
+        anchorBottom = anchorBottom,
+    ) {
         Action("Play Next", Icons.AutoMirrored.Outlined.PlaylistPlay) { app.player.playNext(song) }
         Action("Add to Queue", Icons.AutoMirrored.Outlined.QueueMusic) { app.player.appendToQueue(listOf(song)) }
         MenuDivider()

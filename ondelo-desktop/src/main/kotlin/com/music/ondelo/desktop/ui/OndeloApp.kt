@@ -117,7 +117,9 @@ internal fun SonoraApp(app: AppState) {
             }
             val song by app.player.currentSong.collectAsState()
             val fullPlayerVisible = app.fullPlayer && song != null
-            AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) { FullPlayer(app, clip) }
+            AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                FullPlayer(app, clip, pointer = { pointer[0] }, menuHost = menuHost)
+            }
             if (!fullPlayerVisible) {
                 SongMenu(app, hazeState = appGlass) { pointer[0] }
                 GlassMenuHost(menuHost, hazeState = appGlass)

@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -54,9 +55,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.round
 import com.music.ondelo.data.model.Song
 import com.music.ondelo.desktop.AppState
 import com.music.ondelo.desktop.DesktopAnimatedArtworkResolver
@@ -74,28 +77,55 @@ private val ButtonsTop = 44.dp
 
 /** The full-window player: cover and controls on the left, lyrics or the queue on the right. */
 @Composable
-internal fun FullPlayer(app: AppState, clip: ImageBitmap?) {
+internal fun FullPlayer(
+    app: AppState,
+    clip: ImageBitmap?,
+    pointer: () -> Offset = { Offset.Zero },
+    menuHost: GlassMenuHostState = remember { GlassMenuHostState() },
+) {
     val song = app.player.currentSong.collectAsState().value ?: return
     val buttonsTop = if (LocalChrome.current.captionInset > 0.dp) ToolbarHeight + 8.dp else ButtonsTop
     var pane by rememberSaveable { mutableStateOf<Drawer?>(Drawer.Lyrics) }
+    val shownPane = remember { mutableStateOf(Drawer.Lyrics) }
+    pane?.let { shownPane.value = it }
     val playerGlass = remember { HazeState() }
-    val menuHost = remember { GlassMenuHostState() }
-    var moreAnchor by remember { mutableStateOf(IntOffset.Zero) }
+    var moreBounds by remember { mutableStateOf(IntRect.Zero) }
+    var openedFromMore by remember { mutableStateOf(false) }
+    LaunchedEffect(app.songMenu) {
+        if (app.songMenu == null) openedFromMore = false
+    }
     // Takes every click, so nothing behind it answers.
-    CompositionLocalProvider(LocalGlassMenuHost provides menuHost) {
+    CompositionLocalProvider(
+        LocalGlassSource provides playerGlass,
+        LocalGlassMenuHost provides menuHost,
+    ) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {}) {
-        Box(Modifier.fillMaxSize().hazeSource(playerGlass)) {
-            ArtworkBackdrop(song.thumbnailUrl, clip)
+            ArtworkBackdrop(song.thumbnailUrl, clip, Modifier.hazeSource(playerGlass))
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val windowWidth = maxWidth
                 val cover = min(maxWidth * (if (pane == null) 0.5f else 0.34f), maxHeight - 340.dp).coerceIn(180.dp, 620.dp)
                 Row {
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        Deck(app, song, clip, cover, onMorePositioned = { moreAnchor = it })
+                        Deck(
+                            app = app,
+                            song = song,
+                            clip = clip,
+                            side = cover,
+                            onMorePositioned = { moreBounds = it },
+                            onMoreToggle = {
+                                if (app.songMenu != null) {
+                                    app.songMenu = null
+                                    openedFromMore = false
+                                } else {
+                                    openedFromMore = true
+                                    app.songMenu = song
+                                }
+                            },
+                        )
                     }
                     AnimatedVisibility(pane != null, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
                         Box(Modifier.width(windowWidth * 0.52f).fillMaxHeight().padding(end = 48.dp, top = buttonsTop, bottom = 24.dp)) {
-                            if (pane == Drawer.Queue) {
+                            if (shownPane.value == Drawer.Queue) {
                                 Column(Modifier.padding(top = 48.dp)) {
                                     Text("Queue", style = MaterialTheme.typography.headlineMedium, color = Color.White, modifier = Modifier.padding(8.dp))
                                     QueuePanel(app)
@@ -107,32 +137,50 @@ internal fun FullPlayer(app: AppState, clip: ImageBitmap?) {
                     }
                 }
             }
+            DragArea(Modifier.fillMaxWidth().height(buttonsTop)) {}
+            // Clear of the window's own caption buttons on Windows.
+            Row(Modifier.align(Alignment.TopEnd).padding(top = buttonsTop, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                fun toggle(which: Drawer) { pane = if (pane == which) null else which }
+                GlassDisc("Lyrics", BitChordIcons.LyricsQuote, active = pane == Drawer.Lyrics) { toggle(Drawer.Lyrics) }
+                GlassDisc("Queue", BitChordIcons.Queue, active = pane == Drawer.Queue) { toggle(Drawer.Queue) }
+                GlassDisc("Settings", Icons.Outlined.Settings, active = app.settingsOpen) { app.settingsOpen = true }
+                GlassDisc("Close Now Playing", Icons.Rounded.KeyboardArrowDown) { app.fullPlayer = false }
+            }
+            app.songMenu?.let { menuSong ->
+                val anchorOffset = remember(menuSong, openedFromMore) {
+                    if (openedFromMore && moreBounds != IntRect.Zero) {
+                        IntOffset(moreBounds.left, moreBounds.bottom)
+                    } else {
+                        pointer().round()
+                    }
+                }
+                SongMenuOverlay(
+                    app = app,
+                    song = menuSong,
+                    anchor = anchorOffset,
+                    anchorTop = if (openedFromMore && moreBounds != IntRect.Zero) moreBounds.top else anchorOffset.y,
+                    anchorBottom = if (openedFromMore && moreBounds != IntRect.Zero) moreBounds.bottom else anchorOffset.y,
+                    hazeState = playerGlass,
+                    onDismiss = {
+                        openedFromMore = false
+                        app.songMenu = null
+                    },
+                )
+            }
+            GlassMenuHost(menuHost, hazeState = playerGlass)
         }
-        DragArea(Modifier.fillMaxWidth().height(buttonsTop)) {}
-        // Clear of the window's own caption buttons on Windows.
-        Row(Modifier.align(Alignment.TopEnd).padding(top = buttonsTop, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            fun toggle(which: Drawer) { pane = if (pane == which) null else which }
-            GlassDisc("Lyrics", BitChordIcons.LyricsQuote, active = pane == Drawer.Lyrics) { toggle(Drawer.Lyrics) }
-            GlassDisc("Queue", BitChordIcons.Queue, active = pane == Drawer.Queue) { toggle(Drawer.Queue) }
-            GlassDisc("Settings", Icons.Outlined.Settings, active = app.settingsOpen) { app.settingsOpen = true }
-            GlassDisc("Close Now Playing", Icons.Rounded.KeyboardArrowDown) { app.fullPlayer = false }
-        }
-        app.songMenu?.let { menuSong ->
-            SongMenuOverlay(
-                app = app,
-                song = menuSong,
-                anchor = moreAnchor,
-                hazeState = playerGlass,
-                onDismiss = { app.songMenu = null },
-            )
-        }
-        GlassMenuHost(menuHost, hazeState = playerGlass)
-    }
     }
 }
 
 @Composable
-private fun Deck(app: AppState, song: Song, clip: ImageBitmap?, side: Dp, onMorePositioned: (IntOffset) -> Unit) {
+private fun Deck(
+    app: AppState,
+    song: Song,
+    clip: ImageBitmap?,
+    side: Dp,
+    onMorePositioned: (IntRect) -> Unit,
+    onMoreToggle: () -> Unit,
+) {
     val shape = RoundedCornerShape(16.dp)
     Column(Modifier.width(maxOf(side, 320.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Box(Modifier.size(side).shadow(30.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape)) {
@@ -151,12 +199,10 @@ private fun Deck(app: AppState, song: Song, clip: ImageBitmap?, side: Dp, onMore
             Box(
                 Modifier.onGloballyPositioned { coords ->
                     val bounds = coords.boundsInRoot()
-                    onMorePositioned(IntOffset(bounds.left.roundToInt(), bounds.bottom.roundToInt()))
+                    onMorePositioned(IntRect(bounds.left.roundToInt(), bounds.top.roundToInt(), bounds.right.roundToInt(), bounds.bottom.roundToInt()))
                 },
             ) {
-                GlassDisc("More", Icons.Rounded.MoreHoriz, active = app.songMenu != null) {
-                    app.songMenu = if (app.songMenu != null) null else song
-                }
+                GlassDisc("More", Icons.Rounded.MoreHoriz, active = app.songMenu != null, onClick = onMoreToggle)
             }
         }
         Column {

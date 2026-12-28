@@ -74,9 +74,10 @@ internal class GlassMenuHostState {
     }
 
     fun dismiss(): Boolean {
-        val had = active != null
+        val current = active ?: return false
         active = null
-        return had
+        current.onDismiss()
+        return true
     }
 }
 
