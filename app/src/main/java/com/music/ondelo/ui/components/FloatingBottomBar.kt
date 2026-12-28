@@ -252,20 +252,17 @@ fun FloatingBottomBar(
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth()
-            .clip(pillShape)
             .then(
-                if (reduceDynamicBlur) {
-                    Modifier.background(container)
-                } else if (useGlass) {
-                    Modifier.liquidGlass(shape = pillShape)
+                if (useGlass) {
+                    Modifier.clip(pillShape).liquidGlass(shape = pillShape).border(GLASS_EDGE_WIDTH, glassEdgeColor(), pillShape)
                 } else {
-                    Modifier.optimizedHazeEffect(
-                        state = hazeState,
-                        style = HazeMaterials.regular(container),
+                    Modifier.chromeGlassSurface(
+                        shape = pillShape,
+                        hazeState = hazeState,
+                        reduceDynamicBlur = reduceDynamicBlur,
                     )
                 },
             )
-            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
             .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
     ) {
         if (tabWidthPx > 0f) {

@@ -265,6 +265,7 @@ import com.music.ondelo.ui.components.FloatingBarsTapGuard
 import com.music.ondelo.ui.components.BottomTab
 import com.music.ondelo.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.ondelo.ui.components.FloatingBottomBar
+import com.music.ondelo.ui.components.chromeGlassSurface
 import com.music.ondelo.ui.components.floatingBarInsets
 import com.music.ondelo.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.ondelo.ui.components.FrostedTopBar
@@ -592,6 +593,7 @@ private fun BitChordApp(
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var exploreSubTab by rememberSaveable { mutableIntStateOf(0) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_SEARCH) viewModel.onSearchShown()
@@ -2760,7 +2762,7 @@ private fun BitChordApp(
                 songMenuOrigin = null
                 songMenuAnchor = MenuAnchor.consume()
                 songActions = queueSong
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (isGlassSupported() && !AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
             },
             // The enriched copy, not player.song — otherwise the menu
             // hides the album and artist rows even once their browse
@@ -2773,7 +2775,7 @@ private fun BitChordApp(
                 songActions = song
                 // Taken on the frame the menu opens on, which is long anyway,
                 // rather than on one of its spring's.
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (isGlassSupported() && !AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
             },
             // Pushed over whatever page is under the player, so back from it
             // returns there.
@@ -3589,7 +3591,6 @@ private fun BitChordApp(
                                 },
                             )
                             TAB_EXPLORE -> {
-                                var exploreSubTab by rememberSaveable { mutableIntStateOf(0) }
                                 LaunchedEffect(exploreSubTab) {
                                     if (exploreSubTab != 0) {
                                         viewModel.loadMixes()
@@ -3649,48 +3650,6 @@ private fun BitChordApp(
                                             pullState = mixesPull,
                                             contentPadding = subContentPadding,
                                         )
-                                    }
-                                    val pillShape = RoundedCornerShape(percent = 50)
-                                    Row(
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            .statusBarsPadding()
-                                            .padding(top = 8.dp, start = 16.dp, end = 16.dp)
-                                            .clip(pillShape)
-                                            .then(
-                                                if (reduceDynamicBlur) {
-                                                    Modifier.background(MaterialTheme.colorScheme.surface)
-                                                } else {
-                                                    Modifier.optimizedHazeEffect(
-                                                        state = hazeState,
-                                                        style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
-                                                    )
-                                                },
-                                            )
-                                            .border(1.dp, Color.White.copy(alpha = 0.18f), pillShape)
-                                            .padding(4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        subTabs.forEachIndexed { idx, label ->
-                                            val selected = idx == exploreSubTab
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(pillShape)
-                                                    .background(
-                                                        if (selected) Color.White.copy(alpha = 0.18f) else Color.Transparent,
-                                                    )
-                                                    .clickable { exploreSubTab = idx }
-                                                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    text = label,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.72f),
-                                                )
-                                            }
-                                        }
                                     }
                                 }
                             }
@@ -4030,34 +3989,17 @@ private fun BitChordApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
-                    BottomFadeScrim(
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                } else {
-                    TopFadeBlur(
-                        hazeState = hazeState,
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                }
-                // Solid-to-transparent status-bar guard so scrolled page titles never bleed into the clock.
+                // Single smooth top fade scrim (replaces the previous double-stacked ~200dp fade).
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(topBarHeight() + 6.dp)
+                        .height(topBarHeight() + 18.dp)
                         .graphicsLayer { alpha = topFadeAlpha }
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0f to chromePageColor,
-                                0.55f to chromePageColor.copy(alpha = 0.82f),
+                                0f to chromePageColor.copy(alpha = 0.90f),
+                                0.58f to chromePageColor.copy(alpha = 0.62f),
                                 1f to Color.Transparent,
                             ),
                         ),
@@ -4406,6 +4348,52 @@ private fun BitChordApp(
                         }
                     },
                 )
+
+                // Explore New/Mixes pill outside hazeSource and above the top scrim.
+                if (selectedTab == TAB_EXPLORE && route == null && detail == null && selectedMoodGenre == null) {
+                    val subTabs = listOf("New", "Mixes")
+                    val pillShape = RoundedCornerShape(percent = 50)
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                            .chromeGlassSurface(
+                                shape = pillShape,
+                                hazeState = hazeState,
+                                reduceDynamicBlur = reduceDynamicBlur,
+                            )
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        subTabs.forEachIndexed { idx, label ->
+                            val selected = idx == exploreSubTab
+                            Box(
+                                modifier = Modifier
+                                    .clip(pillShape)
+                                    .background(
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                    )
+                                    .clickable { exploreSubTab = idx }
+                                    .padding(horizontal = 18.dp, vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = if (selected) 1f else 0.72f,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
 
                 // Drawn before the bars so their own glass reads on top of it.
                 BottomFadeScrim(

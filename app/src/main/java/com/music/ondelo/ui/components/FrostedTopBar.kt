@@ -459,7 +459,8 @@ private fun AccessoryPill(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .height(TOP_CONTROL_SIZE)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(GLASS_EDGE_WIDTH, glassEdgeColor(), shape),
     ) {
         CompositionLocalProvider(LocalSearchFieldOnSurface provides true, content = content)
     }
@@ -494,25 +495,20 @@ private fun artworkPageSurface(
     hazeState: HazeState?,
     reduceDynamicBlur: Boolean,
 ): Modifier {
-    val container = MaterialTheme.colorScheme.surface
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
 
-    return Modifier
-        .clip(shape)
-        .then(
-            when {
-                useLiquidGlass -> Modifier.liquidGlass(shape)
-                reduceDynamicBlur || hazeState == null -> Modifier.background(container)
-                else -> Modifier.optimizedHazeEffect(
-                    state = hazeState,
-                    style = HazeMaterials.regular(container),
-                )
-            },
+    return if (useLiquidGlass) {
+        Modifier
+            .clip(shape)
+            .liquidGlass(shape)
+            .border(GLASS_EDGE_WIDTH, glassEdgeColor(), shape)
+    } else {
+        Modifier.chromeGlassSurface(
+            shape = shape,
+            hazeState = hazeState,
+            reduceDynamicBlur = reduceDynamicBlur,
         )
-        // Keep the same explicit hairline as FloatingBottomBar. Liquid glass
-        // also has its refractive highlight, but the navbar retains this edge
-        // so these surfaces do as well.
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+    }
 }
 
 /**
