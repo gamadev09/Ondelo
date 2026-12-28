@@ -4071,7 +4071,7 @@ private fun BitChordApp(
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
-                        AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
+                        AppRoute.AccountScrobbling -> stringResource(R.string.account_integrations)
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
@@ -5122,77 +5122,68 @@ private fun BitChordApp(
         }
 
         playbackFailureWarning?.let { warning ->
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning() },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                title = {
+            com.music.ondelo.ui.components.AlertScaffold(
+                hazeState = hazeState,
+                onDismiss = { com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning() },
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 19.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(
                         text = stringResource(R.string.playback_failure_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W600),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
                     )
-                },
-                text = {
                     Text(
                         text = stringResource(R.string.playback_failure_message, warning.providerName),
+                        modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
-                },
-                confirmButton = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(
-                            onClick = {
-                                com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
-                                dismissPlayer()
-                                navigator.push(AppRoute.Sources)
-                            },
-                        ) {
-                            Text(
-                                text = stringResource(R.string.playback_failure_manage_sources),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                        TextButton(
-                            onClick = {
-                                com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
-                                controller?.let { c ->
-                                    val targetId = warning.failedMediaId
-                                    if (targetId != null && c.currentMediaItem?.mediaId != targetId) {
-                                        for (i in 0 until c.mediaItemCount) {
-                                            if (c.getMediaItemAt(i).mediaId == targetId) {
-                                                c.seekTo(i, 0L)
-                                                break
-                                            }
-                                        }
+                }
+                com.music.ondelo.ui.components.AlertRule()
+                com.music.ondelo.ui.components.AlertAction(
+                    label = stringResource(R.string.playback_failure_try_again),
+                    emphasised = true,
+                    onClick = {
+                        com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
+                        controller?.let { c ->
+                            val targetId = warning.failedMediaId
+                            if (targetId != null && c.currentMediaItem?.mediaId != targetId) {
+                                for (i in 0 until c.mediaItemCount) {
+                                    if (c.getMediaItemAt(i).mediaId == targetId) {
+                                        c.seekTo(i, 0L)
+                                        break
                                     }
-                                    c.prepare()
-                                    c.play()
                                 }
-                            },
-                        ) {
-                            Text(
-                                text = stringResource(R.string.playback_failure_try_again),
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            )
+                            }
+                            c.prepare()
+                            c.play()
                         }
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
-                        },
-                    ) {
-                        Text(
-                            text = stringResource(R.string.close),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-            )
+                    },
+                )
+                com.music.ondelo.ui.components.AlertRule()
+                com.music.ondelo.ui.components.AlertAction(
+                    label = stringResource(R.string.playback_failure_manage_sources),
+                    emphasised = false,
+                    onClick = {
+                        com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
+                        dismissPlayer()
+                        navigator.push(AppRoute.Sources)
+                    },
+                )
+                com.music.ondelo.ui.components.AlertRule()
+                com.music.ondelo.ui.components.AlertAction(
+                    label = stringResource(R.string.close),
+                    emphasised = false,
+                    onClick = { com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning() },
+                )
+            }
         }
 
         queuePlaylistSongs?.let { targets ->

@@ -196,7 +196,7 @@ fun SourcesScreen(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
@@ -204,6 +204,7 @@ fun SourcesScreen(
 
         SettingsGroup(
             header = stringResource(R.string.sources_order_header),
+            headerTopSpacing = 10.dp,
             footer = buildString {
                 append(stringResource(R.string.sources_order_footer))
                 if (cappedByQuality) {
@@ -277,7 +278,7 @@ fun SourcesScreen(
             // ends with one, which is what makes them all the same height for
             // the drag to measure against.
             fixed.forEachIndexed { index, config ->
-                if (index > 0) RowDivider()
+                if (index > 0) SourceRowDivider()
                 row(addons.size + index + 1, config, null)
             }
 
@@ -616,6 +617,15 @@ private fun ReorderableAddons(
             }
         }
     }
+}
+
+@Composable
+private fun SourceRowDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = ROW_INSET + 18.dp + 6.dp + ICON_SIZE + ICON_GAP),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outline,
+    )
 }
 
 /**
