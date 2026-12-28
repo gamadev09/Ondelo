@@ -82,38 +82,50 @@ internal fun SonoraApp(app: AppState) {
     val pointer = remember { arrayOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
     val appGlass = remember { HazeState() }
+    val menuHost = remember { GlassMenuHostState() }
     val clip = rememberCoverClip(app)
     // Also takes the keyboard from a text field the full player has just covered.
     LaunchedEffect(app.fullPlayer) { focus.requestFocus() }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(PageBackground)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    val swipe = SwipeDirection()
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        swipe.filter(event)
-                        event.changes.firstOrNull()?.let { pointer[0] = it.position }
+    CompositionLocalProvider(LocalGlassMenuHost provides menuHost) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(PageBackground)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        val swipe = SwipeDirection()
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            swipe.filter(event)
+                            event.changes.firstOrNull()?.let { pointer[0] = it.position }
+                        }
                     }
                 }
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && menuHost.dismiss()) {
+                        true
+                    } else {
+                        shortcut(app, event)
+                    }
+                }
+                .focusRequester(focus)
+                .focusable(),
+        ) {
+            Row {
+                AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Sidebar(app) }
+                PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
             }
-            .onPreviewKeyEvent { shortcut(app, it) }
-            .focusRequester(focus)
-            .focusable(),
-    ) {
-        Row {
-            AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Sidebar(app) }
-            PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
+            val song by app.player.currentSong.collectAsState()
+            val fullPlayerVisible = app.fullPlayer && song != null
+            AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) { FullPlayer(app, clip) }
+            if (!fullPlayerVisible) {
+                SongMenu(app, hazeState = appGlass) { pointer[0] }
+                GlassMenuHost(menuHost, hazeState = appGlass)
+            }
+            Dialogs(app)
+            AirPlayPrompt()
+            Message(app, Modifier.align(Alignment.TopCenter))
         }
-        val song by app.player.currentSong.collectAsState()
-        val fullPlayerVisible = app.fullPlayer && song != null
-        AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) { FullPlayer(app, clip) }
-        if (!fullPlayerVisible) SongMenu(app, hazeState = appGlass) { pointer[0] }
-        Dialogs(app)
-        AirPlayPrompt()
-        Message(app, Modifier.align(Alignment.TopCenter))
     }
 }
 

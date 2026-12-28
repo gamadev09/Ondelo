@@ -48,8 +48,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.music.ondelo.desktop.AppState
 import com.music.ondelo.desktop.LocalPlaylist
 import com.music.ondelo.desktop.Page
@@ -146,7 +150,15 @@ private fun AccountRow(app: AppState) {
     val account by app.auth.account.collectAsState()
     val expired by app.auth.expired.collectAsState()
     var menu by remember { mutableStateOf(false) }
-    Box(Modifier.padding(8.dp)) {
+    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
+    Box(
+        Modifier
+            .padding(8.dp)
+            .onGloballyPositioned { coords ->
+                val r = coords.boundsInRoot()
+                anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
+            },
+    ) {
         if (app.signedIn) {
             Entry(account?.name ?: "Signed in", selected = false, icon = { Cover(account?.thumbnailUrl, Modifier.size(24.dp), 80, circle = true) }) { menu = true }
         } else if (expired) {
@@ -155,7 +167,7 @@ private fun AccountRow(app: AppState) {
         } else {
             Entry("Sign In", selected = false, icon = { EntryIcon(Icons.Rounded.AccountCircle, it) }, onClick = app::startSignIn)
         }
-        GlassMenu(menu, onDismiss = { menu = false }, width = 220.dp) {
+        GlassMenu(menu, onDismiss = { menu = false }, anchorBounds = anchorBounds, width = 220.dp) {
             account?.email?.takeIf { it.isNotBlank() }?.let { MenuCaption(it) }
             MenuRow(DesktopI18n.current.settings, Icons.Rounded.Settings) { menu = false; app.settingsOpen = true }
             MenuDivider()

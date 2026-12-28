@@ -1,6 +1,5 @@
 package com.music.ondelo.desktop.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,21 +15,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -38,16 +42,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupProperties
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -56,28 +60,84 @@ import dev.chrisbanes.haze.hazeEffect
 /** The page that glass laid over it blurs, or null where there's nothing behind to see. */
 internal val LocalGlassSource = staticCompositionLocalOf<HazeState?> { null }
 
-/** Frosted glass with a hairline rim: what's behind shows through as colour. */
+/** Root-level host for in-window blurred glass menus so popups share the exact same Haze surface. */
+internal class GlassMenuHostState {
+    var active by mutableStateOf<GlassMenuEntry?>(null)
+        private set
+
+    fun show(entry: GlassMenuEntry) {
+        active = entry
+    }
+
+    fun dismissIf(id: Any) {
+        if (active?.id === id) active = null
+    }
+
+    fun dismiss(): Boolean {
+        val had = active != null
+        active = null
+        return had
+    }
+}
+
+internal class GlassMenuEntry(
+    val id: Any,
+    val anchorBounds: IntRect,
+    val width: Dp,
+    val onDismiss: () -> Unit,
+    val content: @Composable ColumnScope.() -> Unit,
+)
+
+internal val LocalGlassMenuHost = staticCompositionLocalOf<GlassMenuHostState?> { null }
+
+/** Frosted glass with a hairline rim and dark backing so white icons/text stay legible over bright art. */
 @Composable
-internal fun Modifier.glass(shape: Shape, tint: Color = ink(0.06f), blur: Dp = 28.dp): Modifier {
-    val source = LocalGlassSource.current
+internal fun Modifier.glass(
+    shape: Shape,
+    tint: Color = Color(0x80141416),
+    blur: Dp = 28.dp,
+    borderColor: Color = ink(0.16f),
+    source: HazeState? = LocalGlassSource.current,
+): Modifier {
     val base = clip(shape)
     val frosted = if (source != null) {
         base.hazeEffect(
             source,
-            HazeStyle(backgroundColor = PageBackground, tints = listOf(HazeTint(tint)), blurRadius = blur, noiseFactor = 0f),
+            HazeStyle(
+                backgroundColor = PageBackground,
+                tints = listOf(HazeTint(tint)),
+                blurRadius = blur,
+                noiseFactor = 0f,
+            ),
         )
     } else {
-        base.background(ink(0.08f)).background(tint)
+        base.background(Color(0xEB161618))
     }
-    return frosted.border(1.dp, ink(0.14f), shape)
+    return frosted.border(1.dp, borderColor, shape)
 }
 
-private val MenuShape = RoundedCornerShape(12.dp)
-private val GlassOverlayMenuShape = RoundedCornerShape(14.dp)
+internal val GlassOverlayMenuShape = RoundedCornerShape(14.dp)
+
+@Composable
+internal fun GlassMenuHost(host: GlassMenuHostState, hazeState: HazeState? = LocalGlassSource.current) {
+    val entry = host.active ?: return
+    GlassMenuOverlay(
+        anchor = IntOffset(entry.anchorBounds.left, entry.anchorBounds.bottom),
+        anchorTop = entry.anchorBounds.top,
+        anchorBottom = entry.anchorBounds.bottom,
+        onDismiss = {
+            host.dismissIf(entry.id)
+            entry.onDismiss()
+        },
+        hazeState = hazeState,
+        width = entry.width,
+        content = entry.content,
+    )
+}
 
 /**
  * In-window blurred glassmorphic menu overlay rendered directly inside the screen root,
- * so Haze can sample and blur the player or page canvas behind it.
+ * so Haze can sample and blur the player or page canvas behind it with high-contrast backing.
  */
 @Composable
 internal fun GlassMenuOverlay(
@@ -85,6 +145,8 @@ internal fun GlassMenuOverlay(
     onDismiss: () -> Unit,
     hazeState: HazeState? = LocalGlassSource.current,
     width: Dp = 240.dp,
+    anchorTop: Int = anchor.y,
+    anchorBottom: Int = anchor.y,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -99,15 +161,15 @@ internal fun GlassMenuOverlay(
             .onSizeChanged { containerSize = it }
             .clickable(interactionSource = null, indication = null, onClick = onDismiss),
     ) {
-        val placedOffset = remember(anchor, menuSize, containerSize, marginPx, gapPx) {
+        val placedOffset = remember(anchor, anchorTop, anchorBottom, menuSize, containerSize, marginPx, gapPx) {
             if (containerSize == IntSize.Zero || menuSize == IntSize.Zero) {
-                anchor
+                IntOffset(anchor.x, anchorBottom)
             } else {
                 val maxX = (containerSize.width - menuSize.width - marginPx).coerceAtLeast(marginPx)
                 val x = anchor.x.coerceIn(marginPx, maxX)
 
-                val belowY = anchor.y + gapPx
-                val aboveY = anchor.y - menuSize.height - gapPx
+                val belowY = anchorBottom + gapPx
+                val aboveY = anchorTop - menuSize.height - gapPx
                 val maxY = (containerSize.height - menuSize.height - marginPx).coerceAtLeast(marginPx)
                 val y = if (belowY + menuSize.height + marginPx <= containerSize.height) {
                     belowY.coerceAtLeast(marginPx)
@@ -117,58 +179,84 @@ internal fun GlassMenuOverlay(
                 IntOffset(x, y)
             }
         }
+        val maxMenuHeight = with(density) {
+            if (containerSize.height > 0) {
+                ((containerSize.height - marginPx * 2).toDp()).coerceAtLeast(160.dp)
+            } else {
+                520.dp
+            }
+        }
 
         val cardModifier = Modifier
             .offset { placedOffset }
             .onSizeChanged { menuSize = it }
+            .graphicsLayer { alpha = if (menuSize == IntSize.Zero) 0f else 1f }
             .width(width)
+            .heightIn(max = maxMenuHeight)
             .clip(GlassOverlayMenuShape)
             .let { base ->
                 if (hazeState != null) {
                     base.hazeEffect(
                         hazeState,
                         HazeStyle(
-                            backgroundColor = Color.Black.copy(alpha = 0.45f),
-                            tints = listOf(HazeTint(Color.White.copy(alpha = 0.06f))),
+                            backgroundColor = Color(0xB8141416),
+                            tints = listOf(HazeTint(Color(0x8C141416))),
                             blurRadius = 24.dp,
                             noiseFactor = 0f,
                         ),
                     )
                 } else {
-                    base.background(Color.Black.copy(alpha = 0.72f))
+                    base.background(Color(0xEB161618))
                 }
             }
-            .border(1.dp, Color.White.copy(alpha = 0.14f), GlassOverlayMenuShape)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), GlassOverlayMenuShape)
             .clickable(interactionSource = null, indication = null) {}
+            .verticalScroll(rememberScrollState())
             .padding(vertical = 6.dp)
 
         Column(modifier = cardModifier, content = content)
     }
 }
 
+/**
+ * Registers a blurred in-window menu with the nearest [GlassMenuHost].
+ * When [expanded] is true, the menu renders as a frosted overlay anchored to [anchorBounds].
+ */
 @Composable
 internal fun GlassMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    anchorBounds: IntRect = IntRect.Zero,
     width: Dp = 240.dp,
-    modifier: Modifier = Modifier,
-    offset: DpOffset = DpOffset.Zero,
-    focusable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        offset = offset,
-        properties = PopupProperties(focusable = focusable),
-        containerColor = Color(0xFF222225),
-        tonalElevation = 0.dp,
-        shadowElevation = 12.dp,
-        shape = MenuShape,
-        border = BorderStroke(1.dp, ink(0.14f)),
-        modifier = modifier.width(width),
-        content = content,
-    )
+    val host = LocalGlassMenuHost.current
+    val id = remember { Any() }
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    val latestContent by rememberUpdatedState(content)
+    if (host != null) {
+        SideEffect {
+            if (expanded) {
+                val current = host.active
+                if (current == null || current.id !== id || current.anchorBounds != anchorBounds || current.width != width) {
+                    host.show(
+                        GlassMenuEntry(
+                            id = id,
+                            anchorBounds = anchorBounds,
+                            width = width,
+                            onDismiss = { latestOnDismiss() },
+                            content = { latestContent() },
+                        ),
+                    )
+                }
+            } else {
+                host.dismissIf(id)
+            }
+        }
+        DisposableEffect(host, id) {
+            onDispose { host.dismissIf(id) }
+        }
+    }
 }
 
 @Composable
@@ -184,13 +272,13 @@ internal fun MenuRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val alpha = if (enabled) 1f else 0.4f
+    val alpha = if (enabled) 1f else 0.45f
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 6.dp)
             .clip(RoundedCornerShape(7.dp))
-            .background(if (hovered && enabled) ink(0.12f) else Color.Transparent)
+            .background(if (hovered && enabled) ink(0.14f) else Color.Transparent)
             .hoverable(interaction)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
@@ -199,14 +287,14 @@ internal fun MenuRow(
     ) {
         if (checked != null) {
             Box(Modifier.size(16.dp)) {
-                if (checked) Icon(Icons.Rounded.Check, contentDescription = "On", tint = tint, modifier = Modifier.size(16.dp))
+                if (checked) Icon(Icons.Rounded.Check, contentDescription = "On", tint = tint.copy(alpha = alpha), modifier = Modifier.size(16.dp))
             }
         }
-        if (icon != null) Icon(icon, contentDescription = null, tint = tint.copy(alpha = 0.85f * alpha), modifier = Modifier.size(18.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = tint.copy(alpha = 0.88f * alpha), modifier = Modifier.size(18.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyMedium, color = tint.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = ink(0.55f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = ink(0.68f * alpha), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -214,11 +302,11 @@ internal fun MenuRow(
 
 @Composable
 internal fun MenuDivider() {
-    Spacer(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp).height(1.dp).background(ink(0.1f)))
+    Spacer(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp).height(1.dp).background(ink(0.12f)))
 }
 
 @Composable
-internal fun MenuCaption(text: String, color: Color = ink(0.55f)) {
+internal fun MenuCaption(text: String, color: Color = ink(0.68f)) {
     Text(
         text,
         style = MaterialTheme.typography.labelSmall,

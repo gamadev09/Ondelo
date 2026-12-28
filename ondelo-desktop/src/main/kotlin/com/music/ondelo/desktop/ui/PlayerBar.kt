@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +47,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.music.ondelo.desktop.AppState
 import com.music.ondelo.desktop.Drawer
 import com.music.ondelo.desktop.RepeatMode
@@ -159,6 +163,7 @@ internal fun Transport(app: AppState, scale: Float) {
 @Composable
 internal fun RepeatButton(app: AppState, size: Dp) {
     var open by remember { mutableStateOf(false) }
+    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
     val icon = when {
         app.repeat == RepeatMode.One -> Icons.Rounded.RepeatOne
         app.repeat == RepeatMode.All -> Icons.Rounded.Repeat
@@ -166,9 +171,14 @@ internal fun RepeatButton(app: AppState, size: Dp) {
         app.autoplay -> Icons.Rounded.AllInclusive
         else -> Icons.Rounded.Repeat
     }
-    Box {
+    Box(
+        Modifier.onGloballyPositioned { coords ->
+            val r = coords.boundsInRoot()
+            anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
+        },
+    ) {
         IconAction(icon, "Repeat, Shuffle and Autoplay", size = size) { open = true }
-        GlassMenu(open, onDismiss = { open = false }, width = 230.dp) {
+        GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 230.dp) {
             MenuCaption("Repeat")
             RepeatMode.entries.forEach { mode -> MenuRow(mode.name, checked = app.repeat == mode) { app.changeRepeat(mode); open = false } }
             MenuDivider()
@@ -204,8 +214,14 @@ internal fun VolumeSlider(app: AppState, modifier: Modifier = Modifier) {
 @Composable
 private fun VolumeButton(app: AppState) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
+    Box(
+        Modifier.onGloballyPositioned { coords ->
+            val r = coords.boundsInRoot()
+            anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
+        },
+    ) {
         IconAction(Icons.AutoMirrored.Rounded.VolumeUp, "Volume", size = 18.dp, active = open) { open = true }
-        GlassMenu(open, onDismiss = { open = false }, width = 220.dp) { VolumeSlider(app, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) }
+        GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 220.dp) { VolumeSlider(app, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) }
     }
 }

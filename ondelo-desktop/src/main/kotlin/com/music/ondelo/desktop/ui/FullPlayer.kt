@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -78,9 +79,11 @@ internal fun FullPlayer(app: AppState, clip: ImageBitmap?) {
     val buttonsTop = if (LocalChrome.current.captionInset > 0.dp) ToolbarHeight + 8.dp else ButtonsTop
     var pane by rememberSaveable { mutableStateOf<Drawer?>(Drawer.Lyrics) }
     val playerGlass = remember { HazeState() }
+    val menuHost = remember { GlassMenuHostState() }
     var moreAnchor by remember { mutableStateOf(IntOffset.Zero) }
     // Takes every click, so nothing behind it answers.
-    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {}) {
+    CompositionLocalProvider(LocalGlassMenuHost provides menuHost) {
+        Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {}) {
         Box(Modifier.fillMaxSize().hazeSource(playerGlass)) {
             ArtworkBackdrop(song.thumbnailUrl, clip)
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -123,6 +126,8 @@ internal fun FullPlayer(app: AppState, clip: ImageBitmap?) {
                 onDismiss = { app.songMenu = null },
             )
         }
+        GlassMenuHost(menuHost, hazeState = playerGlass)
+    }
     }
 }
 
