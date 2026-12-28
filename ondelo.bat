@@ -100,16 +100,21 @@ exit /b %errorlevel%
 
 :export_windows
 echo.
-echo [Release: Windows] Packaging Desktop .exe...
-call gradlew.bat :ondelo-desktop:packageExe -Pbitchord.bundleWear=false --console=plain
+echo [Release: Windows] Building Desktop distributable...
+call gradlew.bat :ondelo-desktop:createDistributable -Pbitchord.bundleWear=false --console=plain
 if errorlevel 1 exit /b %errorlevel%
-set "WIN_EXE="
-for %%F in ("ondelo-desktop\build\compose\binaries\main\exe\*.exe") do set "WIN_EXE=%%~fF"
-if not defined WIN_EXE (
-    echo ERROR: No .exe found in ondelo-desktop\build\compose\binaries\main\exe\
+set "ISCC_CMD="
+for /f "delims=" %%I in ('where iscc 2^>nul') do if not defined ISCC_CMD set "ISCC_CMD=%%I"
+if not defined ISCC_CMD if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC_CMD=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if not defined ISCC_CMD if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC_CMD=%ProgramFiles%\Inno Setup 6\ISCC.exe"
+if not defined ISCC_CMD if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" set "ISCC_CMD=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
+if not defined ISCC_CMD (
+    echo ERROR: Inno Setup 6 ^(ISCC.exe^) not found in PATH or standard Program Files paths.
     exit /b 1
 )
-copy /y "!WIN_EXE!" "release-out\Ondelo-windows.exe" >nul
+echo [Release: Windows] Compiling personalized Inno Setup installer...
+"!ISCC_CMD!" "ondelo-desktop\installer\Ondelo.iss"
+if errorlevel 1 exit /b %errorlevel%
 echo Exported: release-out\Ondelo-windows.exe
 exit /b 0
 
