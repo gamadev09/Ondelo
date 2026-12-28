@@ -80,8 +80,8 @@ private val ButtonsTop = 44.dp
 internal fun FullPlayer(
     app: AppState,
     clip: ImageBitmap?,
-    pointer: () -> Offset = { Offset.Zero },
-    menuHost: GlassMenuHostState = remember { GlassMenuHostState() },
+    onMorePositioned: (IntRect) -> Unit = {},
+    onMoreToggle: (Song) -> Unit = { app.songMenu = if (app.songMenu != null) null else it },
 ) {
     val song = app.player.currentSong.collectAsState().value ?: return
     val buttonsTop = if (LocalChrome.current.captionInset > 0.dp) ToolbarHeight + 8.dp else ButtonsTop
@@ -89,15 +89,9 @@ internal fun FullPlayer(
     val shownPane = remember { mutableStateOf(Drawer.Lyrics) }
     pane?.let { shownPane.value = it }
     val playerGlass = remember { HazeState() }
-    var moreBounds by remember { mutableStateOf(IntRect.Zero) }
-    var openedFromMore by remember { mutableStateOf(false) }
-    LaunchedEffect(app.songMenu) {
-        if (app.songMenu == null) openedFromMore = false
-    }
     // Takes every click, so nothing behind it answers.
     CompositionLocalProvider(
         LocalGlassSource provides playerGlass,
-        LocalGlassMenuHost provides menuHost,
     ) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {}) {
             ArtworkBackdrop(song.thumbnailUrl, clip, Modifier.hazeSource(playerGlass))
@@ -111,16 +105,8 @@ internal fun FullPlayer(
                             song = song,
                             clip = clip,
                             side = cover,
-                            onMorePositioned = { moreBounds = it },
-                            onMoreToggle = {
-                                if (app.songMenu != null) {
-                                    app.songMenu = null
-                                    openedFromMore = false
-                                } else {
-                                    openedFromMore = true
-                                    app.songMenu = song
-                                }
-                            },
+                            onMorePositioned = onMorePositioned,
+                            onMoreToggle = { onMoreToggle(song) },
                         )
                     }
                     AnimatedVisibility(pane != null, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
@@ -146,28 +132,6 @@ internal fun FullPlayer(
                 GlassDisc("Settings", Icons.Rounded.Settings, active = app.settingsOpen) { app.settingsOpen = true }
                 GlassDisc("Close Now Playing", Icons.Rounded.KeyboardArrowDown) { app.fullPlayer = false }
             }
-            app.songMenu?.let { menuSong ->
-                val anchorOffset = remember(menuSong, openedFromMore) {
-                    if (openedFromMore && moreBounds != IntRect.Zero) {
-                        IntOffset(moreBounds.left, moreBounds.bottom)
-                    } else {
-                        pointer().round()
-                    }
-                }
-                SongMenuOverlay(
-                    app = app,
-                    song = menuSong,
-                    anchor = anchorOffset,
-                    anchorTop = if (openedFromMore && moreBounds != IntRect.Zero) moreBounds.top else anchorOffset.y,
-                    anchorBottom = if (openedFromMore && moreBounds != IntRect.Zero) moreBounds.bottom else anchorOffset.y,
-                    hazeState = playerGlass,
-                    onDismiss = {
-                        openedFromMore = false
-                        app.songMenu = null
-                    },
-                )
-            }
-            GlassMenuHost(menuHost, hazeState = playerGlass)
         }
     }
 }

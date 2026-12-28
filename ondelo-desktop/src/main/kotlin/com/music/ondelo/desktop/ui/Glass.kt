@@ -127,7 +127,7 @@ internal val LocalPanelHost = staticCompositionLocalOf<PanelHostState?> { null }
 @Composable
 internal fun Modifier.glass(
     shape: Shape,
-    tint: Color = Color(0x80141416),
+    tint: Color = Color(0x8C161618),
     blur: Dp = 28.dp,
     borderColor: Color = ink(0.16f),
     source: HazeState? = LocalGlassSource.current,
@@ -137,7 +137,7 @@ internal fun Modifier.glass(
         base.hazeEffect(
             source,
             HazeStyle(
-                backgroundColor = PageBackground,
+                backgroundColor = Color(0xC8161618),
                 tints = listOf(HazeTint(tint)),
                 blurRadius = blur,
                 noiseFactor = 0f,
@@ -232,9 +232,9 @@ internal fun GlassMenuOverlay(
                     base.hazeEffect(
                         hazeState,
                         HazeStyle(
-                            backgroundColor = Color(0xB8141416),
-                            tints = listOf(HazeTint(Color(0x8C141416))),
-                            blurRadius = 24.dp,
+                            backgroundColor = Color(0xC8161618),
+                            tints = listOf(HazeTint(Color(0x9E161618))),
+                            blurRadius = 28.dp,
                             noiseFactor = 0f,
                         ),
                     )

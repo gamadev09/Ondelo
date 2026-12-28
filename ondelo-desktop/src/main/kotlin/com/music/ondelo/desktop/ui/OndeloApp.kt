@@ -42,6 +42,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,19 +120,56 @@ internal fun SonoraApp(app: AppState) {
         ) {
             val song by app.player.currentSong.collectAsState()
             val fullPlayerVisible = app.fullPlayer && song != null
+            var fullPlayerMoreBounds by remember { mutableStateOf(androidx.compose.ui.unit.IntRect.Zero) }
+            var fullPlayerMenuFromMore by remember { mutableStateOf(false) }
+            LaunchedEffect(app.songMenu) {
+                if (app.songMenu == null) fullPlayerMenuFromMore = false
+            }
             Box(Modifier.fillMaxSize().hazeSource(overlayGlass)) {
                 Row {
                     AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Sidebar(app) }
                     PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
                 }
                 AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                    FullPlayer(app, clip, pointer = { pointer[0] }, menuHost = menuHost)
+                    FullPlayer(
+                        app = app,
+                        clip = clip,
+                        onMorePositioned = { fullPlayerMoreBounds = it },
+                        onMoreToggle = { currentSong ->
+                            if (app.songMenu != null) {
+                                app.songMenu = null
+                                fullPlayerMenuFromMore = false
+                            } else {
+                                fullPlayerMenuFromMore = true
+                                app.songMenu = currentSong
+                            }
+                        },
+                    )
                 }
             }
-            if (!fullPlayerVisible) {
-                SongMenu(app, hazeState = overlayGlass) { pointer[0] }
-                GlassMenuHost(menuHost, hazeState = overlayGlass)
+            app.songMenu?.let { menuSong ->
+                val useMoreAnchor = fullPlayerVisible && fullPlayerMenuFromMore && fullPlayerMoreBounds != androidx.compose.ui.unit.IntRect.Zero
+                val anchorOffset = remember(menuSong, useMoreAnchor) {
+                    if (useMoreAnchor) {
+                        androidx.compose.ui.unit.IntOffset(fullPlayerMoreBounds.left, fullPlayerMoreBounds.bottom)
+                    } else {
+                        androidx.compose.ui.unit.IntOffset(pointer[0].x.toInt(), pointer[0].y.toInt())
+                    }
+                }
+                SongMenuOverlay(
+                    app = app,
+                    song = menuSong,
+                    anchor = anchorOffset,
+                    anchorTop = if (useMoreAnchor) fullPlayerMoreBounds.top else anchorOffset.y,
+                    anchorBottom = if (useMoreAnchor) fullPlayerMoreBounds.bottom else anchorOffset.y,
+                    hazeState = overlayGlass,
+                    onDismiss = {
+                        fullPlayerMenuFromMore = false
+                        app.songMenu = null
+                    },
+                )
             }
+            GlassMenuHost(menuHost, hazeState = overlayGlass)
             Dialogs(app)
             AirPlayPrompt()
             PanelHost(panelHost, hazeState = overlayGlass)
