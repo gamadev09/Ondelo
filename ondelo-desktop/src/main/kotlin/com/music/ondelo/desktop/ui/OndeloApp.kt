@@ -298,9 +298,11 @@ private fun DrawerPanel(app: AppState, clip: ImageBitmap?) {
             .clickable(interactionSource = null, indication = null) {},
     ) {
         ArtworkBackdrop(song?.thumbnailUrl, clip)
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(shown.value.name, style = MaterialTheme.typography.titleLarge, color = Color.White)
-            if (shown.value == Drawer.Lyrics) LyricsPanel(app, textScale = 0.85f, Modifier.fillMaxSize()) else QueuePanel(app, Modifier.fillMaxSize())
+        CompositionLocalProvider(LocalGlassSource provides null) {
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(shown.value.name, style = MaterialTheme.typography.titleLarge, color = Color.White)
+                if (shown.value == Drawer.Lyrics) LyricsPanel(app, textScale = 0.85f, Modifier.fillMaxSize()) else QueuePanel(app, Modifier.fillMaxSize())
+            }
         }
     }
 }
