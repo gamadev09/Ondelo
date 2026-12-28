@@ -110,10 +110,7 @@ internal fun FullPlayer(
                     AnimatedVisibility(pane != null, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
                         Box(Modifier.width(windowWidth * 0.52f).fillMaxHeight().padding(end = 48.dp, top = buttonsTop, bottom = 24.dp)) {
                             if (shownPane.value == Drawer.Queue) {
-                                Column(Modifier.padding(top = 48.dp)) {
-                                    Text("Queue", style = MaterialTheme.typography.headlineMedium, color = Color.White, modifier = Modifier.padding(8.dp))
-                                    QueuePanel(app)
-                                }
+                                QueuePanel(app, showHeader = true, modifier = Modifier.fillMaxSize().padding(top = 8.dp))
                             } else {
                                 LyricsPanel(app, textScale = (windowWidth / 1050.dp).coerceIn(1f, 1.5f))
                             }

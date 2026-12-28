@@ -182,11 +182,11 @@ internal fun GlassDisc(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && enabled) 0.92f else 1f)
     val tint = when {
-        active -> Color(0x991C1C20)
-        hovered && enabled -> Color(0x8018181C)
-        else -> Color(0x66121216)
+        active -> Color.White.copy(alpha = 0.28f)
+        hovered && enabled -> Color.White.copy(alpha = 0.20f)
+        else -> Color.White.copy(alpha = 0.12f)
     }
-    val rim = Color.White.copy(alpha = if (active) 0.30f else if (hovered && enabled) 0.22f else 0.16f)
+    val rim = Color.White.copy(alpha = if (active) 0.36f else if (hovered && enabled) 0.26f else 0.18f)
     Tip(label) {
         Box(
             modifier = Modifier

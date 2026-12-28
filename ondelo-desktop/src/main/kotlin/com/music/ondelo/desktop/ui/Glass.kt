@@ -133,11 +133,12 @@ internal fun Modifier.glass(
     source: HazeState? = LocalGlassSource.current,
 ): Modifier {
     val base = clip(shape)
+    val isLightTint = (tint.red + tint.green + tint.blue) > 1.5f
     val frosted = if (source != null) {
         base.hazeEffect(
             source,
             HazeStyle(
-                backgroundColor = Color(0xC8161618),
+                backgroundColor = if (isLightTint) Color.Transparent else Color(0xC8161618),
                 tints = listOf(HazeTint(tint)),
                 blurRadius = blur,
                 noiseFactor = 0f,
