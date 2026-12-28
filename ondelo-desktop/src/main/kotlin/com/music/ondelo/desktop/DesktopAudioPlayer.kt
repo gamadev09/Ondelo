@@ -574,6 +574,10 @@ class DesktopAudioPlayer {
         stemsPlaying = false
         ended = false
         onSongStarted?.invoke(song)
+        // Start resolving the stream URL immediately in parallel with mpv IPC / endMix.
+        if (!song.isLocalFile && fileFor(song) == null) {
+            scope.launch { runCatching { DesktopSourceResolver.resolve(song.videoId) } }
+        }
         improve(song)
         playJob?.cancel()
         mixJob?.cancel()
@@ -613,11 +617,11 @@ class DesktopAudioPlayer {
                 val escapedTitle = song.title.replace("\\", "\\\\").replace("\"", "\\\"")
                 val escapedArtist = song.artist.replace("\\", "\\\\").replace("\"", "\\\"")
                 val mediaTitle = if (escapedArtist.isNotBlank()) "$escapedTitle - $escapedArtist" else escapedTitle
-                sendCommand("""{"command":["set_property","force-media-title","$mediaTitle"]}""")
-                if (sang && !stemsActive) resetFilters()
                 currentSource = target
                 sendCommand("""{"command":["loadfile","$escapedTarget","replace"]}""")
                 sendCommand("""{"command":["set_property","pause",false]}""")
+                sendCommand("""{"command":["set_property","force-media-title","$mediaTitle"]}""")
+                if (sang && !stemsActive) resetFilters()
             }
 
             prefetchAfter(safeIdx)
