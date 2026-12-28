@@ -144,7 +144,7 @@ internal fun Modifier.glass(
             ),
         )
     } else {
-        base.background(Color(0xEB161618))
+        base.background(tint)
     }
     return frosted.border(1.dp, borderColor, shape)
 }
