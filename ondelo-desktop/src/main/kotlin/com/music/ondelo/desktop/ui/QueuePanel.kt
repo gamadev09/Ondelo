@@ -60,9 +60,9 @@ internal fun QueuePanel(app: AppState, modifier: Modifier = Modifier, showHeader
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(if (showHeader) Modifier else Modifier.weight(1f)) {
                 if (showHeader) {
                     Text("Queue", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 }
