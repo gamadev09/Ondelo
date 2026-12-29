@@ -2676,13 +2676,24 @@ private fun BitChordApp(
             // The service owns both the queue and the Shuffle state. Keeping
             // the toggle on that side prevents the UI from changing the icon
             // before its asynchronous reorder command has actually landed.
-            onToggleShuffle = { controller?.toggleShuffle() },
+            onToggleShuffle = {
+                controller?.let { c ->
+                    if (!shuffleEnabled && c.repeatMode == Player.REPEAT_MODE_ONE) {
+                        AppSettings.setRepeatMode(Player.REPEAT_MODE_OFF)
+                        c.repeatMode = Player.REPEAT_MODE_OFF
+                    }
+                    c.toggleShuffle()
+                }
+            },
             onCycleRepeat = {
                 controller?.let {
                     val next = when (it.repeatMode) {
                         Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                         Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                         else -> Player.REPEAT_MODE_OFF
+                    }
+                    if (next == Player.REPEAT_MODE_ONE && shuffleEnabled) {
+                        it.toggleShuffle()
                     }
                     // Persist the new repeat mode so it survives app restarts.
                     AppSettings.setRepeatMode(next)

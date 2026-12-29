@@ -70,11 +70,12 @@ object StreamResolver {
     var premiumAudio: () -> Boolean = { false }
 
     /**
-     * When true (Desktop), trusts InnerTubeX's first returned URL without a separate blocking
-     * `probe()` HTTP round-trip; Desktop's local proxy retries on HTTP 403 automatically.
+     * When true, trusts InnerTubeX's first returned URL without a separate blocking
+     * `probe()` HTTP round-trip; both Desktop's proxy and Android's PlaybackService
+     * retry/recover automatically if a stream returns HTTP 403.
      */
     @Volatile
-    var skipInitialProbe: Boolean = false
+    var skipInitialProbe: Boolean = true
 
     /**
      * Drops the remembered stream URLs, so the next play of a track resolves

@@ -825,15 +825,37 @@ internal fun SingleRowPlaybackControls(
             skipMotion = nextMotion,
         )
         if (onCycleRepeat != null) {
-            val anyOptionActive = repeatMode != RepeatModes.OFF || shuffleEnabled || autoplayEnabled
+            val activeModes = buildList {
+                if (shuffleEnabled) add("shuffle")
+                when (repeatMode) {
+                    RepeatModes.ONE -> add("repeat_one")
+                    RepeatModes.ALL -> add("repeat_all")
+                }
+                if (autoplayEnabled && repeatMode != RepeatModes.ONE && size < 2) {
+                    add("autoplay")
+                }
+            }
+            val anyOptionActive = activeModes.isNotEmpty()
+            val multiMode = activeModes.size >= 2
             val optionTint = if (anyOptionActive) Color.White else chromeWhite(0.86f)
+            val pillBg = when {
+                multiMode -> Color.White.copy(alpha = 0.22f)
+                anyOptionActive -> Color.White.copy(alpha = 0.14f)
+                else -> Color.Transparent
+            }
+            val pillRim = when {
+                multiMode -> Color.White.copy(alpha = 0.32f)
+                anyOptionActive -> Color.White.copy(alpha = 0.22f)
+                else -> Color.Transparent
+            }
             Box(contentAlignment = Alignment.Center) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(48.dp)
+                        .animateContentSize()
+                        .height(40.dp)
                         .clip(CircleShape)
-                        // No accent circle here: the glyph itself (∞, repeat, shuffle) already
-                        // says which option is on.
+                        .background(pillBg)
+                        .then(if (pillRim != Color.Transparent) Modifier.border(1.dp, pillRim, CircleShape) else Modifier)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -841,44 +863,56 @@ internal fun SingleRowPlaybackControls(
                                 haptics.play(Haptic.Tap)
                                 playOptionsExpanded = true
                             },
-                        ),
-                    contentAlignment = Alignment.Center,
+                        )
+                        .padding(horizontal = if (multiMode) 12.dp else 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    when {
-                        repeatMode == RepeatModes.ONE -> PlayOptionRepeatOneIcon(
-                            tint = optionTint,
-                            size = 23.dp,
-                        )
-                        repeatMode == RepeatModes.ALL && shuffleEnabled -> PlayOptionRepeatShuffleIcon(
-                            tint = optionTint,
-                            size = 23.dp,
-                        )
-                        repeatMode == RepeatModes.ALL -> Icon(
-                            imageVector = BitChordIcons.Repeat,
-                            contentDescription = stringResource(Res.string.repeat_all),
-                            tint = optionTint,
-                            modifier = Modifier.size(23.dp),
-                        )
-                        shuffleEnabled -> Icon(
-                            imageVector = BitChordIcons.Shuffle,
-                            contentDescription = stringResource(Res.string.shuffle_on),
-                            tint = optionTint,
-                            modifier = Modifier.size(23.dp),
-                        )
-                        autoplayEnabled -> Icon(
-                            imageVector = BitChordIcons.Infinity,
-                            contentDescription = stringResource(Res.string.autoplay_on),
-                            tint = optionTint,
-                            modifier = Modifier.size(23.dp),
-                        )
-                        else -> Icon(
+                    val glyphSize = if (multiMode) 18.dp else 22.dp
+                    if (activeModes.isEmpty()) {
+                        Icon(
                             imageVector = BitChordIcons.Repeat,
                             contentDescription = stringResource(Res.string.repeat_off),
                             tint = if (chrome) brightRowInk() else optionTint,
                             modifier = Modifier
-                                .size(23.dp)
+                                .size(glyphSize)
                                 .brightRowChrome(chrome),
                         )
+                    } else {
+                        activeModes.forEachIndexed { idx, mode ->
+                            if (idx > 0) {
+                                Box(
+                                    Modifier
+                                        .width(1.dp)
+                                        .height(12.dp)
+                                        .background(Color.White.copy(alpha = 0.24f)),
+                                )
+                            }
+                            when (mode) {
+                                "repeat_one" -> PlayOptionRepeatOneIcon(
+                                    tint = optionTint,
+                                    size = glyphSize,
+                                )
+                                "repeat_all" -> Icon(
+                                    imageVector = BitChordIcons.Repeat,
+                                    contentDescription = stringResource(Res.string.repeat_all),
+                                    tint = optionTint,
+                                    modifier = Modifier.size(glyphSize),
+                                )
+                                "shuffle" -> Icon(
+                                    imageVector = BitChordIcons.Shuffle,
+                                    contentDescription = stringResource(Res.string.shuffle_on),
+                                    tint = optionTint,
+                                    modifier = Modifier.size(glyphSize),
+                                )
+                                "autoplay" -> Icon(
+                                    imageVector = BitChordIcons.Infinity,
+                                    contentDescription = stringResource(Res.string.autoplay_on),
+                                    tint = optionTint,
+                                    modifier = Modifier.size(glyphSize),
+                                )
+                            }
+                        }
                     }
                 }
                 com.music.ondelo.ui.components.FloatingCardMenu(
