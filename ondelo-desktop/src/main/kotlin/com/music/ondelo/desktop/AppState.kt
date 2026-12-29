@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.music.ondelo.data.TopPicks
 import com.music.ondelo.data.YtMusicRepository
+import com.music.ondelo.data.innertube.InnerTubeXResolver
 import com.music.ondelo.data.innertube.StreamResolver
 import com.music.ondelo.data.model.ArtistPage
 import com.music.ondelo.data.model.ArtistRef
@@ -629,14 +630,37 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         scope.launch { player.currentSong.filterNotNull().distinctUntilChanged { a, b -> a.videoId == b.videoId }.collect(store::recordPlay) }
         scope.launch { updateAvailable = DesktopUpdateChecker.check() }
         // Restore saved session off the main thread so the window opens immediately,
+        // initialize InnerTubeX (enabling remote cipher config + disk EJS player cache + prewarm),
         // then fetch personalized Home & Library as soon as the cookie is loaded.
         scope.launch {
-            withContext(Dispatchers.IO) { DesktopAuthManager.restoreSavedSession() }
+            withContext(Dispatchers.IO) {
+                DesktopAuthManager.restoreSavedSession()
+                initDesktopInnerTubeX()
+            }
             StreamResolver.premiumAudio = { premiumAudio && signedIn }
             loadHome()
             if (signedIn) loadLibrary()
             followAccount()
         }
+    }
+
+    private fun initDesktopInnerTubeX() {
+        val cacheDir = File(System.getProperty("user.home"), ".cache/sonora/innertubex").apply { mkdirs() }
+        val prefs = java.util.prefs.Preferences.userRoot().node("com/music/ondelo/innertubex")
+        val store = object : InnerTubeXResolver.ConfigStore {
+            override fun getString(key: String): String? = prefs.get(key, null)
+            override fun getLong(key: String): Long? =
+                if (prefs.get(key, null) != null) prefs.getLong(key, 0L) else null
+            override fun putString(key: String, value: String) {
+                prefs.put(key, value)
+                runCatching { prefs.flush() }
+            }
+            override fun putLong(key: String, value: Long) {
+                prefs.putLong(key, value)
+                runCatching { prefs.flush() }
+            }
+        }
+        InnerTubeXResolver.init(cacheDir, store, poTokenProvider = null)
     }
 }
 
