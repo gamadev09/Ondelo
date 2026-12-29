@@ -58,8 +58,24 @@ final class PlayerController {
     /// Colours from the current artwork (Now Playing tint, widget, background).
     private(set) var palette: ArtworkPalette = .fallback
     private(set) var queueSource: String?
-    var shuffleEnabled = false { didSet { if shuffleEnabled != oldValue { applyShuffle() } } }
-    var repeatMode: RepeatMode = .off { didSet { queueChanged() } }
+    var shuffleEnabled = false {
+        didSet {
+            if shuffleEnabled != oldValue {
+                if shuffleEnabled && repeatMode == .one {
+                    repeatMode = .off
+                }
+                applyShuffle()
+            }
+        }
+    }
+    var repeatMode: RepeatMode = .off {
+        didSet {
+            if repeatMode == .one && shuffleEnabled {
+                shuffleEnabled = false
+            }
+            queueChanged()
+        }
+    }
     var playbackSpeed: Float = 1.0 { didSet { engine.rate = playbackSpeed } }
     /// The app's own volume, 0–1 (Mac only; the iPhone uses its buttons).
     var volume: Double = UserDefaults.standard.object(forKey: "playerVolume") as? Double ?? 1 {

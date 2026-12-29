@@ -485,29 +485,56 @@ struct RepeatMenu: View {
             }
             #endif
         } label: {
-            ZStack(alignment: .topTrailing) {
-                let symbol: String = {
-                    if player.repeatMode != .off { return "repeat" }
-                    if player.shuffleEnabled { return "shuffle" }
-                    if settings.autoplay { return "infinity" }
-                    return "repeat"
-                }()
-                Image(systemName: symbol)
-                    .font(.system(size: size, weight: .semibold))
-                    .foregroundStyle(iconTint)
-                    .frame(width: box, height: box)
-                if player.repeatMode == .one {
-                    Text("1")
-                        .font(.inter(size * 0.48, .bold))
-                        .foregroundStyle(accent)
-                        .offset(x: -box / 12, y: box / 8)
-                } else if player.repeatMode == .all && player.shuffleEnabled {
-                    Image(systemName: "shuffle")
-                        .font(.system(size: size * 0.48, weight: .bold))
-                        .foregroundStyle(accent)
-                        .offset(x: -box / 16, y: box / 8)
+            let activeSymbols: [String] = {
+                var list: [String] = []
+                if player.shuffleEnabled { list.append("shuffle") }
+                switch player.repeatMode {
+                case .one: list.append("repeat.1")
+                case .all: list.append("repeat")
+                case .off: break
+                }
+                if settings.autoplay && player.repeatMode != .one && list.count < 2 {
+                    list.append("infinity")
+                }
+                return list
+            }()
+            let isMulti = activeSymbols.count >= 2
+            let hasActive = !activeSymbols.isEmpty
+            let glyphSize = isMulti ? max(size - 3, 14) : size
+            let pillFill: Color = isMulti
+                ? (plain ? Color.primary.opacity(0.16) : Color.white.opacity(0.22))
+                : hasActive
+                    ? (plain ? Color.primary.opacity(0.10) : Color.white.opacity(0.14))
+                    : .clear
+            let pillRim: Color = isMulti
+                ? (plain ? Color.primary.opacity(0.26) : Color.white.opacity(0.32))
+                : hasActive
+                    ? (plain ? Color.primary.opacity(0.18) : Color.white.opacity(0.22))
+                    : .clear
+
+            HStack(spacing: 7) {
+                if activeSymbols.isEmpty {
+                    Image(systemName: "repeat")
+                        .font(.system(size: glyphSize, weight: .semibold))
+                        .foregroundStyle(iconTint)
+                } else {
+                    ForEach(Array(activeSymbols.enumerated()), id: \.offset) { idx, sym in
+                        if idx > 0 {
+                            Rectangle()
+                                .fill(plain ? Color.primary.opacity(0.22) : Color.white.opacity(0.24))
+                                .frame(width: 1, height: 12)
+                        }
+                        Image(systemName: sym)
+                            .font(.system(size: glyphSize, weight: .semibold))
+                            .foregroundStyle(plain ? Color.primary : Color.white)
+                    }
                 }
             }
+            .frame(minWidth: box, minHeight: max(size + 14, 34))
+            .padding(.horizontal, isMulti ? 11 : 8)
+            .background(pillFill, in: Capsule())
+            .overlay(Capsule().strokeBorder(pillRim, lineWidth: 1))
+            .animation(.easeInOut(duration: 0.2), value: activeSymbols)
         }
         .tint(.white)
         .customLabelMenu()
