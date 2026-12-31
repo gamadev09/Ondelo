@@ -763,6 +763,7 @@ class DesktopAudioPlayer {
             "--force-window=no",
             "--load-scripts=no",
             "--title=Ondelo",
+            "--audio-client-name=Ondelo",
             "--ytdl=no",
             "--audio-buffer=0.25",
             "--cache=yes",

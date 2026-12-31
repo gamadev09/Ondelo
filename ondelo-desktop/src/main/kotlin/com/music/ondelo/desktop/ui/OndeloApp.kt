@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,7 +184,7 @@ internal fun SonoraApp(app: AppState) {
 }
 
 @Composable
-private fun PageArea(app: AppState, clip: ImageBitmap?, glass: HazeState, modifier: Modifier) {
+private fun PageArea(app: AppState, clip: State<ImageBitmap?>, glass: HazeState, modifier: Modifier) {
     val pages = rememberSaveableStateHolder()
     Box(modifier) {
         Box(Modifier.fillMaxSize().hazeSource(glass).background(PageBackground)) {
@@ -284,7 +285,7 @@ private fun Toolbar(app: AppState) {
 
 /** Lyrics or the queue down the right side. The bar's own buttons close it again. */
 @Composable
-private fun DrawerPanel(app: AppState, clip: ImageBitmap?) {
+private fun DrawerPanel(app: AppState, clip: State<ImageBitmap?>) {
     val song by app.player.currentSong.collectAsState()
     val shown = remember { mutableStateOf(Drawer.Lyrics) }
     app.drawer?.let { shown.value = it }
