@@ -88,12 +88,14 @@ internal fun SonoraApp(app: AppState) {
     val playerGlass = remember { HazeState() }
     val menuHost = remember { GlassMenuHostState() }
     val panelHost = remember { PanelHostState() }
+    val edgeReflector = remember { SidebarEdgeReflector() }
     val clip = rememberCoverClip(app)
     // Also takes the keyboard from a text field the full player has just covered.
     LaunchedEffect(app.fullPlayer) { focus.requestFocus() }
     CompositionLocalProvider(
         LocalGlassMenuHost provides menuHost,
         LocalPanelHost provides panelHost,
+        LocalEdgeReflector provides edgeReflector,
     ) {
         Box(
             Modifier

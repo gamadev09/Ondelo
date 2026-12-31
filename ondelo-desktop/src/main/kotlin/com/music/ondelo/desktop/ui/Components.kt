@@ -116,14 +116,18 @@ internal fun artworkUrl(url: String?, pixels: Int): String? =
 
 @Composable
 internal fun Cover(url: String?, modifier: Modifier = Modifier, pixels: Int = 320, corner: Dp = 8.dp, circle: Boolean = false) {
+    val resolved = artworkUrl(url, pixels)
     Box(
-        modifier.clip(if (circle) CircleShape else RoundedCornerShape(corner)).background(ink(0.08f)),
+        modifier
+            .reflectToSidebarEdge(artworkUrl(url, 64))
+            .clip(if (circle) CircleShape else RoundedCornerShape(corner))
+            .background(ink(0.08f)),
         contentAlignment = Alignment.Center,
     ) {
-        if (url.isNullOrBlank()) {
+        if (resolved.isNullOrBlank()) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = ink(0.4f), modifier = Modifier.fillMaxSize(0.4f))
         } else {
-            AsyncImage(artworkUrl(url, pixels), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(resolved, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
     }
 }

@@ -42,15 +42,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -184,71 +183,66 @@ internal fun GlassMenuOverlay(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    var menuSize by remember { mutableStateOf(IntSize.Zero) }
-    var containerSize by remember { mutableStateOf(IntSize.Zero) }
     val marginPx = with(density) { 12.dp.roundToPx() }
     val gapPx = with(density) { 8.dp.roundToPx() }
 
-    Box(
-        Modifier
+    val cardModifier = Modifier
+        .width(width)
+        .clip(GlassOverlayMenuShape)
+        .let { base ->
+            if (hazeState != null) {
+                base.hazeEffect(
+                    hazeState,
+                    HazeStyle(
+                        backgroundColor = Color(0xC8161618),
+                        tints = listOf(HazeTint(Color(0x9E161618))),
+                        blurRadius = 28.dp,
+                        noiseFactor = 0f,
+                    ),
+                )
+            } else {
+                base.background(Color(0xEB161618))
+            }
+        }
+        .border(1.dp, Color.White.copy(alpha = 0.16f), GlassOverlayMenuShape)
+        .clickable(interactionSource = null, indication = null) {}
+        .verticalScroll(rememberScrollState())
+        .padding(vertical = 6.dp)
+
+    // Single-pass Layout measures and clamps (x, y) synchronously on frame 1 — zero down-then-up jump.
+    Layout(
+        modifier = Modifier
             .fillMaxSize()
-            .onSizeChanged { containerSize = it }
             .clickable(interactionSource = null, indication = null, onClick = onDismiss),
-    ) {
-        val placedOffset = remember(anchor, anchorTop, anchorBottom, menuSize, containerSize, marginPx, gapPx) {
-            if (containerSize == IntSize.Zero || menuSize == IntSize.Zero) {
-                IntOffset(anchor.x, anchorBottom)
-            } else {
-                val maxX = (containerSize.width - menuSize.width - marginPx).coerceAtLeast(marginPx)
-                val x = anchor.x.coerceIn(marginPx, maxX)
+        content = {
+            Column(modifier = cardModifier, content = content)
+        },
+    ) { measurables, constraints ->
+        val containerW = constraints.maxWidth
+        val containerH = constraints.maxHeight
+        val maxMenuH = (containerH - marginPx * 2).coerceAtLeast(160)
+        val menuConstraints = Constraints(
+            minWidth = 0,
+            maxWidth = (containerW - marginPx * 2).coerceAtLeast(0),
+            minHeight = 0,
+            maxHeight = maxMenuH,
+        )
+        val placeable = measurables.first().measure(menuConstraints)
+        val maxX = (containerW - placeable.width - marginPx).coerceAtLeast(marginPx)
+        val x = anchor.x.coerceIn(marginPx, maxX)
 
-                val belowY = anchorBottom + gapPx
-                val aboveY = anchorTop - menuSize.height - gapPx
-                val maxY = (containerSize.height - menuSize.height - marginPx).coerceAtLeast(marginPx)
-                val y = if (belowY + menuSize.height + marginPx <= containerSize.height) {
-                    belowY.coerceAtLeast(marginPx)
-                } else {
-                    aboveY.coerceIn(marginPx, maxY)
-                }
-                IntOffset(x, y)
-            }
+        val belowY = anchorBottom + gapPx
+        val aboveY = anchorTop - placeable.height - gapPx
+        val maxY = (containerH - placeable.height - marginPx).coerceAtLeast(marginPx)
+        val y = if (belowY + placeable.height + marginPx <= containerH) {
+            belowY.coerceAtLeast(marginPx)
+        } else {
+            aboveY.coerceIn(marginPx, maxY)
         }
-        val maxMenuHeight = with(density) {
-            if (containerSize.height > 0) {
-                ((containerSize.height - marginPx * 2).toDp()).coerceAtLeast(160.dp)
-            } else {
-                520.dp
-            }
+
+        layout(containerW, containerH) {
+            placeable.placeRelative(x, y)
         }
-
-        val cardModifier = Modifier
-            .offset { placedOffset }
-            .onSizeChanged { menuSize = it }
-            .graphicsLayer { alpha = if (menuSize == IntSize.Zero) 0f else 1f }
-            .width(width)
-            .heightIn(max = maxMenuHeight)
-            .clip(GlassOverlayMenuShape)
-            .let { base ->
-                if (hazeState != null) {
-                    base.hazeEffect(
-                        hazeState,
-                        HazeStyle(
-                            backgroundColor = Color(0xC8161618),
-                            tints = listOf(HazeTint(Color(0x9E161618))),
-                            blurRadius = 28.dp,
-                            noiseFactor = 0f,
-                        ),
-                    )
-                } else {
-                    base.background(Color(0xEB161618))
-                }
-            }
-            .border(1.dp, Color.White.copy(alpha = 0.16f), GlassOverlayMenuShape)
-            .clickable(interactionSource = null, indication = null) {}
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 6.dp)
-
-        Column(modifier = cardModifier, content = content)
     }
 }
 
