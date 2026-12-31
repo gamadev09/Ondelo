@@ -19,7 +19,7 @@ class ProviderLyricsTest {
 
     @Test
     fun `the imported providers are exposed`() {
-        assertEquals(14, LyricsSource.entries.size)
+        assertEquals(11, LyricsSource.entries.size)
         assertTrue(LyricsSource.offered.containsAll(listOf(
             LyricsSource.BETTER_LYRICS_PORTATO,
             LyricsSource.YOUTUBE_TRANSCRIPT,
@@ -28,8 +28,7 @@ class ProviderLyricsTest {
     }
 
     @Test
-    fun `hidden providers are kept but never offered`() {
-        assertTrue(LyricsSource.entries.containsAll(listOf(LyricsSource.SIMP_MUSIC, LyricsSource.MEGALOBIZ)))
+    fun `offered providers exclude hidden ones and keep Unison first`() {
         assertTrue(LyricsSource.offered.none { it.hidden })
         assertEquals(LyricsSource.UNISON, LyricsSource.offered.first())
     }

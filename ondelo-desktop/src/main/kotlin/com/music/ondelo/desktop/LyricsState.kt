@@ -15,6 +15,7 @@ import com.music.ondelo.data.lyrics.LyricsSource
 import com.music.ondelo.data.lyrics.LyricsTranslation
 import com.music.ondelo.data.lyrics.shiftedBy
 import com.music.ondelo.data.model.Song
+import com.music.ondelo.data.model.durationMillis
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -59,7 +60,8 @@ internal class LyricsState {
     fun Follow(player: DesktopAudioPlayer) {
         val song = player.currentSong.collectAsState().value ?: return
         val length by player.durationMs.collectAsState()
-        val known = length > 0
+        val effectiveLength = length.takeIf { it > 0L } ?: song.durationMillis()
+        val known = effectiveLength > 0L
         LaunchedEffect(song.videoId, known, picked, searches, LyricsSettings.wordByWord) {
             if (songId != song.videoId) {
                 songId = song.videoId
@@ -69,8 +71,9 @@ internal class LyricsState {
                 searches = 0
                 lines = emptyList()
                 source = null
+                loading = true
             }
-            if (known || picked != null || searches > 0) fetch(song, length, player)
+            if (known || picked != null || searches > 0) fetch(song, effectiveLength, player)
         }
         LaunchedEffect(lines, translated, romanized, LyricsSettings.language) { fetchUnderLines(song.videoId) }
         LaunchedEffect(song.videoId, underLines) {
@@ -86,7 +89,7 @@ internal class LyricsState {
         if (byHand) lines = emptyList()
         loading = true
         // The repository keeps lyrics by id; a search by hand must not be answered with the ones it replaces.
-        val needsId = choice == null && !byHand || choice in setOf(LyricsSource.YOUTUBE_MUSIC, LyricsSource.YOUTUBE_TRANSCRIPT, LyricsSource.SIMP_MUSIC)
+        val needsId = choice == null && !byHand || choice in setOf(LyricsSource.YOUTUBE_MUSIC, LyricsSource.YOUTUBE_TRANSCRIPT)
         val found = runCatching {
             LyricsRepository.lyrics(
                 videoId = if (needsId) song.videoId else "${song.videoId}#${choice?.name.orEmpty()}#$searches",

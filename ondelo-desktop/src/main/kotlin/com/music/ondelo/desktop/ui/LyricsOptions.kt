@@ -172,20 +172,16 @@ private val LyricsSource.title: String
         LyricsSource.BETTER_LYRICS -> "BetterLyrics"
         LyricsSource.BETTER_LYRICS_PORTATO -> "BetterLyrics Portato"
         LyricsSource.LYRICS_PLUS -> "LyricsPlus"
-        LyricsSource.SIMP_MUSIC -> "SimpMusic"
         LyricsSource.UNISON -> "Unison"
         LyricsSource.YOUTUBE_TRANSCRIPT -> "YouTube Transcript"
         LyricsSource.YOUTUBE_MUSIC -> "YouTube Music"
-        LyricsSource.MEGALOBIZ -> "Megalobiz"
         LyricsSource.KUGOU -> "KuGou"
         LyricsSource.LRCLIB -> "LRCLIB"
         LyricsSource.MUSIXMATCH -> "Musixmatch"
-        LyricsSource.GENIUS -> "Genius"
     }
 
 private val LyricsSource.timing: String
     get() = when (this) {
-        LyricsSource.GENIUS -> "Words only"
-        LyricsSource.YOUTUBE_MUSIC, LyricsSource.MEGALOBIZ, LyricsSource.KUGOU, LyricsSource.LRCLIB, LyricsSource.MUSIXMATCH -> "Line by line"
+        LyricsSource.YOUTUBE_TRANSCRIPT, LyricsSource.YOUTUBE_MUSIC, LyricsSource.KUGOU, LyricsSource.LRCLIB -> "Line by line"
         else -> "Word by word"
     }

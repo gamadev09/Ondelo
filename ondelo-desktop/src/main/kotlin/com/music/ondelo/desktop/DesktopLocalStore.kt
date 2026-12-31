@@ -2,7 +2,10 @@ package com.music.ondelo.desktop
 
 import com.music.ondelo.data.Http
 import com.music.ondelo.data.innertube.Innertube
+import com.music.ondelo.data.innertube.PlayerClient
+import com.music.ondelo.data.innertube.StreamResolver
 import com.music.ondelo.data.model.Song
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -363,45 +366,7 @@ object DesktopLocalStore {
                     return@runCatching part.renameTo(File(downloadsDir, "$safeId.${copy.extension}"))
                 }
                 val resolved = DesktopSourceResolver.resolve(song.videoId, forDownload = true)
-                val reqBuilder = Request.Builder().url(resolved.url)
-                if (resolved.headers.isNotEmpty()) {
-                    resolved.headers.forEach { (k, v) -> reqBuilder.header(k, v) }
-                } else if (resolved.sourceLabel == "YouTube Music") {
-                    reqBuilder
-                        .header("Origin", "https://music.youtube.com")
-                        .header("Referer", "https://music.youtube.com/")
-                    Innertube.cookie?.takeIf { it.isNotBlank() }?.let { reqBuilder.header("Cookie", it) }
-                }
-
-                Http.client.newCall(reqBuilder.build()).execute().use { resp ->
-                    if (!resp.isSuccessful) return@runCatching false
-                    val body = resp.body
-                    val contentType = resp.header("Content-Type").orEmpty().lowercase()
-                    val codec = resolved.format.codec.orEmpty().lowercase()
-                    val ext = when {
-                        codec == "flac" || contentType.contains("flac") -> "flac"
-                        codec == "alac" || codec == "aac" || contentType.contains("mp4") || contentType.contains("m4a") -> "m4a"
-                        codec == "mp3" || contentType.contains("mpeg") -> "mp3"
-                        codec == "wav" || contentType.contains("wav") -> "wav"
-                        codec == "ogg" || contentType.contains("ogg") -> "ogg"
-                        else -> "webm"
-                    }
-                    val partFile = File(downloadsDir, "$safeId.$ext.part")
-                    val finalFile = File(downloadsDir, "$safeId.$ext")
-                    body.byteStream().use { input ->
-                        partFile.outputStream().use { output ->
-                            input.copyTo(output, bufferSize = 64 * 1024)
-                        }
-                    }
-                    if (partFile.length() > 0L) {
-                        if (finalFile.exists()) finalFile.delete()
-                        partFile.renameTo(finalFile)
-                        true
-                    } else {
-                        partFile.delete()
-                        false
-                    }
-                }
+                downloadStreamToFile(resolved, downloadsDir, safeId)
             }.getOrDefault(false)
 
             _downloadingIds.value = _downloadingIds.value - song.videoId
@@ -475,45 +440,7 @@ object DesktopLocalStore {
                 val safeId = sanitizeId(song.videoId)
                 val ok = runCatching {
                     val resolved = DesktopSourceResolver.resolve(song.videoId, forDownload = false)
-                    val reqBuilder = Request.Builder().url(resolved.url)
-                    if (resolved.headers.isNotEmpty()) {
-                        resolved.headers.forEach { (k, v) -> reqBuilder.header(k, v) }
-                    } else if (resolved.sourceLabel == "YouTube Music") {
-                        reqBuilder
-                            .header("Origin", "https://music.youtube.com")
-                            .header("Referer", "https://music.youtube.com/")
-                        Innertube.cookie?.takeIf { it.isNotBlank() }?.let { reqBuilder.header("Cookie", it) }
-                    }
-
-                    Http.client.newCall(reqBuilder.build()).execute().use { resp ->
-                        if (!resp.isSuccessful) return@runCatching false
-                        val body = resp.body
-                        val contentType = resp.header("Content-Type").orEmpty().lowercase()
-                        val codec = resolved.format.codec.orEmpty().lowercase()
-                        val ext = when {
-                            codec == "flac" || contentType.contains("flac") -> "flac"
-                            codec == "alac" || codec == "aac" || contentType.contains("mp4") || contentType.contains("m4a") -> "m4a"
-                            codec == "mp3" || contentType.contains("mpeg") -> "mp3"
-                            codec == "wav" || contentType.contains("wav") -> "wav"
-                            codec == "ogg" || contentType.contains("ogg") -> "ogg"
-                            else -> "webm"
-                        }
-                        val partFile = File(vaultDir, "$safeId.$ext.part")
-                        val finalFile = File(vaultDir, "$safeId.$ext")
-                        body.byteStream().use { input ->
-                            partFile.outputStream().use { output ->
-                                input.copyTo(output, bufferSize = 64 * 1024)
-                            }
-                        }
-                        if (partFile.length() > 0L) {
-                            if (finalFile.exists()) finalFile.delete()
-                            partFile.renameTo(finalFile)
-                            true
-                        } else {
-                            partFile.delete()
-                            false
-                        }
-                    }
+                    downloadStreamToFile(resolved, vaultDir, safeId)
                 }.getOrDefault(false)
 
                 if (ok) {
@@ -598,6 +525,124 @@ object DesktopLocalStore {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    private fun downloadStreamToFile(resolved: DesktopResolvedStream, destDir: File, safeId: String): Boolean {
+        val isYouTube = resolved.sourceLabel == "YouTube Music"
+        val headers = resolved.headers.ifEmpty {
+            if (isYouTube) StreamResolver.mediaHeadersFor(resolved.url) else emptyMap()
+        }
+        fun buildRequest(range: String?): Request {
+            val reqBuilder = Request.Builder().url(resolved.url)
+            headers.forEach { (k, v) -> reqBuilder.header(k, v) }
+            range?.let { reqBuilder.header("Range", it) }
+            return reqBuilder.build()
+        }
+        fun extensionFor(contentType: String): String {
+            val codec = resolved.format.codec.orEmpty().lowercase()
+            return when {
+                codec == "flac" || contentType.contains("flac") -> "flac"
+                codec == "alac" || codec == "aac" || contentType.contains("mp4") || contentType.contains("m4a") -> "m4a"
+                codec == "mp3" || contentType.contains("mpeg") -> "mp3"
+                codec == "wav" || contentType.contains("wav") -> "wav"
+                codec == "ogg" || contentType.contains("ogg") -> "ogg"
+                else -> "webm"
+            }
+        }
+
+        val clen = resolved.url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
+        if (clen != null && clen > 0L) {
+            val chunkSize = minOf(512L * 1024L, PlayerClient.rangeBytesFor(resolved.url))
+            var cursor = 0L
+            var partFile: File? = null
+            var finalFile: File? = null
+            var out: java.io.OutputStream? = null
+            val buf = ByteArray(64 * 1024)
+            try {
+                while (cursor < clen) {
+                    val end = minOf(clen - 1L, cursor + chunkSize - 1L)
+                    var chunkDone = false
+                    for (attempt in 1..3) {
+                        val before = cursor
+                        try {
+                            Http.client.newCall(buildRequest("bytes=$cursor-$end")).execute().use { resp ->
+                                if (isYouTube && resp.code in setOf(403, 404, 410)) {
+                                    StreamResolver.onPlaybackRefused(resolved.url, resp.code)
+                                    return false
+                                }
+                                if (!resp.isSuccessful) {
+                                    throw java.io.IOException("HTTP ${resp.code}")
+                                }
+                                if (out == null) {
+                                    val ext = extensionFor(resp.header("Content-Type").orEmpty().lowercase())
+                                    partFile = File(destDir, "$safeId.$ext.part")
+                                    finalFile = File(destDir, "$safeId.$ext")
+                                    out = partFile!!.outputStream()
+                                }
+                                resp.body.byteStream().use { input ->
+                                    while (cursor <= end) {
+                                        val n = input.read(buf)
+                                        if (n <= 0) break
+                                        val toWrite = minOf(n.toLong(), end - cursor + 1L).toInt()
+                                        out!!.write(buf, 0, toWrite)
+                                        cursor += toWrite
+                                    }
+                                }
+                            }
+                            if (cursor > end) {
+                                chunkDone = true
+                                break
+                            }
+                            if (cursor == before) {
+                                throw java.io.IOException("Empty range at $cursor")
+                            }
+                        } catch (_: Exception) {
+                            if (attempt < 3) Thread.sleep(200L * attempt)
+                        }
+                    }
+                    if (!chunkDone) break
+                }
+                out?.close()
+                out = null
+                val pf = partFile
+                val ff = finalFile
+                if (pf != null && ff != null && cursor == clen && pf.length() == clen) {
+                    if (ff.exists()) ff.delete()
+                    return pf.renameTo(ff)
+                }
+                pf?.delete()
+                return false
+            } catch (_: Exception) {
+                runCatching { out?.close() }
+                partFile?.delete()
+                return false
+            }
+        }
+
+        return Http.client.newCall(buildRequest(null)).execute().use { resp ->
+            if (isYouTube && resp.code in setOf(403, 404, 410)) {
+                StreamResolver.onPlaybackRefused(resolved.url, resp.code)
+                return@use false
+            }
+            if (!resp.isSuccessful) return@use false
+            val body = resp.body
+            val ext = extensionFor(resp.header("Content-Type").orEmpty().lowercase())
+            val partFile = File(destDir, "$safeId.$ext.part")
+            val finalFile = File(destDir, "$safeId.$ext")
+            body.byteStream().use { input ->
+                partFile.outputStream().use { output ->
+                    input.copyTo(output, bufferSize = 64 * 1024)
+                }
+            }
+            if (partFile.length() > 0L) {
+                if (finalFile.exists()) finalFile.delete()
+                partFile.renameTo(finalFile)
+                true
+            } else {
+                partFile.delete()
+                false
+            }
+        }
+    }
 
     private fun sanitizeId(id: String): String = id.replace(Regex("[^a-zA-Z0-9_-]"), "_")
 

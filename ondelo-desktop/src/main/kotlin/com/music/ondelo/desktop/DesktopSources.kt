@@ -559,6 +559,7 @@ object DesktopSourceResolver {
         }
         return DesktopResolvedStream(
             url = ytStream.url,
+            headers = StreamResolver.mediaHeadersFor(ytStream.url),
             sourceLabel = "YouTube Music",
             format = StreamFormat(codec = codec, kbps = ytStream.kbps.takeIf { it > 0 }),
         )

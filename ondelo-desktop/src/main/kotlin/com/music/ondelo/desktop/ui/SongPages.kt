@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -167,7 +168,8 @@ internal fun HistoryPage(app: AppState, padding: PaddingValues) {
     val playing by app.player.currentSong.collectAsState()
     if (history.isEmpty()) return MessageState(Icons.Rounded.History, "No History Yet", "What you play shows up here.", Modifier.centred(padding))
     val days = remember(history) { history.groupBy(PlayedSong::day) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+    val historyList = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(historyList), state = historyList, contentPadding = padding) {
         days.forEach { (day, played) ->
             item(key = "day:$day") { SectionTitle(day.title) }
             itemsIndexed(played, key = { _, it -> "${it.playedAt}" }) { _, entry ->
@@ -211,7 +213,8 @@ internal fun SongListPage(
             Show.Downloaded -> downloads.any { it.videoId == song.videoId }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+    val songList = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(songList), state = songList, contentPadding = padding) {
         if (header != null) item(key = "header") { header() }
         if (songs.isNotEmpty()) {
             item(key = "tools") {

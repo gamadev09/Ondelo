@@ -1401,11 +1401,9 @@ object AppSettings {
     private val LEGACY_SOURCES = setOf(
         LyricsSource.LYRICS_PLUS,
         LyricsSource.BETTER_LYRICS,
-        LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
         LyricsSource.MUSIXMATCH,
-        LyricsSource.GENIUS,
     )
 
     fun setLyricsSourceOrder(value: List<LyricsSource>) {

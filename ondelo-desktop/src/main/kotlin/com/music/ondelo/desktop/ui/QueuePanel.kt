@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -90,10 +91,13 @@ internal fun QueuePanel(app: AppState, modifier: Modifier = Modifier, showHeader
         }
 
         // Smooth top and bottom edge fade so tracks never hard-clip at the list boundary.
+        val queueList = rememberLazyListState()
         LazyColumn(
+            state = queueList,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .smoothWheelScroll(queueList)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()

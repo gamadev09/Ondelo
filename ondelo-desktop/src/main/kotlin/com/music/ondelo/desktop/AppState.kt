@@ -646,19 +646,28 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
 
     private fun initDesktopInnerTubeX() {
         val cacheDir = File(System.getProperty("user.home"), ".cache/sonora/innertubex").apply { mkdirs() }
-        val prefs = java.util.prefs.Preferences.userRoot().node("com/music/ondelo/innertubex")
+        val storeDir = File(cacheDir, "config").apply { mkdirs() }
+        val lock = Any()
+        fun fileFor(key: String) = File(storeDir, key.replace(Regex("[^a-zA-Z0-9._-]"), "_") + ".txt")
         val store = object : InnerTubeXResolver.ConfigStore {
-            override fun getString(key: String): String? = prefs.get(key, null)
-            override fun getLong(key: String): Long? =
-                if (prefs.get(key, null) != null) prefs.getLong(key, 0L) else null
+            override fun getString(key: String): String? = synchronized(lock) {
+                runCatching { fileFor(key).takeIf { it.isFile }?.readText() }.getOrNull()
+            }
+            override fun getLong(key: String): Long? = getString(key)?.trim()?.toLongOrNull()
             override fun putString(key: String, value: String) {
-                prefs.put(key, value)
-                runCatching { prefs.flush() }
+                synchronized(lock) {
+                    runCatching {
+                        val dest = fileFor(key)
+                        val tmp = File(storeDir, "${dest.name}.tmp")
+                        tmp.writeText(value)
+                        if (!tmp.renameTo(dest)) {
+                            dest.delete()
+                            tmp.renameTo(dest)
+                        }
+                    }
+                }
             }
-            override fun putLong(key: String, value: Long) {
-                prefs.putLong(key, value)
-                runCatching { prefs.flush() }
-            }
+            override fun putLong(key: String, value: Long) = putString(key, value.toString())
         }
         InnerTubeXResolver.init(cacheDir, store, poTokenProvider = null)
     }

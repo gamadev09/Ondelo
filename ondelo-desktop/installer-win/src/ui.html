@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo Setup</title>
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --surface: rgba(255, 255, 255, 0.045);
+    --surface-hover: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.095);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --accent: #ffffff;
+    --accent-ink: #0b0b0d;
+    --text: #f5f5f7;
+    --muted: rgba(245, 245, 247, 0.56);
+    --subtle: rgba(245, 245, 247, 0.36);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .shell {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    background:
+      radial-gradient(520px 260px at 50% -40px, rgba(255, 255, 255, 0.11), transparent 70%),
+      radial-gradient(360px 240px at 85% 110%, rgba(255, 255, 255, 0.05), transparent 70%),
+      var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* Custom macOS-inspired draggable titlebar */
+  .titlebar {
+    height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px 0 18px;
+    -webkit-app-region: drag;
+    cursor: default;
+    flex-shrink: 0;
+  }
+  .brand-pill {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 500; color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+  .version-tag {
+    font-size: 11px; color: rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .win-controls {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .win-btn {
+    width: 28px; height: 28px; border-radius: 8px;
+    border: none; background: transparent; color: var(--muted);
+    display: grid; place-items: center; cursor: pointer;
+    transition: background 140ms ease, color 140ms ease;
+  }
+  .win-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--accent); }
+  .win-btn svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+
+  /* Main content */
+  .content {
+    flex: 1;
+    display: flex; flex-direction: column;
+    padding: 6px 32px 26px;
+    position: relative;
+  }
+  .screen {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    animation: fadeSlide 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .screen.active { display: flex; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    margin-bottom: 22px;
+  }
+  .icon-frame {
+    width: 78px; height: 78px; border-radius: 20px;
+    padding: 2px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.42), rgba(255,255,255,0.08) 55%, rgba(255,255,255,0.22));
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 255, 255, 0.08);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .icon-frame img {
+    width: 100%; height: 100%; border-radius: 18px; display: block; object-fit: cover;
+  }
+  h1 {
+    font-size: 23px; font-weight: 600; letter-spacing: -0.02em; color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px; color: var(--muted); font-weight: 400;
+  }
+
+  /* Glass option cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    backdrop-filter: blur(20px);
+  }
+  .path-row {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .field-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--subtle);
+  }
+  .path-input-wrap {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .path-box {
+    flex: 1; height: 34px;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0 11px;
+    color: var(--text);
+    font-size: 12.5px;
+    display: flex; align-items: center;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .ghost-btn {
+    height: 34px; padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--accent);
+    font-size: 12.5px; font-weight: 500;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .ghost-btn:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.3); }
+
+  .divider { height: 1px; background: var(--border); }
+
+  .toggles { display: flex; flex-direction: column; gap: 10px; }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+  }
+  .toggle-text { font-size: 13px; color: var(--text); font-weight: 450; }
+  .switch {
+    width: 38px; height: 22px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    position: relative;
+    transition: background 180ms ease, border-color 180ms ease;
+    flex-shrink: 0;
+  }
+  .switch::after {
+    content: "";
+    position: absolute; top: 2px; left: 2px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+  }
+  .switch.on {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .switch.on::after {
+    transform: translateX(16px);
+    background: var(--accent-ink);
+  }
+
+  /* Footer CTA */
+  .footer {
+    margin-top: auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-top: 16px;
+  }
+  .hint { font-size: 11.5px; color: var(--subtle); }
+  .primary-btn {
+    height: 40px; padding: 0 24px;
+    border-radius: 999px; border: none;
+    background: var(--accent); color: var(--accent-ink);
+    font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255, 255, 255, 0.16);
+    transition: transform 120ms ease, opacity 140ms ease, box-shadow 140ms ease;
+  }
+  .primary-btn:hover { opacity: 0.92; box-shadow: 0 10px 28px rgba(255, 255, 255, 0.24); }
+  .primary-btn:active { transform: scale(0.98); }
+  .primary-btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+  /* Progress screen */
+  .progress-wrap {
+    margin: auto 0;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .progress-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+  }
+  .progress-status { font-size: 13.5px; font-weight: 500; color: var(--text); }
+  .progress-pct { font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .bar-track {
+    width: 100%; height: 6px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; width: 0%;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.55);
+    transition: width 160ms ease-out;
+  }
+  .progress-detail {
+    font-size: 12px; color: var(--subtle);
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+
+  /* Done / Error screen */
+  .check-badge {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center;
+    margin-bottom: 16px;
+    box-shadow: 0 14px 36px rgba(255, 255, 255, 0.22);
+  }
+  .check-badge svg { width: 28px; height: 28px; stroke: currentColor; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .error-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 90, 90, 0.12);
+    border: 1px solid rgba(255, 90, 90, 0.3);
+    color: #ffb4b4;
+    font-size: 12px;
+    line-height: 1.4;
+    max-height: 76px;
+    overflow: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="titlebar" id="titlebar">
+    <div class="brand-pill">
+      <span>Ondelo Installer</span>
+      <span class="version-tag" id="versionTag">v1.0.0</span>
+    </div>
+    <div class="win-controls">
+      <button class="win-btn" id="btnMin" title="Minimize" aria-label="Minimize">
+        <svg viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6"/></svg>
+      </button>
+      <button class="win-btn" id="btnClose" title="Close" aria-label="Close">
+        <svg viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Screen 1: Setup / Welcome -->
+    <section class="screen active" id="screenSetup">
+      <div class="hero">
+        <div class="icon-frame"><img id="appIcon" alt="Ondelo" /></div>
+        <h1 id="heroTitle">Install Ondelo</h1>
+        <p class="subtitle" id="heroSub">Music, the way it should feel.</p>
+      </div>
+
+      <div class="card" id="installOptionsCard">
+        <div class="path-row">
+          <span class="field-label">Install Location</span>
+          <div class="path-input-wrap">
+            <div class="path-box" id="installPath">Loading…</div>
+            <button class="ghost-btn" id="btnBrowse">Browse…</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="toggles">
+          <div class="toggle-row" id="rowStartMenu">
+            <span class="toggle-text">Add to Start Menu</span>
+            <div class="switch on" id="swStartMenu"></div>
+          </div>
+          <div class="toggle-row" id="rowDesktop">
+            <span class="toggle-text">Create Desktop shortcut</span>
+            <div class="switch" id="swDesktop"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span class="hint" id="payloadHint">Ready to install</span>
+        <button class="primary-btn" id="btnInstall">Install Ondelo</button>
+      </div>
+    </section>
+
+    <!-- Screen 2: Installing / Uninstalling -->
+    <section class="screen" id="screenProgress">
+      <div class="hero" style="margin-bottom: 10px;">
+        <div class="icon-frame" style="width: 64px; height: 64px; border-radius: 17px;">
+          <img id="appIcon2" alt="Ondelo" style="border-radius: 15px;" />
+        </div>
+        <h1 id="progressTitle">Installing Ondelo…</h1>
+        <p class="subtitle">Please wait a moment.</p>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-header">
+          <span class="progress-status" id="progressStatus">Preparing…</span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+        <div class="progress-detail" id="progressDetail">&nbsp;</div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Complete -->
+    <section class="screen" id="screenDone">
+      <div class="hero" style="margin: auto 0 18px;">
+        <div class="check-badge">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h1 id="doneTitle">Ondelo is ready</h1>
+        <p class="subtitle" id="doneSub">Installation completed cleanly.</p>
+        <div class="error-box" id="errorBox" style="display:none;"></div>
+      </div>
+
+      <div class="card" id="launchCard" style="margin-bottom: 4px;">
+        <div class="toggle-row" id="rowLaunch">
+          <span class="toggle-text">Launch Ondelo now</span>
+          <div class="switch on" id="swLaunch"></div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span class="hint" id="doneHint">You can close this window anytime</span>
+        <button class="primary-btn" id="btnFinish">Finish</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const state = {
+    mode: "install",
+    installDir: "",
+    startMenu: true,
+    desktop: false,
+    launchAfter: true,
+    hasPayload: true,
+    busy: false,
+    succeeded: true,
+  };
+
+  function post(msg) {
+    window.ipc.postMessage(JSON.stringify(msg));
+  }
+
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  function renderSwitches() {
+    document.getElementById("swStartMenu").classList.toggle("on", state.startMenu);
+    document.getElementById("swDesktop").classList.toggle("on", state.desktop);
+    document.getElementById("swLaunch").classList.toggle("on", state.launchAfter);
+  }
+
+  window.__init = function(cfg) {
+    const iconUri = "data:image/png;base64," + cfg.iconBase64;
+    document.getElementById("appIcon").src = iconUri;
+    document.getElementById("appIcon2").src = iconUri;
+    document.getElementById("versionTag").textContent = "v" + cfg.version;
+    state.mode = cfg.mode;
+    state.installDir = cfg.installDir;
+    state.hasPayload = cfg.hasPayload;
+    document.getElementById("installPath").textContent = cfg.installDir;
+    document.getElementById("installPath").title = cfg.installDir;
+
+    if (cfg.mode === "uninstall") {
+      document.getElementById("heroTitle").textContent = "Uninstall Ondelo";
+      document.getElementById("heroSub").textContent = "Remove Ondelo Desktop and its shortcuts from this PC.";
+      document.getElementById("installOptionsCard").style.display = "none";
+      document.getElementById("payloadHint").textContent = cfg.installDir;
+      document.getElementById("btnInstall").textContent = "Uninstall";
+      document.getElementById("progressTitle").textContent = "Removing Ondelo…";
+    } else if (!cfg.hasPayload) {
+      document.getElementById("payloadHint").textContent = "Preview mode (no embedded payload)";
+      document.getElementById("btnInstall").disabled = true;
+    } else {
+      document.getElementById("payloadHint").textContent = "Offline package • " + cfg.payloadSizeLabel;
+    }
+    renderSwitches();
+  };
+
+  window.__setDir = function(dir) {
+    if (!dir) return;
+    state.installDir = dir;
+    document.getElementById("installPath").textContent = dir;
+    document.getElementById("installPath").title = dir;
+  };
+
+  window.__progress = function(pct, status, detail) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    document.getElementById("barFill").style.width = clamped + "%";
+    document.getElementById("progressPct").textContent = clamped + "%";
+    if (status) document.getElementById("progressStatus").textContent = status;
+    if (detail !== undefined) document.getElementById("progressDetail").textContent = detail || "\u00a0";
+  };
+
+  window.__done = function(ok, message) {
+    state.busy = false;
+    state.succeeded = ok;
+    show("screenDone");
+    const errBox = document.getElementById("errorBox");
+    const launchCard = document.getElementById("launchCard");
+    if (!ok) {
+      document.getElementById("doneTitle").textContent = state.mode === "uninstall" ? "Uninstall failed" : "Installation failed";
+      document.getElementById("doneSub").textContent = "Something interrupted the process.";
+      errBox.textContent = message || "Unknown error";
+      errBox.style.display = "block";
+      launchCard.style.display = "none";
+      document.getElementById("btnFinish").textContent = "Close";
+    } else if (state.mode === "uninstall") {
+      document.getElementById("doneTitle").textContent = "Ondelo removed";
+      document.getElementById("doneSub").textContent = "All application files and shortcuts were cleaned up.";
+      errBox.style.display = "none";
+      launchCard.style.display = "none";
+      document.getElementById("btnFinish").textContent = "Close";
+    } else {
+      document.getElementById("doneTitle").textContent = "Ondelo is ready";
+      document.getElementById("doneSub").textContent = "Installed to " + state.installDir;
+      errBox.style.display = "none";
+      launchCard.style.display = "block";
+      document.getElementById("btnFinish").textContent = "Finish";
+    }
+  };
+
+  document.getElementById("titlebar").addEventListener("mousedown", (e) => {
+    if (e.button === 0 && !e.target.closest("button")) {
+      post({ cmd: "drag" });
+    }
+  });
+  document.getElementById("btnMin").addEventListener("click", () => post({ cmd: "minimize" }));
+  document.getElementById("btnClose").addEventListener("click", () => {
+    if (!state.busy) post({ cmd: "close" });
+  });
+  document.getElementById("btnBrowse").addEventListener("click", () => post({ cmd: "browse" }));
+  document.getElementById("rowStartMenu").addEventListener("click", () => { state.startMenu = !state.startMenu; renderSwitches(); });
+  document.getElementById("rowDesktop").addEventListener("click", () => { state.desktop = !state.desktop; renderSwitches(); });
+  document.getElementById("rowLaunch").addEventListener("click", () => { state.launchAfter = !state.launchAfter; renderSwitches(); });
+
+  document.getElementById("btnInstall").addEventListener("click", () => {
+    if (state.busy) return;
+    state.busy = true;
+    show("screenProgress");
+    if (state.mode === "uninstall") {
+      post({ cmd: "uninstall", installDir: state.installDir });
+    } else {
+      post({
+        cmd: "install",
+        installDir: state.installDir,
+        startMenu: state.startMenu,
+        desktop: state.desktop,
+      });
+    }
+  });
+
+  document.getElementById("btnFinish").addEventListener("click", () => {
+    if (state.mode === "install" && state.succeeded && state.launchAfter) {
+      post({ cmd: "launch_and_close", installDir: state.installDir });
+    } else {
+      post({ cmd: "close" });
+    }
+  });
+
+  post({ cmd: "ready" });
+</script>
+</body>
+</html>

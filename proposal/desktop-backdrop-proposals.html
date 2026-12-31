@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo Desktop — Full Player Backdrop Proposals</title>
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --panel: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f5f5f7;
+    --muted: rgba(245, 245, 247, 0.62);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top control bar */
+  .bar {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 40;
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: rgba(14, 14, 18, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(22px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+  .seg {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 3px; border-radius: 999px;
+  }
+  .btn {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 500;
+    padding: 6px 13px; border-radius: 999px;
+    cursor: pointer; transition: all 160ms ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; }
+  .btn.active {
+    background: #ffffff; color: #0b0b0d; font-weight: 600;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.22);
+  }
+  .sep { width: 1px; height: 20px; background: rgba(255,255,255,0.12); }
+  .swatch-btn {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer;
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+  .swatch-btn:hover { transform: scale(1.12); }
+  .swatch-btn.active { border-color: #ffffff; transform: scale(1.14); }
+
+  /* Full player stage */
+  .stage {
+    position: relative;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Backdrop layers */
+  .backdrop {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    background: #141417;
+  }
+  canvas#meshCanvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+  }
+  .scrim {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 28% 50%, rgba(0,0,0,0.14), rgba(0,0,0,0.44) 85%);
+    pointer-events: none;
+  }
+
+  /* Player content */
+  .player {
+    position: relative; z-index: 10;
+    width: min(1180px, 92vw);
+    height: min(680px, 82vh);
+    display: grid;
+    grid-template-columns: 42% 58%;
+    align-items: center;
+    gap: 54px;
+    padding-top: 26px;
+  }
+
+  /* Left deck */
+  .deck {
+    display: flex; flex-direction: column; align-items: center;
+    width: 100%;
+  }
+  .cover-wrap {
+    width: min(370px, 34vw); aspect-ratio: 1 / 1;
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255,255,255,0.12);
+    margin-bottom: 22px;
+  }
+  canvas#coverCanvas {
+    width: 100%; height: 100%; display: block;
+  }
+  .live-badge {
+    position: absolute; top: 12px; left: 12px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em;
+    padding: 4px 9px; border-radius: 999px;
+    background: rgba(0,0,0,0.45); color: rgba(255,255,255,0.9);
+    border: 1px solid rgba(255,255,255,0.16);
+    backdrop-filter: blur(10px);
+  }
+  .meta {
+    width: min(370px, 34vw);
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .song-title { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+  .song-artist { font-size: 15px; color: rgba(255,255,255,0.68); margin-top: 2px; }
+  .scrubber {
+    width: min(370px, 34vw);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .track {
+    width: 100%; height: 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.2); overflow: hidden;
+  }
+  .fill {
+    width: 34%; height: 100%; background: #ffffff; border-radius: 999px;
+  }
+  .times {
+    display: flex; justify-content: space-between;
+    font-size: 11.5px; color: rgba(255,255,255,0.58);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Right lyrics */
+  .lyrics {
+    display: flex; flex-direction: column; gap: 22px;
+    padding-right: 16px;
+  }
+  .line {
+    font-size: clamp(24px, 2.55vw, 34px);
+    font-weight: 700;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
+    color: rgba(255, 255, 255, 0.34);
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+    transform-origin: left center;
+  }
+  .line.active {
+    color: rgba(255, 255, 255, 0.36);
+    transform: scale(1.03);
+  }
+  .line.dim { filter: blur(1.4px); opacity: 0.72; }
+  .word {
+    display: inline-block;
+    position: relative;
+    margin-right: 0.25em;
+    color: rgba(255, 255, 255, 0.34);
+    will-change: transform;
+  }
+  .word .lit {
+    position: absolute; left: 0; top: 0;
+    color: #ffffff;
+    overflow: hidden;
+    white-space: nowrap;
+    width: 0%;
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.38);
+  }
+
+  /* Bottom info pill */
+  .info-card {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 40;
+    display: flex; align-items: center; gap: 16px;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: rgba(14, 14, 18, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(22px);
+    max-width: min(860px, 92vw);
+  }
+  .info-title { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 2px; }
+  .info-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+  .badge {
+    flex-shrink: 0;
+    font-size: 11.5px; font-weight: 600;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12); color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="seg" id="modeSeg">
+      <button class="btn active" data-mode="A">Proposal A · Apple Mesh</button>
+      <button class="btn" data-mode="B">Proposal B · Pre-Blurred Cover</button>
+      <button class="btn" data-mode="C">Proposal C · Hybrid</button>
+    </div>
+    <div class="sep"></div>
+    <div style="display:flex;align-items:center;gap:6px;padding:0 4px;" id="paletteRow"></div>
+  </div>
+
+  <div class="stage">
+    <div class="backdrop">
+      <canvas id="meshCanvas"></canvas>
+      <div class="scrim"></div>
+    </div>
+
+    <div class="player">
+      <div class="deck">
+        <div class="cover-wrap">
+          <canvas id="coverCanvas" width="380" height="380"></canvas>
+          <div class="live-badge">Animated Cover · Crisp</div>
+        </div>
+        <div class="meta">
+          <div>
+            <div class="song-title" id="songTitle">Good Luck, Babe!</div>
+            <div class="song-artist" id="songArtist">Chappell Roan</div>
+          </div>
+        </div>
+        <div class="scrubber">
+          <div class="track"><div class="fill" id="scrubFill"></div></div>
+          <div class="times"><span id="tCur">0:42</span><span>-2:56</span></div>
+        </div>
+      </div>
+
+      <div class="lyrics" id="lyricsBox">
+        <div class="line dim">You can kiss a hundred boys in bars</div>
+        <div class="line active" id="activeLine"></div>
+        <div class="line">You'd have to stop the world just to stop the feeling</div>
+        <div class="line dim">I told you so, I told you so</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <div>
+      <div class="info-title" id="infoTitle">Proposal A — Apple Music Living Mesh Gradient</div>
+      <div class="info-desc" id="infoDesc">Extracts 4–5 dominant colors once per song and drifts soft GPU radial clouds at 60 FPS. Zero live video blur passes — animated artwork stays crisp only inside the cover square.</div>
+    </div>
+    <div class="badge" id="infoBadge">~1% GPU · 0 blur passes</div>
+  </div>
+
+<script>
+const TRACKS = [
+  {
+    title: "Good Luck, Babe!",
+    artist: "Chappell Roan",
+    swatch: "#8e1c24",
+    colors: [[138, 22, 32], [206, 174, 148], [88, 18, 28], [164, 62, 54], [34, 14, 18]],
+    line: ["Shoot", "another", "shot,", "try", "to", "stop", "the", "feeling"],
+  },
+  {
+    title: "Señorita",
+    artist: "Shawn Mendes & Camila Cabello",
+    swatch: "#a85c42",
+    colors: [[162, 82, 56], [218, 172, 134], [92, 52, 42], [176, 48, 54], [36, 24, 20]],
+    line: ["I", "wish", "I", "could", "pretend", "I", "didn't", "need", "ya"],
+  },
+  {
+    title: "deja vu",
+    artist: "Olivia Rodrigo",
+    swatch: "#6b57c8",
+    colors: [[112, 88, 204], [198, 152, 234], [64, 48, 132], [148, 76, 186], [24, 18, 46]],
+    line: ["Do", "you", "get", "deja", "vu", "when", "she's", "with", "you?"],
+  },
+  {
+    title: "Blinding Lights",
+    artist: "The Weeknd",
+    swatch: "#c82636",
+    colors: [[204, 34, 48], [238, 146, 58], [42, 92, 108], [146, 22, 38], [20, 12, 18]],
+    line: ["I", "said,", "ooh,", "I'm", "blinded", "by", "the", "lights"],
+  },
+];
+
+const INFO = {
+  A: {
+    title: "Proposal A — Apple Music Living Mesh Gradient (Recommended)",
+    desc: "Extracts 4–5 dominant colors once per song and drifts soft radial color clouds smoothly across the dark canvas. Zero live blur passes, smooth 800 ms crossfades on song change.",
+    badge: "~1% GPU · 0 live blurs",
+  },
+  B: {
+    title: "Proposal B — Pre-Blurred Static Cover (One-Time 64×64 Texture)",
+    desc: "Downscales the static cover once to 64×64, pre-blurs it once into a cached texture, and stretches it behind the player with a gentle breathing drift. Keeps exact photographic color layout.",
+    badge: "~0.5% GPU · 1 static draw",
+  },
+  C: {
+    title: "Proposal C — Hybrid (Pre-Blurred Base + 3 Drifting Light Orbs)",
+    desc: "Combines Proposal B's one-time pre-blurred cover base at low opacity with 3 slow-drifting palette light orbs on top (screen blend) for extra depth — still zero live blur passes.",
+    badge: "~1.2% GPU · 0 live blurs",
+  },
+};
+
+let mode = "A";
+let trackIdx = 0;
+let curColors = TRACKS[0].colors.map(c => [...c]);
+let targetColors = TRACKS[0].colors.map(c => [...c]);
+
+const paletteRow = document.getElementById("paletteRow");
+TRACKS.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "swatch-btn" + (i === 0 ? " active" : "");
+  b.style.background = t.swatch;
+  b.title = t.title + " — " + t.artist;
+  b.onclick = () => selectTrack(i);
+  paletteRow.appendChild(b);
+});
+
+document.querySelectorAll("#modeSeg .btn").forEach(btn => {
+  btn.onclick = () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll("#modeSeg .btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("infoTitle").textContent = INFO[mode].title;
+    document.getElementById("infoDesc").textContent = INFO[mode].desc;
+    document.getElementById("infoBadge").textContent = INFO[mode].badge;
+  };
+});
+
+function buildLine(words) {
+  const el = document.getElementById("activeLine");
+  el.innerHTML = "";
+  words.forEach(w => {
+    const span = document.createElement("span");
+    span.className = "word";
+    span.innerHTML = `${w}<span class="lit">${w}</span>`;
+    el.appendChild(span);
+  });
+}
+
+function selectTrack(i) {
+  trackIdx = i;
+  targetColors = TRACKS[i].colors.map(c => [...c]);
+  document.getElementById("songTitle").textContent = TRACKS[i].title;
+  document.getElementById("songArtist").textContent = TRACKS[i].artist;
+  buildLine(TRACKS[i].line);
+  document.querySelectorAll(".swatch-btn").forEach((b, idx) => b.classList.toggle("active", idx === i));
+}
+
+buildLine(TRACKS[0].line);
+
+const canvas = document.getElementById("meshCanvas");
+const ctx = canvas.getContext("2d");
+const coverCanvas = document.getElementById("coverCanvas");
+const cctx = coverCanvas.getContext("2d");
+
+function resize() {
+  canvas.width = Math.max(320, Math.floor(window.innerWidth * 0.5));
+  canvas.height = Math.max(200, Math.floor(window.innerHeight * 0.5));
+}
+window.addEventListener("resize", resize);
+resize();
+
+function rgb(c, a) {
+  return `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+}
+
+function drawCover(t) {
+  const w = coverCanvas.width, h = coverCanvas.height;
+  const g = cctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, rgb(curColors[0], 1));
+  g.addColorStop(0.55, rgb(curColors[2], 1));
+  g.addColorStop(1, rgb(curColors[4], 1));
+  cctx.fillStyle = g;
+  cctx.fillRect(0, 0, w, h);
+
+  // Subtle animated artwork motion inside the crisp square cover only
+  for (let i = 0; i < 3; i++) {
+    const cx = w * (0.3 + 0.4 * Math.sin(t * (0.6 + i * 0.25) + i * 2.1));
+    const cy = h * (0.35 + 0.35 * Math.cos(t * (0.5 + i * 0.2) + i * 1.4));
+    const r = w * (0.42 + 0.08 * Math.sin(t + i));
+    const rg = cctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+    rg.addColorStop(0, rgb(curColors[(i + 1) % 4], 0.72));
+    rg.addColorStop(1, rgb(curColors[(i + 1) % 4], 0));
+    cctx.fillStyle = rg;
+    cctx.fillRect(0, 0, w, h);
+  }
+}
+
+function drawBackdrop(t) {
+  const w = canvas.width, h = canvas.height;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = rgb(curColors[4], 1);
+  ctx.fillRect(0, 0, w, h);
+
+  if (mode === "A") {
+    // 5 slow-drifting Apple Music ambient mesh orbs
+    const orbs = [
+      { c: curColors[0], x: 0.24 + 0.14 * Math.sin(t * 0.23), y: 0.30 + 0.12 * Math.cos(t * 0.19), r: 0.68, a: 0.85 },
+      { c: curColors[1], x: 0.72 + 0.12 * Math.cos(t * 0.17), y: 0.26 + 0.14 * Math.sin(t * 0.21), r: 0.62, a: 0.58 },
+      { c: curColors[2], x: 0.52 + 0.16 * Math.sin(t * 0.15 + 2.0), y: 0.78 + 0.10 * Math.cos(t * 0.22), r: 0.70, a: 0.75 },
+      { c: curColors[3], x: 0.84 + 0.10 * Math.sin(t * 0.27 + 1.1), y: 0.66 + 0.14 * Math.cos(t * 0.18), r: 0.58, a: 0.62 },
+      { c: curColors[0], x: 0.14 + 0.10 * Math.cos(t * 0.20 + 3.0), y: 0.80 + 0.10 * Math.sin(t * 0.16), r: 0.55, a: 0.50 },
+    ];
+    for (const o of orbs) {
+      const gx = o.x * w, gy = o.y * h, gr = o.r * Math.max(w, h);
+      const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      rg.addColorStop(0, rgb(o.c, o.a));
+      rg.addColorStop(0.55, rgb(o.c, o.a * 0.35));
+      rg.addColorStop(1, rgb(o.c, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+    }
+  } else if (mode === "B") {
+    // One-time pre-blurred static cover layout with ultra-subtle breathing scale
+    const s = 1.08 + 0.03 * Math.sin(t * 0.25);
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.scale(s, s);
+    ctx.translate(-w * 0.5, -h * 0.5);
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, rgb(curColors[0], 0.92));
+    g.addColorStop(0.45, rgb(curColors[1], 0.52));
+    g.addColorStop(0.75, rgb(curColors[2], 0.85));
+    g.addColorStop(1, rgb(curColors[4], 1));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    const rg = ctx.createRadialGradient(w * 0.32, h * 0.42, 0, w * 0.32, h * 0.42, w * 0.65);
+    rg.addColorStop(0, rgb(curColors[3], 0.55));
+    rg.addColorStop(1, rgb(curColors[3], 0));
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  } else {
+    // Proposal C: Static pre-blurred base + 3 slow-drifting screen-blended light orbs
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, rgb(curColors[0], 0.62));
+    g.addColorStop(0.55, rgb(curColors[2], 0.72));
+    g.addColorStop(1, rgb(curColors[4], 1));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = "screen";
+    const orbs = [
+      { c: curColors[1], x: 0.68 + 0.14 * Math.cos(t * 0.21), y: 0.28 + 0.12 * Math.sin(t * 0.19), r: 0.56, a: 0.42 },
+      { c: curColors[3], x: 0.26 + 0.12 * Math.sin(t * 0.18 + 1.2), y: 0.68 + 0.12 * Math.cos(t * 0.23), r: 0.58, a: 0.48 },
+      { c: curColors[0], x: 0.82 + 0.10 * Math.sin(t * 0.25 + 2.4), y: 0.76 + 0.10 * Math.cos(t * 0.16), r: 0.50, a: 0.38 },
+    ];
+    for (const o of orbs) {
+      const gx = o.x * w, gy = o.y * h, gr = o.r * Math.max(w, h);
+      const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      rg.addColorStop(0, rgb(o.c, o.a));
+      rg.addColorStop(1, rgb(o.c, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+}
+
+function animateLyrics(t) {
+  const words = document.querySelectorAll("#activeLine .word");
+  const cycle = 3.6;
+  const p = (t % cycle) / cycle;
+  const total = words.length;
+  words.forEach((el, idx) => {
+    const start = idx / total;
+    const end = (idx + 1) / total;
+    const wProg = Math.max(0, Math.min(1, (p - start) / (end - start)));
+    el.querySelector(".lit").style.width = (wProg * 100) + "%";
+    const lift = wProg > 0 && wProg < 1 ? -2.2 * Math.sin(wProg * Math.PI) : 0;
+    el.style.transform = `translateY(${lift.toFixed(2)}px)`;
+  });
+}
+
+function frame(now) {
+  const t = now * 0.001;
+  // Smooth 800ms-like color lerp on track change
+  for (let i = 0; i < curColors.length; i++) {
+    for (let ch = 0; ch < 3; ch++) {
+      curColors[i][ch] += (targetColors[i][ch] - curColors[i][ch]) * 0.06;
+    }
+  }
+  drawBackdrop(t);
+  drawCover(t);
+  animateLyrics(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

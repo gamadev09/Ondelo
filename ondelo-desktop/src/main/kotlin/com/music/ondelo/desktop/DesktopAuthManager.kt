@@ -2,7 +2,7 @@ package com.music.ondelo.desktop
 
 import com.music.ondelo.data.YtMusicRepository
 import com.music.ondelo.data.innertube.Innertube
-import com.music.ondelo.data.innertube.InnerTubeXResolver
+import com.music.ondelo.data.innertube.StreamResolver
 import com.music.ondelo.data.model.Account
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -381,7 +381,7 @@ object DesktopAuthManager {
     fun signOut(onDone: () -> Unit = {}) {
         cancelSignIn()
         Innertube.cookie = null
-        InnerTubeXResolver.onSessionChanged()
+        StreamResolver.onSessionChanged()
         _account.value = null
         _expired.value = false
         _isSignedIn.value = false
@@ -556,7 +556,7 @@ object DesktopAuthManager {
             onSuccess = { acc ->
                 saveCookieFile(cookieHeader)
                 remember(acc)
-                InnerTubeXResolver.onSessionChanged()
+                StreamResolver.onSessionChanged()
                 _expired.value = false
                 _isSignedIn.value = true
                 _statusMessage.value = "Signed in as ${acc.name}"

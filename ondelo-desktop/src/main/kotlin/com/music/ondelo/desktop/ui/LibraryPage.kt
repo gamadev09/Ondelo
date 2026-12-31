@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,7 +53,8 @@ internal fun LibraryPage(app: AppState, padding: PaddingValues) {
     val vault by app.store.vaultSongs.collectAsState()
     val files by app.store.localSongs.collectAsState()
     val account = (app.library as? UiState.Success)?.data
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+    val list = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(list), state = list, contentPadding = padding) {
         item(key = "lists") {
             Column(Modifier.padding(horizontal = Gutter)) {
                 ListRow("Liked Songs", BitChordIcons.Check, app.liked.size) { app.open(Page.Liked) }

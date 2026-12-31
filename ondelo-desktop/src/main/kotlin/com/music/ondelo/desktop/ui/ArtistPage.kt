@@ -68,7 +68,7 @@ internal fun ArtistPage(app: AppState, page: Page.Artist, padding: PaddingValues
 
     val list = rememberLazyListState()
     val bannerInView by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
-    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())) {
+    LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(list), list, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())) {
         item(key = "banner") { Banner(app, name, artist, artist?.thumbnailUrl ?: page.thumbnailUrl, art, moving = bannerInView && !app.fullPlayer) }
         if (artist == null) {
             item { LoadingState() }

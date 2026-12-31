@@ -16,15 +16,15 @@ class LyricsSettingChangesTest {
     @Test
     fun `reordering sources or switching syllable sync reloads the service's lyrics`() = runTest {
         val synced = MutableStateFlow(true)
-        val sources = MutableStateFlow(setOf(LyricsSource.LRCLIB, LyricsSource.GENIUS))
-        val order = MutableStateFlow(listOf(LyricsSource.LRCLIB, LyricsSource.GENIUS))
+        val sources = MutableStateFlow(setOf(LyricsSource.LRCLIB, LyricsSource.KUGOU))
+        val order = MutableStateFlow(listOf(LyricsSource.LRCLIB, LyricsSource.KUGOU))
         val prioritize = MutableStateFlow(false)
         var reloads = 0
         val job = launch(UnconfinedTestDispatcher(testScheduler)) {
             lyricsSettingChanges(synced, sources, order, prioritize).collect { reloads++ }
         }
 
-        order.value = listOf(LyricsSource.GENIUS, LyricsSource.LRCLIB)
+        order.value = listOf(LyricsSource.KUGOU, LyricsSource.LRCLIB)
         prioritize.value = true
         synced.value = true // unchanged: no reload
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -78,7 +79,8 @@ internal fun Sidebar(app: AppState) {
                 app.sidebarShown = false
             }
         }
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        val sidebarList = rememberLazyListState()
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 8.dp).smoothWheelScroll(sidebarList), state = sidebarList, verticalArrangement = Arrangement.spacedBy(1.dp)) {
             item { PageEntry(app, s.home, Icons.Rounded.Home, Page.Home) }
             item { PageEntry(app, s.explore, Icons.Rounded.GridView, Page.Explore) }
             item { PageEntry(app, s.search, Icons.Rounded.Search, Page.Search) }

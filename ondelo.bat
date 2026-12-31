@@ -103,17 +103,8 @@ echo.
 echo [Release: Windows] Building Desktop distributable...
 call gradlew.bat :ondelo-desktop:createDistributable -Pbitchord.bundleWear=false --console=plain
 if errorlevel 1 exit /b %errorlevel%
-set "ISCC_CMD="
-for /f "delims=" %%I in ('where iscc 2^>nul') do if not defined ISCC_CMD set "ISCC_CMD=%%I"
-if not defined ISCC_CMD if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC_CMD=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
-if not defined ISCC_CMD if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC_CMD=%ProgramFiles%\Inno Setup 6\ISCC.exe"
-if not defined ISCC_CMD if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" set "ISCC_CMD=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
-if not defined ISCC_CMD (
-    echo ERROR: Inno Setup 6 ^(ISCC.exe^) not found in PATH or standard Program Files paths.
-    exit /b 1
-)
-echo [Release: Windows] Compiling personalized Inno Setup installer...
-"!ISCC_CMD!" "ondelo-desktop\installer\Ondelo.iss"
+echo [Release: Windows] Packaging custom Ondelo Windows installer...
+powershell -NoProfile -ExecutionPolicy Bypass -File "ondelo-desktop\installer-win\build-installer.ps1" -SkipGradle -Output "release-out\Ondelo-windows.exe"
 if errorlevel 1 exit /b %errorlevel%
 echo Exported: release-out\Ondelo-windows.exe
 exit /b 0

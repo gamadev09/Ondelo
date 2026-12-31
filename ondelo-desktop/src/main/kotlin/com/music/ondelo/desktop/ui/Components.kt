@@ -660,32 +660,17 @@ internal object ShelfArrows : ShelfRowChrome {
         val scope = rememberCoroutineScope()
         val interaction = remember { MutableInteractionSource() }
         val hovered by interaction.collectIsHoveredAsState()
-        Box(
-            Modifier.fillMaxWidth().hoverable(interaction).pointerInput(state) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.type != PointerEventType.Scroll || event.changes.any { it.isConsumed }) continue
-                        val x = event.changes.sumOf { it.scrollDelta.x.toDouble() }.toFloat()
-                        val y = event.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
-                        val delta = if (abs(x) > abs(y)) x else if (event.keyboardModifiers.isShiftPressed) y else 0f
-                        if (delta != 0f) {
-                            state.dispatchRawDelta(delta * 64f)
-                            event.changes.forEach { it.consume() }
-                        }
-                    }
-                }
-            },
-        ) {
+        Box(Modifier.fillMaxWidth().hoverable(interaction).smoothWheelScroll(state, horizontal = true)) {
             row()
+            val ease = remember { androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
             if (hovered && state.canScrollBackward) {
                 Arrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Scroll Left", Modifier.align(Alignment.CenterStart)) {
-                    scope.launch { state.animateScrollBy(-520f) }
+                    scope.launch { state.animateScrollBy(-520f, androidx.compose.animation.core.tween(420, easing = ease)) }
                 }
             }
             if (hovered && state.canScrollForward) {
                 Arrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Scroll Right", Modifier.align(Alignment.CenterEnd)) {
-                    scope.launch { state.animateScrollBy(520f) }
+                    scope.launch { state.animateScrollBy(520f, androidx.compose.animation.core.tween(420, easing = ease)) }
                 }
             }
         }

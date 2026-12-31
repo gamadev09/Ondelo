@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -125,7 +126,8 @@ internal fun SearchPage(app: AppState, padding: PaddingValues) {
                 }
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = padding.calculateBottomPadding())) {
+        val searchList = rememberLazyListState()
+        LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(searchList), state = searchList, contentPadding = PaddingValues(top = 8.dp, bottom = padding.calculateBottomPadding())) {
             when {
                 inLibrary -> Unit
                 typed.isBlank() -> browse(app, moods, onSearch = ::submit, onRetryMoods = { moodsReload++ })

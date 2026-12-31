@@ -33,7 +33,6 @@ import com.music.ondelo.ui.player.VocalSeparationUiState
 @Composable
 internal fun LyricsPanel(app: AppState, textScale: Float, modifier: Modifier = Modifier) {
     val song by app.player.currentSong.collectAsState()
-    val position by app.player.positionMs.collectAsState()
     val playing by app.player.isPlaying.collectAsState()
     val current = song
     if (current == null) {
@@ -51,7 +50,9 @@ internal fun LyricsPanel(app: AppState, textScale: Float, modifier: Modifier = M
                 lines = lyrics.lines,
                 subLines = lyrics.underLines,
                 trackKey = current.videoId,
-                positionMs = (position - offset).coerceAtLeast(0),
+                positionFlow = app.player.positionMs,
+                offsetMs = offset,
+                sampledAtNanos = { app.player.positionSampledAtNanos },
                 isPlaying = playing,
                 looking = lyrics.loading,
                 onSeekToLine = { app.seekToMs((it + offset).coerceAtLeast(0)) },

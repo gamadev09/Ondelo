@@ -63,12 +63,6 @@ enum class LyricsSource(
         detail = "Syllable by syllable, on community mirrors",
         wordSynced = true,
     ),
-    SIMP_MUSIC(
-        label = "SimpMusic",
-        detail = "Matched on the video, so never the wrong edit",
-        wordSynced = true,
-        hidden = true,
-    ),
     YOUTUBE_TRANSCRIPT(
         label = "YouTube captions",
         detail = "Timed captions matched to the exact playing video",
@@ -78,12 +72,6 @@ enum class LyricsSource(
         label = "YouTube Music",
         detail = "Timed lyrics from the playing video's Lyrics tab",
         wordSynced = false,
-    ),
-    MEGALOBIZ(
-        label = "Megalobiz",
-        detail = "Community-made, whole-line LRC",
-        wordSynced = false,
-        hidden = true,
     ),
     KUGOU(
         label = "KuGou",
@@ -99,11 +87,6 @@ enum class LyricsSource(
         label = "Musixmatch",
         detail = "Word-synced & line-synced, from the biggest lyrics database",
         wordSynced = true,
-    ),
-    GENIUS(
-        label = "Genius",
-        detail = "Plain text fallback, massive web catalogue",
-        wordSynced = false,
     ),
     ;
 
