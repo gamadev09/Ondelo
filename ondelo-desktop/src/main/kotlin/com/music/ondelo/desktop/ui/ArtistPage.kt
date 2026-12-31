@@ -88,7 +88,7 @@ private fun Banner(app: AppState, name: String, artist: ArtistPage?, still: Stri
     Box(Modifier.fillMaxWidth().height(420.dp).background(Color(0xFF1A1A1C))) {
         val crop = Modifier.fillMaxSize()
         // From the top: cropped evenly, a tall photo loses the top of the head.
-        AsyncImage(artworkUrl(still, 1600), contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop)
+        AsyncImage(artworkUrl(still, 1600), contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop.reflectToSidebarEdge(artworkUrl(still, 64)))
         art?.photo?.let { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop) }
         rememberClipFrame(art?.video, 1280, 720, moving)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop) }
         Box(crop.background(Brush.verticalGradient(0f to Color(0x33000000), 0.45f to Color.Transparent, 1f to PageBackground)))

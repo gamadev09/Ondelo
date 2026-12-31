@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
@@ -37,6 +39,7 @@ internal class SidebarEdgeReflector {
     internal class Entry(
         @Volatile var topY: Float,
         @Volatile var bottomY: Float,
+        @Volatile var proximity: Float,
         @Volatile var url: String,
     )
 
@@ -59,25 +62,39 @@ internal class SidebarEdgeReflector {
 
     fun allocId(): Long = nextId.getAndIncrement()
 
-    fun update(id: Long, leftX: Float, topY: Float, bottomY: Float, url: String, context: PlatformContext) {
+    fun update(
+        id: Long,
+        leftX: Float,
+        rightX: Float,
+        topY: Float,
+        bottomY: Float,
+        maxDistPx: Float,
+        url: String,
+        context: PlatformContext,
+    ) {
         val rightEdge = sidebarRightPx
-        // Only track elements sitting immediately beside the sidebar (leftmost column of content).
-        val nearEdge = leftX >= rightEdge - 4f && leftX <= rightEdge + 220f && (bottomY - topY) >= 28f
+        // Ignore covers inside the sidebar itself; include all content elements near or crossing the right edge.
+        val insideSidebar = rightX <= rightEdge + 4f
+        val nearEdge = !insideSidebar && leftX <= rightEdge + maxDistPx && (bottomY - topY) >= 20f
         if (!nearEdge) {
             if (entries.remove(id) != null) revision++
             return
         }
+        val dx = (leftX - rightEdge).coerceAtLeast(0f)
+        val proximity = (1f - (dx / maxDistPx).coerceIn(0f, 1f)).let { it * it }.coerceIn(0.15f, 1f)
         val existing = entries[id]
         if (existing != null) {
             val moved = kotlin.math.abs(existing.topY - topY) > 1f ||
                 kotlin.math.abs(existing.bottomY - bottomY) > 1f ||
+                kotlin.math.abs(existing.proximity - proximity) > 0.02f ||
                 existing.url != url
             existing.topY = topY
             existing.bottomY = bottomY
+            existing.proximity = proximity
             existing.url = url
             if (moved) revision++
         } else {
-            entries[id] = Entry(topY, bottomY, url)
+            entries[id] = Entry(topY, bottomY, proximity, url)
             revision++
         }
         ensureColor(url, context)
@@ -87,16 +104,18 @@ internal class SidebarEdgeReflector {
         if (entries.remove(id) != null) revision++
     }
 
-    fun snapshotVisible(sidebarHeightPx: Float): List<Triple<Float, Float, Color>> {
+    internal data class VisibleGlow(val topY: Float, val bottomY: Float, val proximity: Float, val color: Color)
+
+    fun snapshotVisible(sidebarHeightPx: Float): List<VisibleGlow> {
         if (entries.isEmpty()) return emptyList()
         val baseTop = sidebarTopPx
-        val out = ArrayList<Triple<Float, Float, Color>>(entries.size)
+        val out = ArrayList<VisibleGlow>(entries.size)
         for (e in entries.values) {
             val color = colorCache[e.url] ?: continue
             val relTop = e.topY - baseTop
             val relBottom = e.bottomY - baseTop
             if (relBottom < -40f || relTop > sidebarHeightPx + 40f) continue
-            out.add(Triple(relTop, relBottom, color))
+            out.add(VisibleGlow(relTop, relBottom, e.proximity, color))
         }
         return out
     }
@@ -132,6 +151,7 @@ internal fun Modifier.reflectToSidebarEdge(resolvedUrl: String?): Modifier {
     val reflector = LocalEdgeReflector.current ?: return this
     if (resolvedUrl.isNullOrBlank()) return this
     val context = LocalPlatformContext.current
+    val maxDistPx = with(LocalDensity.current) { 280.dp.toPx() }
     val id = remember { reflector.allocId() }
     DisposableEffect(reflector, id) {
         onDispose { reflector.remove(id) }
@@ -139,7 +159,7 @@ internal fun Modifier.reflectToSidebarEdge(resolvedUrl: String?): Modifier {
     return this.onGloballyPositioned { coords ->
         if (!coords.isAttached) return@onGloballyPositioned
         val b = coords.boundsInRoot()
-        reflector.update(id, b.left, b.top, b.bottom, resolvedUrl, context)
+        reflector.update(id, b.left, b.right, b.top, b.bottom, maxDistPx, resolvedUrl, context)
     }
 }
 

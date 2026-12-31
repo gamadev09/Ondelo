@@ -101,6 +101,7 @@ internal fun FullPlayer(
     app: AppState,
     clip: State<ImageBitmap?>,
     playerGlass: HazeState = remember { HazeState() },
+    glassActive: Boolean = false,
     onMorePositioned: (IntRect) -> Unit = {},
     onMoreToggle: (Song) -> Unit = { app.songMenu = if (app.songMenu != null) null else it },
 ) {
@@ -111,9 +112,9 @@ internal fun FullPlayer(
     pane?.let { shownPane.value = it }
     // Takes every click, so nothing behind it answers.
     Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {}) {
-        Box(Modifier.fillMaxSize()) {
-            // No hazeSource on the 60-FPS mesh backdrop: avoids a full-screen offscreen copy +
-            // per-frame GPU blurs behind every button, keeping lyric animations locked at 60+ FPS.
+        // Only attach hazeSource when a menu/dialog/overlay is open so normal 60-FPS playback & lyrics
+        // pay zero offscreen copy cost, while right-click menus still get full live frosted glass blur.
+        Box(Modifier.fillMaxSize().then(if (glassActive) Modifier.hazeSource(playerGlass) else Modifier)) {
             ArtworkBackdrop(song.thumbnailUrl, clip)
             CompositionLocalProvider(LocalGlassSource provides null) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {

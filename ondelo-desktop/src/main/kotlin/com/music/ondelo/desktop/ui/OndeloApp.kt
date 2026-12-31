@@ -137,10 +137,12 @@ internal fun SonoraApp(app: AppState) {
                     PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
                 }
                 AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                    val playerGlassActive = app.songMenu != null || app.settingsOpen || menuHost.active != null || panelHost.active != null || app.message != null
                     FullPlayer(
                         app = app,
                         clip = clip,
                         playerGlass = playerGlass,
+                        glassActive = playerGlassActive,
                         onMorePositioned = { fullPlayerMoreBounds = it },
                         onMoreToggle = { currentSong ->
                             if (app.songMenu != null) {

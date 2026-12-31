@@ -106,18 +106,19 @@ internal fun Sidebar(app: AppState) {
                 val edgeW = 2.dp.toPx()
                 val kissW = 28.dp.toPx()
 
-                for ((relTop, relBottom, color) in visible) {
-                    val cy = (relTop + relBottom) * 0.5f
-                    val halfH = max((relBottom - relTop) * 0.65f, 44.dp.toPx())
+                for (glow in visible) {
+                    val cy = (glow.topY + glow.bottomY) * 0.5f
+                    val halfH = max((glow.bottomY - glow.topY) * 0.65f, 44.dp.toPx())
                     val top = (cy - halfH).coerceAtLeast(0f)
                     val bottom = (cy + halfH).coerceAtMost(h)
                     val span = (bottom - top).coerceAtLeast(1f)
+                    val p = glow.proximity
 
-                    // Subtle tight inner edge kiss (~28dp) so the dark glass rim catches adjacent card light.
+                    // Subtle tight inner edge kiss (~28dp) weighted by how close the element is to the sidebar.
                     drawRect(
                         brush = Brush.radialGradient(
-                            0.0f to color.copy(alpha = 0.20f),
-                            0.55f to color.copy(alpha = 0.06f),
+                            0.0f to glow.color.copy(alpha = 0.22f * p),
+                            0.55f to glow.color.copy(alpha = 0.07f * p),
                             1.0f to Color.Transparent,
                             center = Offset(w + 2f, cy),
                             radius = max(kissW, halfH * 0.55f),
@@ -130,7 +131,7 @@ internal fun Sidebar(app: AppState) {
                     drawRect(
                         brush = Brush.verticalGradient(
                             0.0f to Color.Transparent,
-                            0.5f to color.copy(alpha = 0.90f),
+                            0.5f to glow.color.copy(alpha = 0.92f * p),
                             1.0f to Color.Transparent,
                             startY = cy - halfH,
                             endY = cy + halfH,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -186,62 +187,68 @@ internal fun GlassMenuOverlay(
     val marginPx = with(density) { 12.dp.roundToPx() }
     val gapPx = with(density) { 8.dp.roundToPx() }
 
-    val cardModifier = Modifier
-        .width(width)
-        .clip(GlassOverlayMenuShape)
-        .let { base ->
-            if (hazeState != null) {
-                base.hazeEffect(
-                    hazeState,
-                    HazeStyle(
-                        backgroundColor = Color(0xC8161618),
-                        tints = listOf(HazeTint(Color(0x9E161618))),
-                        blurRadius = 28.dp,
-                        noiseFactor = 0f,
-                    ),
-                )
-            } else {
-                base.background(Color(0xEB161618))
-            }
-        }
-        .border(1.dp, Color.White.copy(alpha = 0.16f), GlassOverlayMenuShape)
-        .clickable(interactionSource = null, indication = null) {}
-        .verticalScroll(rememberScrollState())
-        .padding(vertical = 6.dp)
-
-    // Single-pass Layout measures and clamps (x, y) synchronously on frame 1 — zero down-then-up jump.
-    Layout(
-        modifier = Modifier
+    BoxWithConstraints(
+        Modifier
             .fillMaxSize()
             .clickable(interactionSource = null, indication = null, onClick = onDismiss),
-        content = {
-            Column(modifier = cardModifier, content = content)
-        },
-    ) { measurables, constraints ->
+    ) {
         val containerW = constraints.maxWidth
         val containerH = constraints.maxHeight
-        val maxMenuH = (containerH - marginPx * 2).coerceAtLeast(160)
-        val menuConstraints = Constraints(
-            minWidth = 0,
-            maxWidth = (containerW - marginPx * 2).coerceAtLeast(0),
-            minHeight = 0,
-            maxHeight = maxMenuH,
-        )
-        val placeable = measurables.first().measure(menuConstraints)
-        val maxX = (containerW - placeable.width - marginPx).coerceAtLeast(marginPx)
-        val x = anchor.x.coerceIn(marginPx, maxX)
-
-        val belowY = anchorBottom + gapPx
-        val aboveY = anchorTop - placeable.height - gapPx
-        val maxY = (containerH - placeable.height - marginPx).coerceAtLeast(marginPx)
-        val y = if (belowY + placeable.height + marginPx <= containerH) {
-            belowY.coerceAtLeast(marginPx)
-        } else {
-            aboveY.coerceIn(marginPx, maxY)
+        val maxMenuHeight = with(density) {
+            (containerH - marginPx * 2).coerceAtLeast(160).toDp()
         }
 
-        layout(containerW, containerH) {
-            placeable.placeRelative(x, y)
+        val cardModifier = Modifier
+            .width(width)
+            .heightIn(max = maxMenuHeight)
+            .clip(GlassOverlayMenuShape)
+            .let { base ->
+                if (hazeState != null) {
+                    base.hazeEffect(
+                        hazeState,
+                        HazeStyle(
+                            backgroundColor = Color(0xC8161618),
+                            tints = listOf(HazeTint(Color(0x9E161618))),
+                            blurRadius = 28.dp,
+                            noiseFactor = 0f,
+                        ),
+                    )
+                } else {
+                    base.background(Color(0xEB161618))
+                }
+            }
+            .border(1.dp, Color.White.copy(alpha = 0.16f), GlassOverlayMenuShape)
+            .clickable(interactionSource = null, indication = null) {}
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 6.dp)
+
+        // Separate child LayoutNode placed at exact (x, y) on frame 1 so both:
+        // 1) zero down-then-up jump, and 2) HazeEffectNode reads the exact (x, y) screen bounds.
+        Layout(
+            modifier = Modifier.fillMaxSize(),
+            content = { Column(modifier = cardModifier, content = content) },
+        ) { measurables, c ->
+            val childConstraints = Constraints(
+                minWidth = 0,
+                maxWidth = (containerW - marginPx * 2).coerceAtLeast(0),
+                minHeight = 0,
+                maxHeight = (containerH - marginPx * 2).coerceAtLeast(160),
+            )
+            val placeable = measurables.first().measure(childConstraints)
+            val maxX = (containerW - placeable.width - marginPx).coerceAtLeast(marginPx)
+            val x = anchor.x.coerceIn(marginPx, maxX)
+
+            val belowY = anchorBottom + gapPx
+            val aboveY = anchorTop - placeable.height - gapPx
+            val maxY = (containerH - placeable.height - marginPx).coerceAtLeast(marginPx)
+            val y = if (belowY + placeable.height + marginPx <= containerH) {
+                belowY.coerceAtLeast(marginPx)
+            } else {
+                aboveY.coerceIn(marginPx, maxY)
+            }
+            layout(c.maxWidth, c.maxHeight) {
+                placeable.placeRelative(x, y)
+            }
         }
     }
 }
