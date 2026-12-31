@@ -7,6 +7,7 @@ type Listener = (state: PlayerState) => void;
 const BRIDGE_PORT = 8767;
 const TICK_MS = 250;
 const RECONNECT_MS = 1500;
+const MAX_RECONNECT_ATTEMPTS = 10;
 
 /** A command from the phone: what's playing, and where in the stream it is. */
 export interface PhoneTrack {
@@ -34,7 +35,7 @@ interface PendingTrack {
 }
 
 /**
- * Sonora TV as the phone's speaker and screen.
+ * Ondelo TV as the phone's speaker and screen.
  *
  * The phone plays; this plays what it hears, the live WAV stream the phone serves to any
  * DLNA renderer (DlnaController on the phone), and shows the song. The TV can't stream
@@ -68,6 +69,8 @@ class TizenPlayer {
   private nextSync: PhoneSync | null = null;
   private tickTimer: number | null = null;
   private reconnectTimer: number | null = null;
+  private reconnectAttempts = 0;
+  private dismissedStream: { host: string; streamUrl: string } | null = null;
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -95,6 +98,11 @@ class TizenPlayer {
   activeHost: string | null = null;
 
   start(streamUrl: string, track: PhoneTrack, volume: number | undefined, host: string) {
+    if (this.dismissedStream && this.dismissedStream.host === host && this.dismissedStream.streamUrl === streamUrl) {
+      return;
+    }
+    this.dismissedStream = null;
+    this.reconnectAttempts = 0;
     this.stopAudio();
     this.activeHost = host;
     this.streamUrl = streamUrl;
@@ -148,9 +156,23 @@ class TizenPlayer {
     if (this.audio) this.audio.volume = this.volume;
   }
 
+  stopByUser() {
+    if (this.activeHost && this.streamUrl) {
+      this.dismissedStream = { host: this.activeHost, streamUrl: this.streamUrl };
+    }
+    this.stop();
+  }
+
+  clearDismissed(host: string) {
+    if (this.dismissedStream && this.dismissedStream.host === host) {
+      this.dismissedStream = null;
+    }
+  }
+
   stop() {
     this.activeHost = null;
     this.streamUrl = null;
+    this.reconnectAttempts = 0;
     this.stopAudio();
     this.stopTick();
     this.pending = [];
@@ -205,10 +227,18 @@ class TizenPlayer {
     const audio = new PcmStream(url, this.volume);
     this.audio = audio;
     audio.onPlaying = () => {
-      if (audio === this.audio) this.emit({ isLoading: false, error: undefined });
+      if (audio === this.audio) {
+        this.reconnectAttempts = 0;
+        this.emit({ isLoading: false, error: undefined });
+      }
     };
     audio.onEnded = () => {
       if (audio !== this.audio || !this.streamUrl) return;
+      this.reconnectAttempts += 1;
+      if (this.reconnectAttempts > MAX_RECONNECT_ATTEMPTS) {
+        this.stop();
+        return;
+      }
       // A dropped stream starts again from its beginning: the old sync points no longer fit.
       this.stopAudio();
       this.pending = [];
@@ -297,5 +327,3 @@ function clamp01(value: number): number {
 }
 
 export const tizenPlayer = new TizenPlayer();
-// For the debugger: sync and stream state on a live TV.
-(window as any).__sonoraPlayer = tizenPlayer;

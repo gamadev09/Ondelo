@@ -71,7 +71,8 @@ object Musixmatch {
 
     private suspend fun bestTrack(title: String, artist: String, seconds: Int): Track? {
         val tracks = searchTrack(title, artist) ?: return null
-        return tracks.maxByOrNull { score(it, title, artist, seconds) }
+        val best = tracks.maxByOrNull { score(it, title, artist, seconds) } ?: return null
+        return best.takeIf { score(it, title, artist, seconds) >= 70.0 }
     }
 
     private fun score(track: Track, title: String, artist: String, seconds: Int): Double {

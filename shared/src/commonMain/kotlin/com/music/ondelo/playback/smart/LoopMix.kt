@@ -45,11 +45,11 @@ object LoopMix {
     /** The longest loop, in each song's own bars; shorter ones are tried when no 4 clean bars exist. */
     const val LOOP_BARS = 4
 
-    /** Loop lengths tried, longest first: a 1-bar instrumental loop beats a 4-bar one with a word in it. */
-    private val LOOP_LENGTHS = intArrayOf(4, 2, 1)
+    /** Loop lengths tried, longest first: drop 1-bar loops so outros never sound like a skipping CD. */
+    private val LOOP_LENGTHS = intArrayOf(4, 2)
 
     /** Bars the incoming loop takes to come in at the outgoing tempo. */
-    const val ENTER_BARS = 4
+    const val ENTER_BARS = 2
 
     /** Bars the outgoing loop takes to drain away once the tempo has arrived. */
     const val EXIT_BARS = 2
@@ -58,9 +58,9 @@ object LoopMix {
     const val SETTLE_BARS = 2
 
     /** The fastest the master tempo moves: past this a ramp is heard as a lurch, not a mix. */
-    const val MAX_BPM_PER_BAR = 2.5
+    const val MAX_BPM_PER_BAR = 3.5
     const val MIN_RAMP_BARS = 2
-    const val MAX_RAMP_BARS = 24
+    const val MAX_RAMP_BARS = 8
 
     /** Share of sung mask frames a loop may still have (a breath), and the longest sung run it may hold. */
     const val MAX_SUNG_SHARE = 0.03

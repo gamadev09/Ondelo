@@ -31,6 +31,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -80,13 +81,21 @@ fun SearchField(
                 if (LocalSearchFieldOnSurface.current) {
                     Modifier.fillMaxHeight()
                 } else {
-                    // Floating glass search pill matching Sonora's glass chrome.
+                    // Floating glass search pill matching Ondelo's dual-theme chrome.
                     val pillShape = RoundedCornerShape(percent = 50)
+                    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                     Modifier
                         .height(46.dp)
                         .clip(pillShape)
-                        .background(Color.White.copy(alpha = 0.10f), pillShape)
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), pillShape)
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f),
+                            pillShape,
+                        )
+                        .border(
+                            1.dp,
+                            if (isDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f),
+                            pillShape,
+                        )
                 },
             )
             // Asymmetric: the magnifier is a button now and wants a real touch

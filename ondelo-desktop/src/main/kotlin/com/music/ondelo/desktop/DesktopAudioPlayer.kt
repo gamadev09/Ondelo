@@ -2,6 +2,7 @@ package com.music.ondelo.desktop
 
 import com.music.ondelo.data.Http
 import com.music.ondelo.data.innertube.Innertube
+import com.music.ondelo.data.innertube.PlayerClient
 import com.music.ondelo.data.innertube.StreamResolver
 import com.music.ondelo.data.model.Song
 import com.music.ondelo.data.model.durationMillis
@@ -10,6 +11,7 @@ import com.music.ondelo.desktop.playback.cast.CastLanServer
 import com.music.ondelo.desktop.playback.cast.DesktopCastController
 import com.music.ondelo.desktop.playback.dlna.DesktopDlnaController
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,20 +28,26 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import java.io.BufferedReader
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
+import java.io.InputStreamReader
 import java.io.RandomAccessFile
 import java.net.InetSocketAddress
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
 import java.net.URLDecoder
 import java.net.URLEncoder
-import java.nio.ByteBuffer
+import java.nio.channels.Channels
 import java.nio.channels.SocketChannel
 import java.nio.charset.StandardCharsets
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cbrt
@@ -59,8 +67,11 @@ private const val MIX_FILTER = "@mix:lavfi=[bass=g=0:f=180]"
 /** Seconds before the end at which the next mix is planned. */
 private const val PLAN_AHEAD = 100.0
 
-/** Chunk size for upstream Range fetches so YouTube CDN never resets slow-drained TCP streams. */
+/** Initial slice streamed directly so first audio arrives immediately without backpressuring upstream. */
+private const val INITIAL_RANGE_CHUNK_BYTES = 128L * 1024L
 private const val UPSTREAM_RANGE_CHUNK_BYTES = 512L * 1024L
+
+private val REFUSAL_HTTP_CODES = setOf(403, 404, 410)
 
 private val CONTENT_RANGE_TOTAL = Regex("""bytes\s+\d+-\d+/(\d+)""")
 
@@ -77,9 +88,110 @@ class DesktopAudioPlayer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val isWindows = System.getProperty("os.name").orEmpty().lowercase().contains("win")
     private val ipcLock = Any()
+    private val ipcRequestId = AtomicLong(0)
+    private val ipcConnections = HashMap<String, PersistentIpc>()
+    private val readyDeferred = CompletableDeferred<Unit>()
+    private val lastResolvedUrls = ConcurrentHashMap<String, String>()
+    private val headCache = ConcurrentHashMap<String, CachedHead>()
+    private val playGeneration = AtomicLong(0)
+
+    private class CachedHead(
+        val resolved: DesktopResolvedStream,
+        val contentType: String?,
+        val totalLen: Long,
+        val bytes: ByteArray,
+        val atMs: Long,
+    )
+
+    @Volatile
+    private var loadingTrack = false
+
+    @Volatile
+    private var trackEverPlayed = false
+
+    @Volatile
+    private var pendingPauseUntilMs = 0L
+
+    @Volatile
+    private var recoveryAttempts = 0
+
+    @Volatile
+    private var recoveryStartMs = 0L
+
+    @Volatile
+    private var failedMixKey: String? = null
+
+    private var prefetchJob: Job? = null
+
     @Volatile
     private var socketPath = makeIpcPath()
     private var deckCounter = 0
+
+    private class PersistentIpc private constructor(
+        private val raf: RandomAccessFile?,
+        private val channel: SocketChannel?,
+        private val unixReader: BufferedReader?,
+        private val unixOut: java.io.OutputStream?,
+    ) : Closeable {
+        private val readBuf = ByteArray(4096)
+        private var bufPos = 0
+        private var bufLen = 0
+
+        fun writeLine(line: String) {
+            val bytes = "$line\n".toByteArray(StandardCharsets.UTF_8)
+            if (raf != null) {
+                raf.write(bytes)
+            } else {
+                unixOut!!.write(bytes)
+                unixOut.flush()
+            }
+        }
+
+        fun readLine(): String? {
+            if (unixReader != null) return unixReader.readLine()
+            val pipe = raf ?: return null
+            val out = java.io.ByteArrayOutputStream(128)
+            while (true) {
+                if (bufPos >= bufLen) {
+                    bufLen = pipe.read(readBuf)
+                    bufPos = 0
+                    if (bufLen <= 0) {
+                        return if (out.size() > 0) out.toString(StandardCharsets.UTF_8) else null
+                    }
+                }
+                while (bufPos < bufLen) {
+                    val b = readBuf[bufPos++].toInt()
+                    if (b == '\n'.code) {
+                        return out.toString(StandardCharsets.UTF_8)
+                    }
+                    if (b != '\r'.code) {
+                        out.write(b)
+                    }
+                }
+            }
+        }
+
+        override fun close() {
+            runCatching { unixReader?.close() }
+            runCatching { unixOut?.close() }
+            runCatching { channel?.close() }
+            runCatching { raf?.close() }
+        }
+
+        companion object {
+            fun openWindows(sock: String): PersistentIpc =
+                PersistentIpc(RandomAccessFile(sock, "rw"), null, null, null)
+
+            fun openUnix(sock: String): PersistentIpc {
+                val addr = UnixDomainSocketAddress.of(sock)
+                val ch = SocketChannel.open(StandardProtocolFamily.UNIX)
+                ch.connect(addr)
+                val reader = BufferedReader(InputStreamReader(Channels.newInputStream(ch), StandardCharsets.UTF_8))
+                val out = Channels.newOutputStream(ch)
+                return PersistentIpc(null, ch, reader, out)
+            }
+        }
+    }
 
     private fun makeIpcPath(suffix: String = ""): String =
         if (isWindows) """\\.\pipe\sonora-desktop-mpv-${ProcessHandle.current().pid()}$suffix"""
@@ -89,9 +201,11 @@ class DesktopAudioPlayer {
         if (!isWindows) runCatching { File(path).delete() }
     }
 
-    private fun isIpcReady(path: String): Boolean =
-        if (isWindows) runCatching { RandomAccessFile(path, "rw").use { true } }.getOrDefault(false)
+    private fun isIpcReady(path: String): Boolean {
+        if (synchronized(ipcLock) { ipcConnections.containsKey(path) }) return true
+        return if (isWindows) runCatching { RandomAccessFile(path, "rw").use { true } }.getOrDefault(false)
         else File(path).exists()
+    }
     /** The file or address that's playing, when it's a song as it came. */
     @Volatile
     private var currentSource: String? = null
@@ -111,6 +225,7 @@ class DesktopAudioPlayer {
     private var pcmFeederJob: Job? = null
     private var pcmProcess: Process? = null
     private var proxyServer: HttpServer? = null
+    @Volatile
     private var proxyPort: Int = 0
     private val mpris = DesktopMprisService(this)
     private val pcmMixer = DesktopPcmMixer()
@@ -130,6 +245,11 @@ class DesktopAudioPlayer {
     private val _positionMs = MutableStateFlow(0L)
     val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
 
+    /** Exact `System.nanoTime()` when [_positionMs] was last sampled from mpv/feeder. */
+    @Volatile
+    var positionSampledAtNanos: Long = 0L
+        private set
+
     private val _durationMs = MutableStateFlow(0L)
     val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
@@ -143,19 +263,53 @@ class DesktopAudioPlayer {
     val isLossless: StateFlow<Boolean> = _isLossless.asStateFlow()
 
     init {
-        Runtime.getRuntime().addShutdownHook(Thread {
-            runCatching { process?.destroyForcibly() }
-            runCatching { otherDeck?.process?.destroyForcibly() }
-            cleanupIpcPath(socketPath)
-        })
         scope.launch(Dispatchers.IO) {
-            startStreamProxy()
-            startMpv()
+            try {
+                StreamResolver.skipInitialProbe = true
+                startStreamProxy()
+                startMpv()
+                waitForIpc(socketPath, timeoutMs = 5_000L)
+            } finally {
+                readyDeferred.complete(Unit)
+            }
             startPolling()
             mpris.start()
             setupCastDelegates()
         }
         Runtime.getRuntime().addShutdownHook(Thread { release() })
+    }
+
+    private suspend fun waitForIpc(path: String, timeoutMs: Long): Boolean {
+        var waited = 0L
+        while (waited < timeoutMs) {
+            if (isIpcReady(path)) return true
+            delay(40L)
+            waited += 40L
+        }
+        return isIpcReady(path)
+    }
+
+    private suspend fun ensureMpvReady(): Boolean {
+        readyDeferred.await()
+        if (process?.isAlive == true && isIpcReady(socketPath)) return true
+        if (process?.isAlive != true) {
+            val oldSock = socketPath
+            closeIpc(oldSock)
+            cleanupIpcPath(oldSock)
+            socketPath = makeIpcPath("-r${++deckCounter}")
+            startMpv()
+        }
+        val ready = waitForIpc(socketPath, timeoutMs = 5_000L)
+        if (ready) {
+            sendCommand("""{"command":["set_property","volume",${_volume.value}]}""")
+            val af = fullAfFilter().replace("\\", "\\\\").replace("\"", "\\\"")
+            sendCommand("""{"command":["set_property","af","$af"]}""")
+            audioDevice?.let { dev ->
+                val escaped = dev.replace("\\", "\\\\").replace("\"", "\\\"")
+                sendCommand("""{"command":["set_property","audio-device","$escaped"]}""")
+            }
+        }
+        return ready
     }
 
     fun streamSourceFor(song: Song): String {
@@ -187,10 +341,13 @@ class DesktopAudioPlayer {
         val next = _queue.value.getOrNull(_queueIndex.value + 1)
         BetterCopies.keepOnly(listOfNotNull(song, next))
         improveJob = scope.launch {
-            DesktopLocalStore.cacheSongInVault(song)
             val file = fileFor(song)
             if (file != null) describe(song, file) else BetterCopies.fetch(song)?.let { changeOver(song, it) }
             if (next != null && fileFor(next) == null) BetterCopies.fetch(next)
+            // Let mpv resolve and buffer smoothly first without competing for bandwidth.
+            delay(10_000L)
+            if (_currentSong.value?.videoId != song.videoId) return@launch
+            DesktopLocalStore.cacheSongInVault(song)
         }
     }
 
@@ -234,16 +391,134 @@ class DesktopAudioPlayer {
                         return@createContext
                     }
 
+                    val rangeHeader = exchange.requestHeaders.getFirst("Range")
+                    val rangeSpec = rangeHeader?.trim()?.removePrefix("bytes=")?.substringBefore(",")?.trim()
+                    val dashIdx = rangeSpec?.indexOf('-') ?: -1
+                    val reqStart = if (dashIdx > 0) rangeSpec!!.substring(0, dashIdx).trim().toLongOrNull() ?: 0L else 0L
+                    val reqEnd = if (dashIdx >= 0) rangeSpec!!.substring(dashIdx + 1).trim().toLongOrNull() else null
+                    val isHead = exchange.requestMethod.equals("HEAD", ignoreCase = true)
+
+                    // Fast path: if the opening 128 KB is already in RAM (from prebuffering the next
+                    // song or an earlier mpv open/probe request), serve it in <1ms with zero network wait.
+                    val cached = headCache[videoId]?.takeIf {
+                        System.currentTimeMillis() - it.atMs < 15 * 60 * 1000L && reqStart < it.bytes.size
+                    }
+                    if (cached != null) {
+                        System.err.println("[DesktopAudioPlayer] Proxy HIT headCache for $videoId (reqStart=$reqStart, bytes=${cached.bytes.size})")
+                        var currentResolved = cached.resolved
+                        lastResolvedUrls[videoId] = currentResolved.url
+                        if (_currentSong.value?.videoId == videoId) {
+                            val kbps = currentResolved.format.kbps ?: 0
+                            val isPremiumYt = currentResolved.sourceLabel == "YouTube Music" && kbps >= 200
+                            _isLossless.value = false
+                            _audioQualityLabel.value = if (isPremiumYt) "Premium Quality" else null
+                        }
+                        fun buildUpstreamReq(range: String?): Request {
+                            val b = Request.Builder().url(currentResolved.url)
+                            val headers = if (currentResolved.sourceLabel == "YouTube Music") {
+                                currentResolved.headers.ifEmpty { StreamResolver.mediaHeadersFor(currentResolved.url) }
+                            } else {
+                                currentResolved.headers
+                            }
+                            headers.forEach { (k, v) -> b.header(k, v) }
+                            range?.let { b.header("Range", it) }
+                            return b.build()
+                        }
+                        val totalLen = cached.totalLen
+                        val targetEnd = (reqEnd ?: (totalLen - 1L)).coerceAtMost(totalLen - 1L)
+                        val responseLen = (targetEnd - reqStart + 1L).coerceAtLeast(0L)
+                        val clientCode = if (rangeHeader != null) 206 else 200
+                        cached.contentType?.let { exchange.responseHeaders.add("Content-Type", it) }
+                        exchange.responseHeaders.add("Accept-Ranges", "bytes")
+                        if (clientCode == 206) {
+                            exchange.responseHeaders.add("Content-Range", "bytes $reqStart-$targetEnd/$totalLen")
+                        }
+                        if (isHead) {
+                            exchange.sendResponseHeaders(clientCode, -1)
+                            exchange.close()
+                            return@createContext
+                        }
+                        exchange.sendResponseHeaders(clientCode, if (responseLen > 0L) responseLen else 0L)
+                        exchange.responseBody.use { output ->
+                            fun writeDownstream(src: ByteArray, offset: Int, count: Int) {
+                                try {
+                                    output.write(src, offset, count)
+                                } catch (_: IOException) {
+                                    throw ClientClosedException()
+                                }
+                            }
+                            val startOff = reqStart.toInt()
+                            val avail = (cached.bytes.size - startOff).coerceAtMost(responseLen.toInt())
+                            if (avail > 0) writeDownstream(cached.bytes, startOff, avail)
+                            var cursor = reqStart + avail
+                            val sliceBuf = ByteArray(UPSTREAM_RANGE_CHUNK_BYTES.toInt())
+                            val backoffs = longArrayOf(250L, 500L, 1_000L, 2_000L)
+                            while (cursor <= targetEnd) {
+                                val chunkSize = minOf(UPSTREAM_RANGE_CHUNK_BYTES, PlayerClient.rangeBytesFor(currentResolved.url))
+                                val sliceEnd = minOf(targetEnd, cursor + chunkSize - 1L)
+                                val expectedBytes = (sliceEnd - cursor + 1L).toInt()
+                                var filled = 0
+                                var lastErr: Exception? = null
+                                for (attempt in 0..4) {
+                                    val beforeFilled = filled
+                                    try {
+                                        val reqStartByte = cursor + filled
+                                        Http.client.newCall(buildUpstreamReq("bytes=$reqStartByte-$sliceEnd")).execute().use { sliceResp ->
+                                            if (sliceResp.code in REFUSAL_HTTP_CODES) {
+                                                headCache.remove(videoId)
+                                                if (currentResolved.sourceLabel == "YouTube Music") {
+                                                    StreamResolver.onPlaybackRefused(currentResolved.url, sliceResp.code)
+                                                }
+                                                val nextResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
+                                                val nextClen = nextResolved.url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
+                                                if (nextClen != null && nextClen != totalLen) {
+                                                    throw IOException("Stream rendition changed ($totalLen -> $nextClen)")
+                                                }
+                                                currentResolved = nextResolved
+                                                lastResolvedUrls[videoId] = currentResolved.url
+                                                throw IOException("HTTP ${sliceResp.code} (re-resolved)")
+                                            }
+                                            if (sliceResp.code >= 400) throw IOException("HTTP ${sliceResp.code}")
+                                            sliceResp.body.byteStream().use { input ->
+                                                while (filled < expectedBytes) {
+                                                    val n = input.read(sliceBuf, filled, expectedBytes - filled)
+                                                    if (n <= 0) break
+                                                    filled += n
+                                                }
+                                            }
+                                        }
+                                        if (filled >= expectedBytes) break
+                                        if (filled == beforeFilled) throw IOException("Empty upstream slice at byte ${cursor + filled}")
+                                    } catch (e: IOException) {
+                                        if (e.message?.startsWith("Stream rendition changed") == true) throw e
+                                        lastErr = e
+                                        if (attempt < 4) Thread.sleep(backoffs[attempt])
+                                    } catch (e: Exception) {
+                                        lastErr = e
+                                        if (attempt < 4) Thread.sleep(backoffs[attempt])
+                                    }
+                                }
+                                if (filled > 0) {
+                                    writeDownstream(sliceBuf, 0, filled)
+                                    cursor += filled
+                                }
+                                if (filled < expectedBytes) throw lastErr ?: IOException("Failed upstream slice at byte $cursor")
+                            }
+                        }
+                        return@createContext
+                    }
+
                     val t0 = System.currentTimeMillis()
-                    val resolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
+                    var currentResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
+                    lastResolvedUrls[videoId] = currentResolved.url
                     val resolveMs = System.currentTimeMillis() - t0
                     if (_currentSong.value?.videoId == videoId) {
-                        val kbps = resolved.format.kbps ?: 0
-                        val isPremiumYt = resolved.sourceLabel == "YouTube Music" && kbps >= 200
+                        val kbps = currentResolved.format.kbps ?: 0
+                        val isPremiumYt = currentResolved.sourceLabel == "YouTube Music" && kbps >= 200
                         _isLossless.value = false
                         _audioQualityLabel.value = if (isPremiumYt) "Premium Quality" else null
                     }
-                    if (resolved.manifest != null) {
+                    if (currentResolved.manifest != null) {
                         // A list of pieces is no use to a player that asked for a song.
                         val song = _queue.value.firstOrNull { it.videoId == videoId } ?: Song(videoId, "", "", null)
                         val whole = runBlocking { BetterCopies.fetch(song) }
@@ -251,43 +526,47 @@ class DesktopAudioPlayer {
                         exchange.close()
                         return@createContext
                     }
-                    val rangeHeader = exchange.requestHeaders.getFirst("Range")
-                    if (rangeHeader == null) {
-                        System.err.println("[DesktopAudioPlayer] SourceResolver($videoId -> ${resolved.sourceLabel}, codec=${resolved.format.codec}) took ${resolveMs}ms")
+                    if (reqStart == 0L) {
+                        System.err.println("[DesktopAudioPlayer] Proxy resolve($videoId -> ${currentResolved.sourceLabel}, codec=${currentResolved.format.codec}) took ${resolveMs}ms")
                     }
 
-                    var currentResolved = resolved
                     fun buildUpstreamReq(range: String?): Request {
                         val b = Request.Builder().url(currentResolved.url)
-                        if (currentResolved.headers.isNotEmpty()) {
-                            currentResolved.headers.forEach { (k, v) -> b.header(k, v) }
-                        } else if (currentResolved.sourceLabel == "YouTube Music") {
-                            b.header("Origin", "https://music.youtube.com")
-                                .header("Referer", "https://music.youtube.com/")
-                            Innertube.cookie?.takeIf { it.isNotBlank() }?.let { b.header("Cookie", it) }
+                        val headers = if (currentResolved.sourceLabel == "YouTube Music") {
+                            currentResolved.headers.ifEmpty { StreamResolver.mediaHeadersFor(currentResolved.url) }
+                        } else {
+                            currentResolved.headers
                         }
+                        headers.forEach { (k, v) -> b.header(k, v) }
                         range?.let { b.header("Range", it) }
                         return b.build()
                     }
 
-                    val rangeSpec = rangeHeader?.trim()?.removePrefix("bytes=")?.substringBefore(",")?.trim()
-                    val dashIdx = rangeSpec?.indexOf('-') ?: -1
-                    val reqStart = if (dashIdx > 0) rangeSpec!!.substring(0, dashIdx).trim().toLongOrNull() ?: 0L else 0L
-                    val reqEnd = if (dashIdx >= 0) rangeSpec!!.substring(dashIdx + 1).trim().toLongOrNull() else null
+                    val firstSliceBytes = INITIAL_RANGE_CHUNK_BYTES
                     val firstChunkEnd = if (reqEnd != null) {
-                        minOf(reqEnd, reqStart + UPSTREAM_RANGE_CHUNK_BYTES - 1L)
+                        minOf(reqEnd, reqStart + firstSliceBytes - 1L)
                     } else {
-                        reqStart + UPSTREAM_RANGE_CHUNK_BYTES - 1L
+                        reqStart + firstSliceBytes - 1L
                     }
-                    val isHead = exchange.requestMethod.equals("HEAD", ignoreCase = true)
 
-                    // Fetch the first 512 KB range slice to learn total length and avoid holding
-                    // a single long-lived TCP socket open against googlevideo.com.
+                    // Fetch a small initial range slice so first audio starts quickly without
+                    // holding a long-lived TCP socket open against googlevideo.com.
+                    val tUp = System.currentTimeMillis()
                     var firstResp = Http.client.newCall(buildUpstreamReq("bytes=$reqStart-$firstChunkEnd")).execute()
-                    if (firstResp.code == 403) {
+                    var initialResolves = 0
+                    while (firstResp.code in REFUSAL_HTTP_CODES && initialResolves < 2) {
+                        System.err.println("[DesktopAudioPlayer] Proxy firstResp HTTP ${firstResp.code} for $videoId (retry #${initialResolves + 1})")
+                        if (currentResolved.sourceLabel == "YouTube Music") {
+                            StreamResolver.onPlaybackRefused(currentResolved.url, firstResp.code)
+                        }
                         firstResp.close()
                         currentResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
+                        lastResolvedUrls[videoId] = currentResolved.url
+                        initialResolves++
                         firstResp = Http.client.newCall(buildUpstreamReq("bytes=$reqStart-$firstChunkEnd")).execute()
+                    }
+                    if (reqStart == 0L) {
+                        System.err.println("[DesktopAudioPlayer] Proxy firstResp($videoId) HTTP ${firstResp.code} in ${System.currentTimeMillis() - tUp}ms")
                     }
 
                     firstResp.use { resp ->
@@ -316,26 +595,33 @@ class DesktopAudioPlayer {
                             exchange.sendResponseHeaders(clientCode, if (responseLen > 0L) responseLen else 0L)
                             exchange.responseBody.use { output ->
                                 val buf = ByteArray(32 * 1024)
+                                val sliceBuf = ByteArray(UPSTREAM_RANGE_CHUNK_BYTES.toInt())
                                 var cursor = reqStart
 
-                                fun writeDownstream(count: Int) {
+                                fun writeDownstream(src: ByteArray, offset: Int, count: Int) {
                                     try {
-                                        output.write(buf, 0, count)
+                                        output.write(src, offset, count)
                                     } catch (_: IOException) {
                                         throw ClientClosedException()
                                     }
                                 }
 
-                                // Drain the first slice (already open)
+                                // Drain the first 128 KB slice directly for lowest time-to-first-audio,
+                                // and remember it when starting at byte 0 so any immediate mpv re-open is instant.
+                                val headCapture = if (reqStart == 0L) java.io.ByteArrayOutputStream(INITIAL_RANGE_CHUNK_BYTES.toInt()) else null
                                 try {
-                                    resp.body?.byteStream()?.use { input ->
+                                    resp.body.byteStream().use { input ->
                                         while (cursor <= targetEnd) {
                                             val n = input.read(buf)
                                             if (n <= 0) break
                                             val toWrite = minOf(n.toLong(), targetEnd - cursor + 1L).toInt()
-                                            writeDownstream(toWrite)
+                                            headCapture?.write(buf, 0, toWrite)
+                                            writeDownstream(buf, 0, toWrite)
                                             cursor += toWrite
                                         }
+                                    }
+                                    if (headCapture != null && headCapture.size() > 0) {
+                                        cacheHead(videoId, currentResolved, resp.header("Content-Type"), totalLen, headCapture.toByteArray())
                                     }
                                 } catch (e: ClientClosedException) {
                                     throw e
@@ -343,48 +629,67 @@ class DesktopAudioPlayer {
                                     // First slice reset mid-read; the loop below resumes from `cursor`.
                                 }
 
-                                // Stream remaining 512 KB slices with transparent byte-offset retry
+                                // Buffer each subsequent slice in full and close the upstream response
+                                // BEFORE writing downstream, so slow drain or pauses never time out upstream.
                                 while (cursor <= targetEnd) {
-                                    val sliceEnd = minOf(targetEnd, cursor + UPSTREAM_RANGE_CHUNK_BYTES - 1L)
-                                    var sliceDone = false
+                                    val chunkSize = minOf(UPSTREAM_RANGE_CHUNK_BYTES, PlayerClient.rangeBytesFor(currentResolved.url))
+                                    val sliceEnd = minOf(targetEnd, cursor + chunkSize - 1L)
+                                    val expectedBytes = (sliceEnd - cursor + 1L).toInt()
+                                    var filled = 0
                                     var lastErr: Exception? = null
-                                    for (attempt in 1..3) {
-                                        val beforeCursor = cursor
+                                    val backoffs = longArrayOf(250L, 500L, 1_000L, 2_000L)
+                                    for (attempt in 0..4) {
+                                        val beforeFilled = filled
                                         try {
-                                            Http.client.newCall(buildUpstreamReq("bytes=$cursor-$sliceEnd")).execute().use { sliceResp ->
-                                                if (sliceResp.code == 403) {
-                                                    currentResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
-                                                    throw IOException("HTTP 403 (re-resolved)")
+                                            val reqStartByte = cursor + filled
+                                            Http.client.newCall(buildUpstreamReq("bytes=$reqStartByte-$sliceEnd")).execute().use { sliceResp ->
+                                                if (sliceResp.code in REFUSAL_HTTP_CODES) {
+                                                    if (currentResolved.sourceLabel == "YouTube Music") {
+                                                        StreamResolver.onPlaybackRefused(currentResolved.url, sliceResp.code)
+                                                    }
+                                                    val nextResolved = runBlocking { DesktopSourceResolver.resolve(videoId) }
+                                                    val nextClen = nextResolved.url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
+                                                    if (nextClen != null && nextClen != totalLen) {
+                                                        throw IOException("Stream rendition changed ($totalLen -> $nextClen)")
+                                                    }
+                                                    currentResolved = nextResolved
+                                                    lastResolvedUrls[videoId] = currentResolved.url
+                                                    throw IOException("HTTP ${sliceResp.code} (re-resolved)")
                                                 }
                                                 if (sliceResp.code >= 400) {
                                                     throw IOException("HTTP ${sliceResp.code}")
                                                 }
+                                                val sliceTotal = sliceResp.header("Content-Range")
+                                                    ?.let { CONTENT_RANGE_TOTAL.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+                                                if (sliceTotal != null && sliceTotal != totalLen) {
+                                                    throw IOException("Stream rendition changed ($totalLen -> $sliceTotal)")
+                                                }
                                                 sliceResp.body?.byteStream()?.use { input ->
-                                                    while (cursor <= sliceEnd) {
-                                                        val n = input.read(buf)
+                                                    while (filled < expectedBytes) {
+                                                        val n = input.read(sliceBuf, filled, expectedBytes - filled)
                                                         if (n <= 0) break
-                                                        val toWrite = minOf(n.toLong(), sliceEnd - cursor + 1L).toInt()
-                                                        writeDownstream(toWrite)
-                                                        cursor += toWrite
+                                                        filled += n
                                                     }
                                                 }
                                             }
-                                            if (cursor > sliceEnd) {
-                                                sliceDone = true
-                                                break
+                                            if (filled >= expectedBytes) break
+                                            if (filled == beforeFilled) {
+                                                throw IOException("Empty upstream slice at byte ${cursor + filled}")
                                             }
-                                            // Short read without exception — resume remaining bytes if any progress was made
-                                            if (cursor == beforeCursor) {
-                                                throw IOException("Empty upstream slice at byte $cursor")
-                                            }
-                                        } catch (e: ClientClosedException) {
-                                            throw e
+                                        } catch (e: IOException) {
+                                            if (e.message?.startsWith("Stream rendition changed") == true) throw e
+                                            lastErr = e
+                                            if (attempt < 4) Thread.sleep(backoffs[attempt])
                                         } catch (e: Exception) {
                                             lastErr = e
-                                            if (attempt < 3) Thread.sleep(150L * attempt)
+                                            if (attempt < 4) Thread.sleep(backoffs[attempt])
                                         }
                                     }
-                                    if (!sliceDone && cursor <= sliceEnd) {
+                                    if (filled > 0) {
+                                        writeDownstream(sliceBuf, 0, filled)
+                                        cursor += filled
+                                    }
+                                    if (filled < expectedBytes) {
                                         throw lastErr ?: IOException("Failed upstream slice at byte $cursor")
                                     }
                                 }
@@ -458,105 +763,206 @@ class DesktopAudioPlayer {
             "--force-window=no",
             "--load-scripts=no",
             "--title=Ondelo",
+            "--audio-client-name=Ondelo",
             "--ytdl=no",
-            "--audio-buffer=0.1",
+            "--audio-buffer=0.25",
             "--cache=yes",
-            "--cache-pause=no",
-            "--demuxer-readahead-secs=15",
+            "--cache-pause=yes",
+            "--cache-pause-initial=no",
+            "--cache-pause-wait=0.5",
+            "--demuxer-lavf-probesize=32768",
+            "--demuxer-lavf-analyzeduration=0.2",
+            "--demuxer-readahead-secs=30",
             "--input-ipc-server=$socket",
             "--af=${fullAfFilter()}",
             "--really-quiet",
             // Sonora shows itself in Windows' media controls (WindowsMediaControls), not mpv.
             *(if (isWindows) arrayOf("--media-controls=no") else emptyArray()),
             *more,
-        ).redirectErrorStream(true).start()
+        )
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+    }
+
+    private fun closeIpc(sock: String) {
+        synchronized(ipcLock) {
+            ipcConnections.remove(sock)?.close()
+        }
+    }
+
+    private fun openIpcLocked(sock: String): PersistentIpc {
+        if (isWindows) {
+            var lastErr: Throwable? = null
+            for (attempt in 0 until 8) {
+                val res = runCatching { PersistentIpc.openWindows(sock) }
+                if (res.isSuccess) return res.getOrThrow()
+                lastErr = res.exceptionOrNull()
+                if (attempt < 7) Thread.sleep(25L)
+            }
+            throw IOException(lastErr?.message ?: "Failed to open Windows IPC pipe $sock", lastErr)
+        }
+        return PersistentIpc.openUnix(sock)
+    }
+
+    private fun injectRequestId(json: String, reqId: Long): String {
+        val trimmed = json.trimEnd()
+        return if (trimmed.endsWith("}")) {
+            trimmed.dropLast(1) + ""","request_id":$reqId}"""
+        } else {
+            trimmed
+        }
     }
 
     private fun sendCommand(json: String): String? = sendCommandTo(socketPath, json)
 
     private fun sendCommandTo(sock: String, json: String): String? {
+        val reqId = ipcRequestId.incrementAndGet()
+        val payload = injectRequestId(json, reqId)
+        val marker = "\"request_id\":$reqId"
         return synchronized(ipcLock) {
-            if (isWindows) {
-                var lastErr: Throwable? = null
-                for (attempt in 0 until 4) {
-                    val result = runCatching {
-                        RandomAccessFile(sock, "rw").use { pipe ->
-                            pipe.write("$json\n".toByteArray(StandardCharsets.UTF_8))
-                            // Skip any asynchronous mpv event lines until we get the command reply
-                            var line = pipe.readLine()
-                            var guard = 0
-                            while (line != null && line.contains("\"event\"") && guard++ < 16) {
-                                line = pipe.readLine()
-                            }
-                            line
-                        }
-                    }
-                    if (result.isSuccess) return@synchronized result.getOrNull()
-                    lastErr = result.exceptionOrNull()
-                    if (attempt < 3) Thread.sleep(20L)
+            var lastErr: Throwable? = null
+            for (attempt in 0 until 2) {
+                val conn = ipcConnections[sock] ?: try {
+                    openIpcLocked(sock).also { ipcConnections[sock] = it }
+                } catch (e: Throwable) {
+                    lastErr = e
+                    continue
                 }
-                if (json.contains("loadfile")) {
-                    System.err.println("[DesktopAudioPlayer] Windows IPC failed for $sock: ${lastErr?.message}")
-                }
-                null
-            } else {
-                runCatching {
-                    val addr = UnixDomainSocketAddress.of(sock)
-                    SocketChannel.open(StandardProtocolFamily.UNIX).use { channel ->
-                        channel.connect(addr)
-                        val payload = "$json\n".toByteArray(StandardCharsets.UTF_8)
-                        channel.write(ByteBuffer.wrap(payload))
-                        val buf = ByteBuffer.allocate(32_768)
-                        val read = channel.read(buf)
-                        if (read > 0) String(buf.array(), 0, read, StandardCharsets.UTF_8) else null
+                try {
+                    conn.writeLine(payload)
+                    var guard = 0
+                    while (guard++ < 64) {
+                        val line = conn.readLine() ?: throw IOException("IPC EOF")
+                        if (line.contains(marker)) return@synchronized line
                     }
-                }.getOrNull()
+                    return@synchronized null
+                } catch (e: Throwable) {
+                    lastErr = e
+                    ipcConnections.remove(sock)?.close()
+                }
             }
+            if (json.contains("loadfile")) {
+                System.err.println("[DesktopAudioPlayer] IPC failed for $sock: ${lastErr?.message}")
+            }
+            null
         }
     }
 
     private fun startPolling() {
         scope.launch {
             while (isActive) {
-                delay(if (_isPlaying.value) 60L else 400L)
+                delay(if (_isPlaying.value) 100L else 400L)
                 if (_currentSong.value == null) continue
                 if (DesktopCastController.isCasting || DesktopAirPlayController.isStreaming || DesktopDlnaController.isStreaming) {
                     continue
                 }
+                val gen = playGeneration.get()
+                if (process?.isAlive != true && _isPlaying.value && !ended && mixJob?.isActive != true && playJob?.isActive != true) {
+                    recoverPlayback(gen)
+                    continue
+                }
                 val posResp = sendCommand("""{"command":["get_property","time-pos"]}""")
+                val sampledAt = System.nanoTime()
                 val durResp = sendCommand("""{"command":["get_property","duration"]}""")
                 val pauseResp = sendCommand("""{"command":["get_property","pause"]}""")
-                parseDoubleData(posResp)?.let { _positionMs.value = (it * 1000).toLong().coerceAtLeast(0L) }
-                parseDoubleData(durResp)?.let { _durationMs.value = (it * 1000).toLong().coerceAtLeast(0L) }
-                parseBooleanData(pauseResp)?.let { paused -> _isPlaying.value = !paused }
+                if (playGeneration.get() != gen) continue
+
+                val posSec = parseDoubleData(posResp)
+                val durSec = parseDoubleData(durResp)
+                posSec?.let {
+                    positionSampledAtNanos = sampledAt
+                    _positionMs.value = (it * 1000).toLong().coerceAtLeast(0L)
+                }
+                durSec?.let { _durationMs.value = (it * 1000).toLong().coerceAtLeast(0L) }
 
                 val dur = _durationMs.value
                 val pos = _positionMs.value
-                // mpv goes idle once it has played a song out.
-                if (!ended && mixJob?.isActive != true && dur > 0L && dur - pos < 3_000L &&
-                    parseBooleanData(sendCommand("""{"command":["get_property","idle-active"]}""")) == true
+                if (pos > 50L) {
+                    loadingTrack = false
+                    trackEverPlayed = true
+                    if (recoveryAttempts > 0 && pos >= recoveryStartMs + 2_000L) {
+                        recoveryAttempts = 0
+                    }
+                }
+                if (!loadingTrack && System.currentTimeMillis() >= pendingPauseUntilMs) {
+                    parseBooleanData(pauseResp)?.let { paused -> _isPlaying.value = !paused }
+                }
+
+                // mpv goes idle when a song ends or when the stream drops unexpectedly.
+                if (!ended && mixJob?.isActive != true && playJob?.isActive != true &&
+                    (posSec == null || (dur > 0L && dur - pos < 5_000L))
                 ) {
-                    ended = true
-                    sendCommand("""{"command":["set_property","pause",true]}""")
-                    _isPlaying.value = false
-                    next()
-                    continue
+                    val isIdle = parseBooleanData(sendCommand("""{"command":["get_property","idle-active"]}""")) == true
+                    if (isIdle && playGeneration.get() == gen) {
+                        val normalEnd = trackEverPlayed && dur > 0L && (
+                            dur - pos < 5_000L || (pos > 5_000L && pos >= (dur * 0.96).toLong())
+                        )
+                        if (normalEnd) {
+                            ended = true
+                            _isPlaying.value = false
+                            next()
+                            continue
+                        } else if (_isPlaying.value) {
+                            if (recoveryAttempts < 3) {
+                                recoverPlayback(gen)
+                            } else {
+                                System.err.println("[DesktopAudioPlayer] Giving up recovery after $recoveryAttempts attempts")
+                                ended = true
+                                _isPlaying.value = false
+                            }
+                            continue
+                        }
+                    }
                 }
                 if (autoMixEnabled && _isPlaying.value && dur > 20_000L) considerMix(pos / 1000.0, dur / 1000.0)
             }
         }
     }
 
+    private suspend fun recoverPlayback(gen: Long) {
+        val song = _currentSong.value ?: return
+        if (playGeneration.get() != gen) return
+        recoveryAttempts++
+        val resumeMs = _positionMs.value
+        recoveryStartMs = resumeMs
+        loadingTrack = true
+        pendingPauseUntilMs = System.currentTimeMillis() + 2_000L
+        System.err.println("[DesktopAudioPlayer] Recovering playback for ${song.videoId} at ${resumeMs}ms (attempt $recoveryAttempts)")
+        headCache.remove(song.videoId)
+        lastResolvedUrls.remove(song.videoId)?.let { url ->
+            StreamResolver.onPlaybackRefused(url, 403)
+        }
+        delay(500L * recoveryAttempts)
+        if (playGeneration.get() != gen || _currentSong.value?.videoId != song.videoId) return
+        if (!ensureMpvReady()) return
+        if (playGeneration.get() != gen) return
+        val target = streamSourceFor(song)
+        val escapedTarget = target.replace("\\", "\\\\").replace("\"", "\\\"")
+        val startSec = String.format(Locale.US, "%.3f", (resumeMs / 1000.0).coerceAtLeast(0.0))
+        currentSource = target
+        sendCommand("""{"command":["loadfile","$escapedTarget","replace",0,{"start":"$startSec"}]}""")
+        sendCommand("""{"command":["set_property","pause",false]}""")
+    }
+
     fun play(song: Song, newQueue: List<Song> = listOf(song), index: Int = 0) {
+        val gen = playGeneration.incrementAndGet()
         _queue.value = newQueue
         val safeIdx = index.coerceIn(0, (newQueue.size - 1).coerceAtLeast(0))
         _queueIndex.value = safeIdx
         _currentSong.value = song
         _audioQualityLabel.value = null
         _isLossless.value = false
+        positionSampledAtNanos = System.nanoTime()
         _positionMs.value = 0L
-        _durationMs.value = 0L
+        _durationMs.value = song.durationMillis().coerceAtLeast(0L)
         _isPlaying.value = true
+        loadingTrack = true
+        trackEverPlayed = false
+        recoveryAttempts = 0
+        recoveryStartMs = 0L
+        failedMixKey = null
+        pendingPauseUntilMs = System.currentTimeMillis() + 1_500L
 
         if (autoPlayEnabled && safeIdx + 1 !in newQueue.indices) {
             onAutoPlayRequest?.invoke(song, false)
@@ -567,8 +973,13 @@ class DesktopAudioPlayer {
         stemsPlaying = false
         ended = false
         onSongStarted?.invoke(song)
+        // Start resolving the stream URL immediately in parallel with mpv IPC / endMix.
+        if (!song.isLocalFile && fileFor(song) == null) {
+            scope.launch { runCatching { DesktopSourceResolver.resolve(song.videoId) } }
+        }
         improve(song)
         playJob?.cancel()
+        prefetchJob?.cancel()
         mixJob?.cancel()
         playJob = scope.launch {
             endMix()
@@ -601,30 +1012,84 @@ class DesktopAudioPlayer {
                 }
                 startPcmFeeder(song, startSec = 0.0)
             } else {
+                val tPlay = System.currentTimeMillis()
+                ensureMpvReady()
+                if (playGeneration.get() != gen) return@launch
                 val target = streamSourceFor(song)
                 val escapedTarget = target.replace("\\", "\\\\").replace("\"", "\\\"")
                 val escapedTitle = song.title.replace("\\", "\\\\").replace("\"", "\\\"")
                 val escapedArtist = song.artist.replace("\\", "\\\\").replace("\"", "\\\"")
                 val mediaTitle = if (escapedArtist.isNotBlank()) "$escapedTitle - $escapedArtist" else escapedTitle
+                currentSource = target
+                val loadReply = sendCommand("""{"command":["loadfile","$escapedTarget","replace"]}""")
+                if (loadReply == null && ensureMpvReady() && playGeneration.get() == gen) {
+                    sendCommand("""{"command":["loadfile","$escapedTarget","replace"]}""")
+                }
+                sendCommand("""{"command":["set_property","pause",false]}""")
                 sendCommand("""{"command":["set_property","force-media-title","$mediaTitle"]}""")
                 if (sang && !stemsActive) resetFilters()
-                currentSource = target
-                sendCommand("""{"command":["loadfile","$escapedTarget","replace"]}""")
-                sendCommand("""{"command":["set_property","pause",false]}""")
+                System.err.println("[DesktopAudioPlayer] loadfile sent for '${song.title}' (${song.videoId}) in ${System.currentTimeMillis() - tPlay}ms (target=${if (target.startsWith("http")) "proxy" else "local"})")
+
+                // Wait until mpv actually starts playing before prefetching so prefetch never
+                // queues ahead of the current song in StreamResolver.extractionGate.
+                var waitedMs = 0L
+                while (waitedMs < 10_000L && playGeneration.get() == gen) {
+                    if (parseDoubleData(sendCommand("""{"command":["get_property","time-pos"]}""")) != null) {
+                        System.err.println("[DesktopAudioPlayer] FIRST AUDIO '${song.title}' in ${System.currentTimeMillis() - tPlay}ms")
+                        break
+                    }
+                    delay(100L)
+                    waitedMs += 100L
+                }
             }
 
-            prefetchAfter(safeIdx)
+            if (playGeneration.get() == gen) prefetchAfter(safeIdx)
         }
     }
 
-    /** Looks the next two songs up, so skipping to them is instant. */
+    /** Resolves and prebuffers the next song's opening 128 KB in RAM so skipping/advancing is instant. */
     private fun prefetchAfter(index: Int) {
-        listOf(index + 1, index + 2).forEach { nextIdx ->
-            val nextSong = _queue.value.getOrNull(nextIdx)
-            if (nextSong != null && !nextSong.videoId.startsWith("local:") && !DesktopLocalStore.isDownloaded(nextSong.videoId)) {
-                scope.launch { runCatching { StreamResolver.resolve(nextSong.videoId) } }
+        prefetchJob?.cancel()
+        val nextSong = _queue.value.getOrNull(index + 1) ?: return
+        if (nextSong.videoId.startsWith("local:") ||
+            DesktopLocalStore.isDownloaded(nextSong.videoId) ||
+            DesktopLocalStore.vaultFileFor(nextSong.videoId) != null ||
+            headCache.containsKey(nextSong.videoId)
+        ) {
+            return
+        }
+        prefetchJob = scope.launch {
+            runCatching {
+                val resolved = DesktopSourceResolver.resolve(nextSong.videoId)
+                if (resolved.manifest != null) return@runCatching
+                val reqBuilder = Request.Builder().url(resolved.url)
+                val headers = if (resolved.sourceLabel == "YouTube Music") {
+                    resolved.headers.ifEmpty { StreamResolver.mediaHeadersFor(resolved.url) }
+                } else {
+                    resolved.headers
+                }
+                headers.forEach { (k, v) -> reqBuilder.header(k, v) }
+                reqBuilder.header("Range", "bytes=0-${INITIAL_RANGE_CHUNK_BYTES - 1L}")
+                Http.client.newCall(reqBuilder.build()).execute().use { resp ->
+                    if (resp.code == 206) {
+                        val totalLen = resp.header("Content-Range")
+                            ?.let { CONTENT_RANGE_TOTAL.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+                            ?: return@use
+                        val bytes = resp.body.bytes()
+                        if (bytes.isNotEmpty()) {
+                            cacheHead(nextSong.videoId, resolved, resp.header("Content-Type"), totalLen, bytes)
+                        }
+                    }
+                }
             }
         }
+    }
+
+    private fun cacheHead(videoId: String, resolved: DesktopResolvedStream, contentType: String?, totalLen: Long, bytes: ByteArray) {
+        if (headCache.size >= 6) {
+            headCache.entries.minByOrNull { it.value.atMs }?.key?.let { headCache.remove(it) }
+        }
+        headCache[videoId] = CachedHead(resolved, contentType, totalLen, bytes, System.currentTimeMillis())
     }
 
     fun togglePlayPause() {
@@ -632,6 +1097,7 @@ class DesktopAudioPlayer {
             _currentSong.value?.let { play(it, _queue.value, _queueIndex.value) }
             return
         }
+        pendingPauseUntilMs = System.currentTimeMillis() + 1_000L
         val nextPaused = _isPlaying.value
         _isPlaying.value = !nextPaused
         if (DesktopCastController.isCasting) {
@@ -655,6 +1121,7 @@ class DesktopAudioPlayer {
         val dur = _durationMs.value
         if (dur <= 0L) return
         val targetSec = (dur * fraction.coerceIn(0f, 1f)) / 1000.0
+        positionSampledAtNanos = System.nanoTime()
         _positionMs.value = (targetSec * 1000).toLong()
         if (DesktopCastController.isCasting) {
             DesktopCastController.seek(targetSec)
@@ -1016,6 +1483,7 @@ class DesktopAudioPlayer {
         val outSource = currentSource ?: return
         val inSource = streamSourceFor(next)
         val key = "${song.videoId} $outSource ${next.videoId}"
+        if (failedMixKey == key) return
         val ready = readyMix?.takeIf { it.key == key }
         if (ready == null && planningKey != key) {
             planJob?.cancel()
@@ -1064,6 +1532,10 @@ class DesktopAudioPlayer {
         fun speed(value: Double) = into("""{"command":["set_property","speed",${number(value)}]}""")
         suspend fun giveUp() {
             println("[AutoMix] The next song wasn't ready in time")
+            failedMixKey = mix.key
+            readyMix = null
+            planningKey = null
+            _upcomingMixPlan.value = null
             endMix(stopping = false)
         }
 
@@ -1191,6 +1663,12 @@ class DesktopAudioPlayer {
 
     /** The mixed-in song is the one playing from here on. */
     private fun startMixedSong(mix: ReadyMix) {
+        playGeneration.incrementAndGet()
+        loadingTrack = false
+        trackEverPlayed = true
+        recoveryAttempts = 0
+        recoveryStartMs = 0L
+        failedMixKey = null
         val index = upcomingIndex()?.takeIf { _queue.value.getOrNull(it)?.videoId == mix.song.videoId }
             ?: _queue.value.indexOfFirst { it.videoId == mix.song.videoId }.coerceAtLeast(0)
         _queueIndex.value = index
@@ -1224,6 +1702,7 @@ class DesktopAudioPlayer {
     }
 
     private fun retire(deck: OtherDeck) {
+        closeIpc(deck.socket)
         deck.process.destroy()
         cleanupIpcPath(deck.socket)
     }
@@ -1255,6 +1734,10 @@ class DesktopAudioPlayer {
         runCatching { proxyServer?.stop(0) }
         proxyServer = null
         runCatching { sendCommand("""{"command":["quit"]}""") }
+        synchronized(ipcLock) {
+            ipcConnections.values.forEach { it.close() }
+            ipcConnections.clear()
+        }
         runCatching {
             process?.toHandle()?.descendants()?.forEach { it.destroyForcibly() }
             process?.destroyForcibly()

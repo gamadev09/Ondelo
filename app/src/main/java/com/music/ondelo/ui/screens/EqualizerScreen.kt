@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -107,7 +108,7 @@ fun EqualizerScreen(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
@@ -161,6 +162,7 @@ fun EqualizerScreen(
                 EqualizerMode.DYNAMIC -> {
                     SettingsGroup(
                         header = stringResource(R.string.equalizer_tone),
+                        headerTopSpacing = 18.dp,
                         footer = stringResource(
                             if (focused) R.string.equalizer_focused_footer else R.string.equalizer_broad_footer,
                         ),
@@ -172,14 +174,22 @@ fun EqualizerScreen(
                             enabled = enabled,
                         )
                         ToneReadout(x = toneX, y = toneY)
-                        RowDivider()
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = ROW_INSET),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
                         ChoiceRow(
                             label = stringResource(R.string.equalizer_broad),
                             selected = !focused,
                             onClick = { AppSettings.setEqualizerFocused(false) },
                             enabled = enabled,
                         )
-                        RowDivider()
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = ROW_INSET),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
                         ChoiceRow(
                             label = stringResource(R.string.equalizer_focused),
                             selected = focused,
@@ -190,7 +200,7 @@ fun EqualizerScreen(
                 }
 
                 EqualizerMode.MANUAL -> {
-                    SettingsGroup {
+                    SettingsGroup(topSpacing = 18.dp) {
                         SettingsRow(
                             icon = SfIcons.GraphicEq,
                             title = stringResource(R.string.equalizer_preset),
@@ -208,10 +218,14 @@ fun EqualizerScreen(
                             onChange = { AppSettings.setEqualizerBands(it) },
                             enabled = enabled,
                         )
-                        RowDivider()
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
                         DestructiveRow(
                             label = stringResource(R.string.equalizer_reset),
                             enabled = enabled,
+                            color = MaterialTheme.colorScheme.primary,
                         ) {
                             haptics.play(Haptic.Select)
                             AppSettings.setEqualizerPreset(EqualizerPreset.FLAT)
@@ -267,7 +281,7 @@ fun EqualizerScreen(
             )
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -295,8 +309,9 @@ private fun TonePad(
 ) {
     val haptics = rememberHaptics()
     val dotColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val puckColor = MaterialTheme.colorScheme.background
-    val shadowColor = Color.Black.copy(alpha = 0.16f)
+    val puckColor = Color.White
+    val puckStrokeColor = Color.Black.copy(alpha = 0.14f)
+    val shadowColor = Color.Black.copy(alpha = 0.18f)
     val steps = EqLayout.TONE_STEPS
 
     // The gesture block below is keyed on something that never changes, so it is
@@ -398,6 +413,12 @@ private fun TonePad(
             )
         }
         drawCircle(color = puckColor, radius = inset, center = puckCentre)
+        drawCircle(
+            color = puckStrokeColor,
+            radius = inset,
+            center = puckCentre,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+        )
     }
 }
 
@@ -565,7 +586,8 @@ private fun BandFader(
     val haptics = rememberHaptics()
     val trackColor = MaterialTheme.colorScheme.outline
     val fillColor = MaterialTheme.colorScheme.primary
-    val knobColor = MaterialTheme.colorScheme.background
+    val knobColor = Color.White
+    val knobStrokeColor = Color.Black.copy(alpha = 0.14f)
     val range = EqLayout.MANUAL_RANGE_DB
     // See [TonePad]: the gesture block outlives the composition that made it.
     // [onChange] too, and that one matters most: the caller's lambda closes
@@ -648,6 +670,12 @@ private fun BandFader(
             center = Offset(centreX, knobY + 1.5f),
         )
         drawCircle(color = knobColor, radius = inset, center = Offset(centreX, knobY))
+        drawCircle(
+            color = knobStrokeColor,
+            radius = inset,
+            center = Offset(centreX, knobY),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+        )
     }
 }
 
@@ -700,7 +728,8 @@ private fun BalanceControl(
     val haptics = rememberHaptics()
     val trackColor = MaterialTheme.colorScheme.outline
     val fillColor = MaterialTheme.colorScheme.primary
-    val knobColor = MaterialTheme.colorScheme.background
+    val knobColor = Color.White
+    val knobStrokeColor = Color.Black.copy(alpha = 0.14f)
     // See [TonePad]: the gesture block outlives the composition that made it.
     val latest by rememberUpdatedState(balance)
     val currentOnChange by rememberUpdatedState(onChange)
@@ -791,6 +820,12 @@ private fun BalanceControl(
                 center = Offset(knobX, centreY + 1.5f),
             )
             drawCircle(color = knobColor, radius = inset, center = Offset(knobX, centreY))
+            drawCircle(
+                color = knobStrokeColor,
+                radius = inset,
+                center = Offset(knobX, centreY),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+            )
         }
     }
 }

@@ -2,6 +2,10 @@ package com.music.ondelo.desktop.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -89,7 +95,9 @@ internal fun SearchPage(app: AppState, padding: PaddingValues) {
         RecentSearches.add(text)
     }
 
-    LaunchedEffect(Unit) {
+    var moodsReload by remember { mutableStateOf(0) }
+    LaunchedEffect(moodsReload) {
+        moods = UiState.Loading
         moods = YtMusicRepository.moodAndGenres().fold({ UiState.Success(it) }, { UiState.Error(it.message.orEmpty()) })
     }
     LaunchedEffect(typed) {
@@ -106,16 +114,23 @@ internal fun SearchPage(app: AppState, padding: PaddingValues) {
             PillSwitch(listOf("YouTube", "Library"), if (inLibrary) 1 else 0) { inLibrary = it == 1 }
         }
         if (!inLibrary && typed.isNotBlank() && typed == app.query) {
-            Row(Modifier.padding(horizontal = Gutter, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = Gutter, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 (SearchFilter.entries - SearchFilter.LIBRARY).forEach { option ->
                     ChoiceChip(option.label, app.filter == option) { app.search(by = option) }
                 }
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = padding.calculateBottomPadding())) {
+        val searchList = rememberLazyListState()
+        LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(searchList), state = searchList, contentPadding = PaddingValues(top = 8.dp, bottom = padding.calculateBottomPadding())) {
             when {
                 inLibrary -> Unit
-                typed.isBlank() -> browse(app, moods, onSearch = ::submit)
+                typed.isBlank() -> browse(app, moods, onSearch = ::submit, onRetryMoods = { moodsReload++ })
                 typed != app.query -> items(suggestions) { term -> TermRow(Icons.Rounded.Search, term) { submit(term) } }
                 app.filter == SearchFilter.ALL -> overview(app)
                 else -> results(app)
@@ -125,7 +140,7 @@ internal fun SearchPage(app: AppState, padding: PaddingValues) {
     }
 }
 
-private fun LazyListScope.browse(app: AppState, moods: UiState<List<MoodGenreSection>>, onSearch: (String) -> Unit) {
+private fun LazyListScope.browse(app: AppState, moods: UiState<List<MoodGenreSection>>, onSearch: (String) -> Unit, onRetryMoods: () -> Unit) {
     if (RecentSearches.terms.isNotEmpty()) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -135,6 +150,15 @@ private fun LazyListScope.browse(app: AppState, moods: UiState<List<MoodGenreSec
         }
         items(RecentSearches.terms.take(6), key = { "recent:$it" }) { term ->
             TermRow(Icons.Rounded.History, term, onRemove = { RecentSearches.remove(term) }) { onSearch(term) }
+        }
+    }
+    when (moods) {
+        is UiState.Loading -> item(key = "moods-loading") { LoadingState() }
+        is UiState.Error -> item(key = "moods-error") { ErrorState(app, moods, PaddingValues(), again = onRetryMoods) }
+        is UiState.Success -> items(moods.data, key = { "mood:${it.title}" }) { section ->
+            MoodSection(section) { mood ->
+                app.open(Page.Mood(mood.browseId, mood.params, mood.title))
+            }
         }
     }
 }
@@ -147,8 +171,16 @@ private fun MoodSection(section: MoodGenreSection, onOpen: (MoodGenre) -> Unit) 
         SectionTitle(section.title)
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             section.items.forEach { mood ->
+                val interaction = remember { MutableInteractionSource() }
+                val hovered by interaction.collectIsHoveredAsState()
                 Row(
-                    Modifier.width(188.dp).height(48.dp).clip(RoundedCornerShape(8.dp)).background(ink(0.08f)).clickable { onOpen(mood) },
+                    Modifier
+                        .width(188.dp)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(ink(if (hovered) 0.13f else 0.08f))
+                        .hoverable(interaction)
+                        .clickable(interactionSource = interaction, indication = null) { onOpen(mood) },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -162,8 +194,17 @@ private fun MoodSection(section: MoodGenreSection, onOpen: (MoodGenre) -> Unit) 
 
 @Composable
 private fun TermRow(icon: ImageVector, term: String, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Gutter - 8.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Gutter - 8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(ink(if (hovered) 0.07f else 0f))
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -201,8 +242,17 @@ private fun LazyListScope.results(app: AppState) {
 
 @Composable
 private fun BrowseRow(item: BrowseItem, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Gutter - 8.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 7.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Gutter - 8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(ink(if (hovered) 0.07f else 0f))
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

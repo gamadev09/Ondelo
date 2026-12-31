@@ -83,7 +83,10 @@ object YtMusicRepository {
      */
     suspend fun home(): Result<HomeFeed> = call("home") {
         val home = Innertube.browse("FEmusic_home")
-        HomeFeed(InnertubeParser.parseHome(home), InnertubeParser.continuationToken(home))
+        HomeFeed(
+            shelves = filterHomeShelves(InnertubeParser.parseHome(home)),
+            continuation = InnertubeParser.continuationToken(home),
+        )
     }
 
     /** Recently played is rendered independently, at the top of the Play page. */
@@ -91,7 +94,7 @@ object YtMusicRepository {
 
     /** Extra Play shelves are independently fetchable so each can appear as soon as it arrives. */
     suspend fun homeSupplement(browseId: String): Result<List<HomeShelf>> = call("home:$browseId") {
-        shelvesOf(browseId)
+        filterHomeShelves(shelvesOf(browseId))
     }
 
     val HOME_SUPPLEMENT_BROWSE_IDS = listOf(
@@ -108,9 +111,40 @@ object YtMusicRepository {
     suspend fun moreHome(token: String): Result<HomeFeed> = call("home:more") {
         val response = Innertube.browseContinuation(token)
         HomeFeed(
-            shelves = InnertubeParser.parseHomeContinuation(response),
+            shelves = filterHomeShelves(InnertubeParser.parseHomeContinuation(response)),
             continuation = InnertubeParser.continuationToken(response),
         )
+    }
+
+    private val GENERIC_HOME_MIX_TITLES = setOf(
+        "for you",
+        "para ti",
+        "pour vous",
+        "für dich",
+        "per te",
+        "para você",
+        "mixed for you",
+        "mixes for you",
+    )
+
+    /**
+     * Drops generic regional/editorial "For you" mix carousels from Home (those belong on
+     * Explore -> Mixes) and deduplicates repeated shelf titles so Home stays focused on
+     * personalized catalog recommendations based on what the user listens to.
+     */
+    private fun filterHomeShelves(shelves: List<HomeShelf>): List<HomeShelf> {
+        val seenTitles = HashSet<String>()
+        return shelves.filter { shelf ->
+            val key = shelf.title.trim().lowercase()
+            if (key.isEmpty()) return@filter false
+            // Drop generic regional/editorial "For you" playlist mix carousels.
+            val allPlaylists = shelf.items.isNotEmpty() && shelf.items.all {
+                it.videoId == null && (it.browseId?.startsWith("VL") == true || it.browseId?.startsWith("RD") == true)
+            }
+            if (key in GENERIC_HOME_MIX_TITLES && allPlaylists) return@filter false
+            // Avoid stacking duplicate shelves with the exact same title.
+            seenTitles.add(key)
+        }
     }
 
     /**
@@ -1227,7 +1261,17 @@ object YtMusicRepository {
         if (Innertube.cookie == null) return@call emptyList()
         coroutineScope {
             val shown = async {
-                InnertubeParser.parseTwoRowItemsDeep(Innertube.browse("FEmusic_mixed_for_you"))
+                val response = try {
+                    Innertube.browse("FEmusic_mixed_for_you")
+                } catch (e: Exception) {
+                    if (e.message?.contains("401") == true) {
+                        Innertube.refreshSessionScope()
+                        Innertube.browse("FEmusic_mixed_for_you")
+                    } else {
+                        throw e
+                    }
+                }
+                InnertubeParser.parseTwoRowItemsDeep(response)
             }
             val english = if (Innertube.currentLanguage.startsWith("en")) {
                 null

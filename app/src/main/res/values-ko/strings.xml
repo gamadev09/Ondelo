@@ -875,4 +875,8 @@
     <string name="settings_favourite_genres">선호 장르</string>
     <string name="settings_favourite_genres_subtitle">홈 및 신규 맞춤화에 로컬로 사용됨</string>
     <string name="playlist_tile">플레이리스트</string>
+    <string name="settings_storage_cache">저장소 및 캐시</string>
+    <string name="settings_group_experience">환경</string>
+    <string name="settings_group_library_storage">보관함 및 저장소</string>
+    <string name="settings_group_general">일반</string>
 </resources>

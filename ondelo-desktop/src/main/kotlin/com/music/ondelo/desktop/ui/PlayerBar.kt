@@ -1,18 +1,27 @@
 package com.music.ondelo.desktop.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -38,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +56,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.music.ondelo.desktop.AppState
 import com.music.ondelo.desktop.Drawer
 import com.music.ondelo.desktop.RepeatMode
@@ -155,20 +168,73 @@ internal fun Transport(app: AppState, scale: Float) {
     }
 }
 
-/** One button for repeat, shuffle, autoplay and AutoMix; its symbol shows what's on. */
+/** One button for repeat, shuffle, autoplay and AutoMix; expands into a frosted dual-icon pill when 2 modes are active. */
 @Composable
 internal fun RepeatButton(app: AppState, size: Dp) {
     var open by remember { mutableStateOf(false) }
-    val icon = when {
-        app.repeat == RepeatMode.One -> Icons.Rounded.RepeatOne
-        app.repeat == RepeatMode.All -> Icons.Rounded.Repeat
-        app.shuffle -> Icons.Rounded.Shuffle
-        app.autoplay -> Icons.Rounded.AllInclusive
-        else -> Icons.Rounded.Repeat
+    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
+    val activeIcons = buildList {
+        if (app.shuffle) add(Icons.Rounded.Shuffle)
+        when (app.repeat) {
+            RepeatMode.One -> add(Icons.Rounded.RepeatOne)
+            RepeatMode.All -> add(Icons.Rounded.Repeat)
+            RepeatMode.Off -> Unit
+        }
+        if (app.autoplay && app.repeat != RepeatMode.One && this.size < 2) {
+            add(Icons.Rounded.AllInclusive)
+        }
     }
-    Box {
-        IconAction(icon, "Repeat, Shuffle and Autoplay", size = size) { open = true }
-        GlassMenu(open, onDismiss = { open = false }, width = 230.dp) {
+    val hasActive = activeIcons.isNotEmpty() || open || app.autoMix
+    val multi = activeIcons.size >= 2
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+
+    Box(
+        Modifier.onGloballyPositioned { coords ->
+            val r = coords.boundsInRoot()
+            anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
+        },
+    ) {
+        Tip("Repeat, Shuffle and Autoplay") {
+            val pillBg = when {
+                multi -> Color.White.copy(alpha = if (hovered || open) 0.28f else 0.22f)
+                hasActive -> Color.White.copy(alpha = if (hovered || open) 0.20f else 0.14f)
+                hovered -> Color.White.copy(alpha = 0.12f)
+                else -> Color.Transparent
+            }
+            val pillRim = when {
+                multi -> Color.White.copy(alpha = 0.32f)
+                hasActive -> Color.White.copy(alpha = 0.22f)
+                else -> Color.Transparent
+            }
+            val iconSize = if (multi) (size - 3.dp).coerceAtLeast(15.dp) else size
+            val tint = if (hasActive || hovered) Color.White else ink(0.65f)
+            Row(
+                modifier = Modifier
+                    .animateContentSize()
+                    .height((size + 14.dp).coerceAtLeast(34.dp))
+                    .clip(CircleShape)
+                    .background(pillBg)
+                    .then(if (pillRim != Color.Transparent) Modifier.border(1.dp, pillRim, CircleShape) else Modifier)
+                    .hoverable(interaction)
+                    .clickable(interactionSource = interaction, indication = null) { open = true }
+                    .padding(horizontal = if (multi) 11.dp else 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                if (activeIcons.isEmpty()) {
+                    Icon(Icons.Rounded.Repeat, contentDescription = "Repeat, Shuffle and Autoplay", tint = tint, modifier = Modifier.size(iconSize))
+                } else {
+                    activeIcons.forEachIndexed { idx, glyph ->
+                        if (idx > 0) {
+                            Spacer(Modifier.width(1.dp).height(12.dp).background(Color.White.copy(alpha = 0.24f)))
+                        }
+                        Icon(glyph, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
+                    }
+                }
+            }
+        }
+        GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 230.dp) {
             MenuCaption("Repeat")
             RepeatMode.entries.forEach { mode -> MenuRow(mode.name, checked = app.repeat == mode) { app.changeRepeat(mode); open = false } }
             MenuDivider()
@@ -203,9 +269,21 @@ internal fun VolumeSlider(app: AppState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun VolumeButton(app: AppState) {
+    val volume by app.player.volume.collectAsState()
     var open by remember { mutableStateOf(false) }
-    Box {
-        IconAction(Icons.AutoMirrored.Rounded.VolumeUp, "Volume", size = 18.dp, active = open) { open = true }
-        GlassMenu(open, onDismiss = { open = false }, width = 220.dp) { VolumeSlider(app, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) }
+    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
+    Box(
+        Modifier.onGloballyPositioned { coords ->
+            val r = coords.boundsInRoot()
+            anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
+        },
+    ) {
+        IconAction(
+            if (volume == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+            if (volume == 0) "Muted" else "Volume",
+            size = 18.dp,
+            active = open,
+        ) { open = true }
+        GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 220.dp) { VolumeSlider(app, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) }
     }
 }

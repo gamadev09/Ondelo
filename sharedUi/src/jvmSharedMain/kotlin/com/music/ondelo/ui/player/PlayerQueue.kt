@@ -1211,8 +1211,6 @@ private fun InlineQueueRow(
                 enabled = !locked,
                 modifier = Modifier.size(32.dp),
             )
-        } else if (!preview && !ltr) {
-            handle()
         }
         AsyncImage(
             model = rememberRemoteArtworkUrl(song),
@@ -1221,7 +1219,7 @@ private fun InlineQueueRow(
             modifier = Modifier
                 .trackArtSize(44.dp, song.isVideo)
                 .clip(RoundedCornerShape(6.dp))
-                .thumbnailBorder(RoundedCornerShape(6.dp))
+                .thumbnailBorder(RoundedCornerShape(6.dp), dark = true)
                 .background(Color.White.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(12.dp))

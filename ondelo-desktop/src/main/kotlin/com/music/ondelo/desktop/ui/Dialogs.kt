@@ -3,6 +3,9 @@ package com.music.ondelo.desktop.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +23,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -27,8 +33,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,7 +46,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.window.Dialog
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import com.music.ondelo.desktop.AppState
 import com.music.ondelo.desktop.DesktopEqualizer
 import com.music.ondelo.desktop.DesktopLocalStore
@@ -57,18 +66,104 @@ private val PanelShape = RoundedCornerShape(18.dp)
 
 @Composable
 internal fun Panel(title: String, onDismiss: () -> Unit, width: Dp = 400.dp, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.width(width).clip(PanelShape).background(PanelBackground).border(1.dp, ink(0.12f), PanelShape).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) IconAction(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", Modifier.padding(end = 6.dp), size = 22.dp, onClick = onBack)
-                Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
-                IconAction(Icons.Rounded.Close, "Close", size = 17.dp, onClick = onDismiss)
+    val host = LocalPanelHost.current
+    if (host != null) {
+        val id = remember { Any() }
+        val latestOnDismiss by rememberUpdatedState(onDismiss)
+        val latestOnBack by rememberUpdatedState(onBack)
+        val latestContent by rememberUpdatedState(content)
+        SideEffect {
+            val current = host.active
+            if (current == null || current.id !== id || current.title != title || current.width != width || (current.onBack != null) != (onBack != null)) {
+                host.show(
+                    PanelEntry(
+                        id = id,
+                        title = title,
+                        width = width,
+                        onBack = latestOnBack?.let { { latestOnBack?.invoke() } },
+                        onDismiss = { latestOnDismiss() },
+                        content = { latestContent() },
+                    ),
+                )
             }
-            content()
         }
+        DisposableEffect(host, id) {
+            onDispose { host.dismissIf(id) }
+        }
+        return
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        PanelCard(title = title, onDismiss = onDismiss, width = width, onBack = onBack, hazeState = null, content = content)
+    }
+}
+
+@Composable
+internal fun PanelHost(host: PanelHostState, hazeState: HazeState?) {
+    val entry = host.active ?: return
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.56f))
+            .clickable(interactionSource = null, indication = null) {
+                host.dismissIf(entry.id)
+                entry.onDismiss()
+            }
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        PanelCard(
+            title = entry.title,
+            onDismiss = {
+                host.dismissIf(entry.id)
+                entry.onDismiss()
+            },
+            width = entry.width,
+            onBack = entry.onBack,
+            hazeState = hazeState,
+            content = entry.content,
+        )
+    }
+}
+
+@Composable
+private fun PanelCard(
+    title: String,
+    onDismiss: () -> Unit,
+    width: Dp,
+    onBack: (() -> Unit)?,
+    hazeState: HazeState?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier
+            .width(width)
+            .clip(PanelShape)
+            .let { base ->
+                if (hazeState != null) {
+                    base.hazeEffect(
+                        hazeState,
+                        HazeStyle(
+                            backgroundColor = Color(0xC8161618),
+                            tints = listOf(HazeTint(Color(0x9E161618))),
+                            blurRadius = 28.dp,
+                            noiseFactor = 0f,
+                        ),
+                    )
+                } else {
+                    base.background(PanelBackground)
+                }
+            }
+            .border(1.dp, ink(0.14f), PanelShape)
+            .clickable(interactionSource = null, indication = null) {}
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) IconAction(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", Modifier.padding(end = 6.dp), size = 22.dp, onClick = onBack)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
+            IconAction(Icons.Rounded.Close, "Close", size = 17.dp, onClick = onDismiss)
+        }
+        content()
     }
 }
 
@@ -120,8 +215,16 @@ internal fun AddToPlaylistDialog(app: AppState, song: Song) {
 
 @Composable
 private fun PickRow(name: String, cover: String?, detail: String? = null, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(8.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(ink(if (hovered) 0.08f else 0f))
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -191,10 +294,14 @@ internal fun SettingsDialog(app: AppState) {
                 onCheckedChange = { app.toggleAutoMix() },
             )
             SettingsDivider()
+            val eqInteraction = remember { MutableInteractionSource() }
+            val eqHovered by eqInteraction.collectIsHoveredAsState()
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable { showEqualizer = true }
+                    .background(ink(if (eqHovered) 0.07f else 0f))
+                    .hoverable(eqInteraction)
+                    .clickable(interactionSource = eqInteraction, indication = null) { showEqualizer = true }
                     .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -204,10 +311,10 @@ internal fun SettingsDialog(app: AppState) {
                     Text(
                         if (eqEnabled) DesktopEqualizer.presetLabel(eqPreset) else "Off",
                         style = MaterialTheme.typography.bodySmall,
-                        color = ink(0.55f),
+                        color = ink(0.62f),
                     )
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.45f), modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.42f), modifier = Modifier.size(20.dp))
             }
         }
         SettingsGroup(s.lyrics) {
@@ -252,22 +359,20 @@ internal fun SettingsDialog(app: AppState) {
                     style = MaterialTheme.typography.bodySmall,
                     color = ink(0.55f),
                 )
-                Slider(
-                    value = currentStopIndex.toFloat(),
-                    onValueChange = { idx ->
-                        val stop = vaultStops[idx.roundToInt().coerceIn(0, vaultStops.lastIndex)]
-                        app.store.setVaultLimitBytes(stop.first)
+                val stopFraction = if (vaultStops.size > 1) currentStopIndex.toFloat() / (vaultStops.size - 1) else 0f
+                SlimTrack(
+                    fraction = stopFraction,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    thin = 5.dp,
+                    thick = 7.dp,
+                    onEnd = { frac ->
+                        val idx = (frac * (vaultStops.size - 1)).roundToInt().coerceIn(0, vaultStops.lastIndex)
+                        app.store.setVaultLimitBytes(vaultStops[idx].first)
                     },
-                    valueRange = 0f..vaultStops.lastIndex.toFloat(),
-                    steps = vaultStops.size - 2,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = ink(0.22f),
-                        activeTickColor = Color.Transparent,
-                        inactiveTickColor = Color.Transparent,
-                    ),
-                )
+                ) { frac ->
+                    val idx = (frac * (vaultStops.size - 1)).roundToInt().coerceIn(0, vaultStops.lastIndex)
+                    app.store.setVaultLimitBytes(vaultStops[idx].first)
+                }
             }
             SettingsDivider()
             Row(
@@ -342,18 +447,8 @@ private fun EqualizerDialog(onBack: () -> Unit, onDismiss: () -> Unit) {
                 ) {
                     presets.forEach { preset ->
                         val selected = enabled && currentPreset == preset
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (selected) Color.White else ink(0.10f))
-                                .clickable { DesktopEqualizer.applyPreset(preset) }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Text(
-                                DesktopEqualizer.presetLabel(preset),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) Color.Black else Color.White,
-                            )
+                        ChoiceChip(DesktopEqualizer.presetLabel(preset), selected = selected) {
+                            DesktopEqualizer.applyPreset(preset)
                         }
                     }
                 }
@@ -368,17 +463,17 @@ private fun EqualizerDialog(onBack: () -> Unit, onDismiss: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(label, style = MaterialTheme.typography.labelMedium, color = ink(0.75f), modifier = Modifier.width(50.dp))
-                            Slider(
-                                value = gain,
-                                onValueChange = { DesktopEqualizer.setBand(i, (it * 2f).roundToInt() / 2f) },
-                                valueRange = -EqLayout.MANUAL_RANGE_DB..EqLayout.MANUAL_RANGE_DB,
+                            val range = EqLayout.MANUAL_RANGE_DB
+                            val bandFraction = ((gain + range) / (range * 2f)).coerceIn(0f, 1f)
+                            SlimTrack(
+                                fraction = bandFraction,
                                 modifier = Modifier.weight(1f),
-                                colors = SliderDefaults.colors(
-                                    thumbColor = if (enabled) Color.White else ink(0.45f),
-                                    activeTrackColor = if (enabled) Color.White else ink(0.35f),
-                                    inactiveTrackColor = ink(0.18f),
-                                ),
-                            )
+                                thin = 5.dp,
+                                thick = 7.dp,
+                            ) { frac ->
+                                val raw = -range + frac * (range * 2f)
+                                DesktopEqualizer.setBand(i, (raw * 2f).roundToInt() / 2f)
+                            }
                             Text(
                                 String.format(java.util.Locale.US, "%+.1f", gain),
                                 style = MaterialTheme.typography.labelSmall,
@@ -425,15 +520,10 @@ private fun UpdateAvailableDialog(info: com.music.ondelo.desktop.DesktopUpdateIn
 }
 
 @Composable
-private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = ink(0.55f), modifier = Modifier.padding(start = 14.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ink(0.07f)), content = content)
-    }
-}
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) = CardGroup(title, content)
 
 @Composable
-private fun SettingsDivider() = Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(ink(0.08f)))
+private fun SettingsDivider() = CardDivider()
 
 @Composable
 private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {

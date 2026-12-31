@@ -20,21 +20,10 @@ import { animatedCoverAllowed, judgingFrameRate, reportFrameRate, useLook } from
  * No transport buttons: the phone or computer casting plays and pauses.
  */
 
-type Pane = 'lyrics' | 'queue' | 'none';
-
 interface NowPlayingViewProps {
   player: PlayerState;
   lyricsFontScale: number;
   onClose: () => void;
-}
-
-const PANE_KEY = 'sonora.fullPlayerPane';
-
-function formatTime(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 /** YouTube artwork links carry their size; ask for a big one. */
@@ -49,55 +38,6 @@ function playheadOf(player: PlayerState): number {
   return player.isPlaying ? positionMs + (Date.now() - updatedAtMs) : positionMs;
 }
 
-/*
- * The phone's own icons: the transport from sharedUi's ic_player_* drawables (drawn on a 960
- * grid), the rest from BitChordIcons (a 24 grid, stroked 2 to 2.2 with round ends and joins).
- */
-const TRANSPORT_GRID = '0 0 960 960';
-const ICON_GRID = '0 0 24 24';
-
-const Icon = {
-  play: { grid: TRANSPORT_GRID, body: <path d="M406.6,242.0 L699.6,433.1 A56,56 0 0 1 699.6,526.9 L406.6,718.0 A56,56 0 0 1 320.0,671.0 L320.0,289.0 A56,56 0 0 1 406.6,242.0 Z" /> },
-  pause: { grid: TRANSPORT_GRID, body: <path d="M325,240 L405,240 A40,40 0 0 1 445,280 L445,680 A40,40 0 0 1 405,720 L325,720 A40,40 0 0 1 285,680 L285,280 A40,40 0 0 1 325,240 Z M555,240 L635,240 A40,40 0 0 1 675,280 L675,680 A40,40 0 0 1 635,720 L555,720 A40,40 0 0 1 515,680 L515,280 A40,40 0 0 1 555,240 Z" /> },
-  next: { grid: TRANSPORT_GRID, body: <path d="M144.5,207.9 L462.0,434.4 A56,56 0 0 1 462.0,525.6 L144.5,752.1 A56,56 0 0 1 55.9,706.5 L55.9,253.5 A56,56 0 0 1 144.5,207.9 Z M563.7,207.9 L881.3,434.4 A56,56 0 0 1 881.3,525.6 L563.7,752.1 A56,56 0 0 1 475.2,706.5 L475.2,253.5 A56,56 0 0 1 563.7,207.9 Z" /> },
-  previous: { grid: TRANSPORT_GRID, body: <path d="M814.2,207.9 L496.7,434.4 A56,56 0 0 0 496.7,525.6 L814.2,752.1 A56,56 0 0 0 902.7,706.5 L902.7,253.5 A56,56 0 0 0 814.2,207.9 Z M398.3,207.9 L80.7,434.4 A56,56 0 0 0 80.7,525.6 L398.3,752.1 A56,56 0 0 0 486.8,706.5 L486.8,253.5 A56,56 0 0 0 398.3,207.9 Z" /> },
-  // BitChordIcons.LyricsQuote: a speech bubble with two quote marks.
-  lyrics: {
-    grid: ICON_GRID,
-    body: (
-      <>
-        <path d="M6 3.5 L18 3.5 Q21 3.5 21 6.5 L21 15 Q21 18 18 18 L10 18 L6 21 L6 18 Q3 18 3 15 L3 6.5 Q3 3.5 6 3.5 Z"
-          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M7.6 8 L10.6 8 L10.6 11.1 Q10.6 13.2 8.1 13.7 L8.1 12.3 Q9.3 12 9.3 11 L7.6 11 Z M12.8 8 L15.8 8 L15.8 11.1 Q15.8 13.2 13.3 13.7 L13.3 12.3 Q14.5 12 14.5 11 L12.8 11 Z" />
-      </>
-    ),
-  },
-  // BitChordIcons.Queue: three rows, each a dot and a line.
-  queue: {
-    grid: ICON_GRID,
-    body: (
-      <>
-        <path d="M8 6 L21 6 M8 12 L21 12 M8 18 L21 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        <circle cx="3.1" cy="6" r="1.25" />
-        <circle cx="3.1" cy="12" r="1.25" />
-        <circle cx="3.1" cy="18" r="1.25" />
-      </>
-    ),
-  },
-  // BitChordIcons.ChevronRight turned to point down: the player folds away downwards.
-  close: {
-    grid: ICON_GRID,
-    body: <path d="M6.2 9.5 L12 15.3 L17.8 9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />,
-  },
-};
-
-function Svg({ icon, size = 24 }: { icon: { grid: string; body: preact.ComponentChildren }; size?: number }) {
-  return (
-    <svg viewBox={icon.grid} width={size} height={size} fill="currentColor" aria-hidden="true">
-      {icon.body}
-    </svg>
-  );
-}
 export function NowPlayingView({ player, lyricsFontScale, onClose }: NowPlayingViewProps) {
   const song = player.song;
   const [lyrics, setLyrics] = useState<LyricLine[]>([]);
@@ -131,19 +71,35 @@ export function NowPlayingView({ player, lyricsFontScale, onClose }: NowPlayingV
     };
   }, [song?.videoId]);
 
-  // Back closes the player instead of the app (see spatialNav); Escape does the same in a browser.
+  // Physical remote media keys control the active cast sender; Back is handled centrally in App.
   useEffect(() => {
-    const onBack = (e: Event) => {
-      e.preventDefault();
-      onClose();
-    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      const code = e.keyCode;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      } else if (code === 10252 || e.key === 'MediaPlayPause') {
+        e.preventDefault();
+        tizenPlayer.togglePlay();
+      } else if (code === 415 || e.key === 'MediaPlay') {
+        e.preventDefault();
+        tizenPlayer.play();
+      } else if (code === 19 || e.key === 'MediaPause') {
+        e.preventDefault();
+        tizenPlayer.pause();
+      } else if (code === 10233 || code === 417 || e.key === 'MediaTrackNext' || e.key === 'MediaFastForward') {
+        e.preventDefault();
+        tizenPlayer.next();
+      } else if (code === 10232 || code === 412 || e.key === 'MediaTrackPrevious' || e.key === 'MediaRewind') {
+        e.preventDefault();
+        tizenPlayer.previous();
+      } else if (code === 413 || e.key === 'MediaStop') {
+        e.preventDefault();
+        onClose();
+      }
     };
-    window.addEventListener('sonora-back', onBack);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('sonora-back', onBack);
       window.removeEventListener('keydown', onKey);
     };
   }, [onClose]);
@@ -363,9 +319,6 @@ function CanvasCover({ song, playing, onVideo }: {
     />
   );
 }
-
-/** The cover's clip is no longer copied anywhere else: nothing to do with it. */
-const ignoreVideo = (_video: HTMLVideoElement | null) => undefined;
 
 // ---------------------------------------------------------------------------
 // Lyrics
@@ -856,34 +809,6 @@ export function LyricsPane({ lines, player, fontScale, loading, source, full = f
           {t('lyricsFrom', { source })}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Queue
-// ---------------------------------------------------------------------------
-
-function QueuePane({ player }: { player: PlayerState }) {
-  const upcoming = player.queue.slice(player.queueIndex, player.queueIndex + 50);
-  return (
-    <div class="fp-pane fp-queue">
-      <div class="fp-queue-title">{t('playingNext')}</div>
-      {upcoming.map((item, i) => {
-        const index = player.queueIndex + i;
-        return (
-          <button
-            key={`${item.videoId}-${index}`}
-            class={`fp-queue-row focusable ${i === 0 ? 'current' : ''}`}
-          >
-            {item.thumbnailUrl ? <img src={hiRes(item.thumbnailUrl, 120)} alt="" /> : <span class="fp-queue-blank" />}
-            <span class="fp-queue-text">
-              <span class="fp-queue-name">{item.title}</span>
-              <span class="fp-queue-artist">{item.artist}</span>
-            </span>
-          </button>
-        );
-      })}
     </div>
   );
 }

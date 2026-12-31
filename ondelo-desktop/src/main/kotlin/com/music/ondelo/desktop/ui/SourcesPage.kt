@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,7 +42,8 @@ internal fun SourcesPage(app: AppState, padding: PaddingValues) {
     val files by app.store.localSongs.collectAsState()
     val playing by app.player.currentSong.collectAsState()
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+    val sourcesList = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(sourcesList), state = sourcesList, contentPadding = padding) {
         item { SectionTitle("On This Computer") }
         if (folders.isEmpty()) item { Hint("Add a folder to play the music in it.") }
         items(folders, key = { "folder:$it" }) { folder ->

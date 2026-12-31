@@ -110,6 +110,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -634,39 +635,11 @@ internal fun CurrentLyricStrip(
     // strip level.  This lets us override the parent Column's forced
     // CenterHorizontally alignment and flush RTL lines to the right edge.
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
-    var stripRtl by remember { mutableStateOf(false) }
-    var activeText by remember { mutableStateOf("") }
-    if (isSynced) {
-        val clock = rememberLyricClock(trackKey, playhead, isPlaying)
-        val index by remember(lines) {
-            derivedStateOf { lyricIndexAt(lines, clock.longValue) }
-        }
-        val current = lines.getOrNull(index)
-        val instrumental = current == null || current.isGap
-        val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
-        val intro = instrumental && firstSung >= 0 && index < firstSung
-        val introLines = stringArrayResource(Res.array.lyrics_intro_lines)
-        val introLine = remember(trackKey) { introLines.random() }
-        activeText = when {
-            intro -> introLine
-            instrumental -> stringResource(Res.string.instrumental)
-            else -> current.text
-        }
-        stripRtl = isRtl(activeText)
-    }
-
-    val align: Alignment = if (stripRtl) Alignment.CenterStart else Alignment.CenterStart
+    val firstLineRtl = remember(lines) { isRtl(lines.firstOrNull { !it.isGap }?.text.orEmpty()) }
+    val stripRtl = if (isSynced) firstLineRtl else false
 
     CompositionLocalProvider(LocalLayoutDirection provides if (stripRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                // The slider's touch target reaches ~13dp above the drawn bar, so
-                // the strip reads as further off it than it is. Nudged down into
-                // that dead space, the same way the timestamps below are pulled
-                // back up into it.
-                .offset(y = 6.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             if (lines.isNotEmpty()) {
                 CurrentLyricLine(
                     lines = lines,
@@ -675,22 +648,21 @@ internal fun CurrentLyricStrip(
                     isPlaying = isPlaying,
                     durationMs = durationMs,
                     onClick = onClick,
-                    modifier = Modifier
-                        .align(align),
+                    modifier = Modifier.align(Alignment.CenterStart),
                 )
             } else if (lyricsUnavailable) {
                 LyricsUnavailableLine(
                     trackKey = trackKey,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .align(align),
+                        .align(Alignment.CenterStart),
                 )
             } else {
                 LyricsLoadingLine(
                     text = loadingText,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .align(align),
+                        .align(Alignment.CenterStart),
                 )
             }
         }
@@ -1720,13 +1692,15 @@ internal fun VocalLevelSliderBar(
                 color = chromeWhite(0.78f),
                 maxLines = 1,
             )
+            val ink = sliderInk()
             ThinSlider(
                 value = { gain },
                 onValueChange = { v -> controller.setVocalGain(v) },
                 idleHeight = 6.dp,
                 activeHeight = 10.dp,
-                activeColor = Color.White.copy(alpha = 0.92f),
-                inactiveColor = Color.White.copy(alpha = 0.24f),
+                activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
+                inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.24f),
+                vibrant = ink != null,
                 modifier = Modifier
                     .weight(1f)
                     .semantics {
@@ -2268,9 +2242,61 @@ internal fun LyricsContent(
         return
     }
 
+    val lyricsWheelMod = if (remember { System.getProperty("os.name").orEmpty().lowercase().let { "win" in it || "linux" in it } }) {
+        val stepPx = with(density) { 88.dp.toPx() }
+        val pendingRef = remember(listState) { FloatArray(1) }
+        val wake = remember(listState) { kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+        LaunchedEffect(listState) {
+            while (true) {
+                wake.receive()
+                var lastNanos = 0L
+                while (kotlin.math.abs(pendingRef[0]) > 0.25f) {
+                    withFrameNanos { frameNanos ->
+                        if (lastNanos == 0L) {
+                            lastNanos = frameNanos
+                            return@withFrameNanos
+                        }
+                        val dt = ((frameNanos - lastNanos) / 1_000_000_000.0).coerceIn(0.001, 0.05)
+                        lastNanos = frameNanos
+                        val factor = (1.0 - kotlin.math.exp(-dt / 0.072)).toFloat()
+                        val step = if (kotlin.math.abs(pendingRef[0]) < 0.6f) pendingRef[0] else pendingRef[0] * factor
+                        val consumed = listState.dispatchRawDelta(step)
+                        pendingRef[0] -= step
+                        if (kotlin.math.abs(consumed) < 0.05f && kotlin.math.abs(step) > 0.6f) {
+                            pendingRef[0] = 0f
+                        }
+                    }
+                }
+                pendingRef[0] = 0f
+            }
+        }
+        Modifier.pointerInput(listState, stepPx) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    if (event.type != androidx.compose.ui.input.pointer.PointerEventType.Scroll || event.changes.any { it.isConsumed }) continue
+                    val y = event.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
+                    if (y != 0f) {
+                        browsingByDrag = true
+                        val delta = y * stepPx
+                        if (pendingRef[0] != 0f && kotlin.math.sign(delta) != kotlin.math.sign(pendingRef[0])) {
+                            pendingRef[0] = 0f
+                        }
+                        pendingRef[0] = (pendingRef[0] + delta).coerceIn(-3600f, 3600f)
+                        wake.trySend(Unit)
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
+
     LazyColumn(
         state = listState,
         modifier = modifier
+            .then(lyricsWheelMod)
             .bleedHorizontally(PLAYER_GUTTER)
             .nestedScroll(controlsOnScroll)
             .nestedScroll(keepScroll)
@@ -3785,7 +3811,9 @@ fun DesktopLyricsContent(
     lines: List<LyricLine>,
     subLines: List<LyricLine>? = null,
     trackKey: String,
-    positionMs: Long,
+    positionFlow: kotlinx.coroutines.flow.StateFlow<Long>,
+    offsetMs: Int = 0,
+    sampledAtNanos: () -> Long = { System.nanoTime() },
     isPlaying: Boolean,
     looking: Boolean,
     onSeekToLine: (Long) -> Unit,
@@ -3793,11 +3821,23 @@ fun DesktopLyricsContent(
     modifier: Modifier = Modifier,
 ) {
     val playbackPos = remember(trackKey) { PlaybackPosition() }
-    val offsetState = remember { mutableIntStateOf(0) }
+    val offsetState = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val playhead = remember(playbackPos, offsetState) { LyricPlayhead(playbackPos, offsetState) }
+    val latestPlaying by rememberUpdatedState(isPlaying)
+    val latestOffset by rememberUpdatedState(offsetMs)
 
-    LaunchedEffect(positionMs, isPlaying) {
-        playbackPos.report(positionMs = positionMs, sampledAtNanos = System.nanoTime(), isPlaying = isPlaying)
+    LaunchedEffect(trackKey, positionFlow) {
+        positionFlow.collect { posMs ->
+            val adjusted = (posMs - latestOffset).coerceAtLeast(0L)
+            val sampled = sampledAtNanos().takeIf { it > 0L } ?: System.nanoTime()
+            playbackPos.report(positionMs = adjusted, sampledAtNanos = sampled, isPlaying = latestPlaying)
+        }
+    }
+
+    LaunchedEffect(trackKey, isPlaying, offsetMs) {
+        val adjusted = (positionFlow.value - offsetMs).coerceAtLeast(0L)
+        val sampled = sampledAtNanos().takeIf { it > 0L } ?: System.nanoTime()
+        playbackPos.report(positionMs = adjusted, sampledAtNanos = sampled, isPlaying = isPlaying)
     }
 
     LyricsContent(

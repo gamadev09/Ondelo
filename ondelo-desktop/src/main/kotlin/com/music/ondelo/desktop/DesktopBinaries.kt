@@ -28,14 +28,14 @@ internal object DesktopBinaries {
                     }
                 }
             if (isWindows) {
-                add(File("sonora-desktop/resources/windows/$exeName"))
-                add(File("sonora-desktop/resources/windows/bin/$exeName"))
+                add(File("ondelo-desktop/resources/windows/$exeName"))
+                add(File("ondelo-desktop/resources/windows/bin/$exeName"))
                 add(File("resources/windows/$exeName"))
                 add(File("resources/windows/bin/$exeName"))
             } else if (isMacOs) {
                 val arch = System.getProperty("os.arch").orEmpty().lowercase()
                 val archDir = if (arch.contains("aarch64") || arch.contains("arm64")) "macos-arm64" else "macos-x64"
-                for (prefix in listOf("sonora-desktop/resources", "resources")) {
+                for (prefix in listOf("ondelo-desktop/resources", "resources")) {
                     add(File("$prefix/$archDir/$exeName"))
                     add(File("$prefix/$archDir/bin/$exeName"))
                     add(File("$prefix/$archDir/mpv.app/Contents/MacOS/$exeName"))

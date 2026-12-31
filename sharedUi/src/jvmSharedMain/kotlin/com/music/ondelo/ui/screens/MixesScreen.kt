@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -224,6 +226,7 @@ private fun StationTile(
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val reduceDynamicBlur by com.music.ondelo.ui.player.PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -243,7 +246,7 @@ private fun StationTile(
                     scaleX = TILE_BLUR_OVERSCAN
                     scaleY = TILE_BLUR_OVERSCAN
                 }
-                .blur(TILE_BLUR_RADIUS),
+                .then(if (reduceDynamicBlur) Modifier else Modifier.blur(TILE_BLUR_RADIUS)),
         )
         // A light veil, so a pale wash still carries the white mark and name.
         Box(
@@ -500,8 +503,8 @@ private val TileVeilColor = Color.Black.copy(alpha = TILE_VEIL_ALPHA)
 /** The mark's width against the tile's. */
 private const val TILE_LOGO_FRACTION = 0.42f
 
-/** ic_logo's viewport, 730 x 484 — see HomeTitle. */
-private const val LOGO_ASPECT = 730f / 484f
+/** ic_logo's viewport is 512 x 512 (square). */
+private const val LOGO_ASPECT = 1f
 
 /** One fixed width on every screen; about one and a half Home cards. */
 private val FEATURE_CARD_WIDTH = 240.dp

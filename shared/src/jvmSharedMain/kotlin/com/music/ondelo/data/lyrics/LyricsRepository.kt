@@ -128,26 +128,27 @@ object LyricsRepository {
         val searchTitle = title.forLyricsSearch()
         val searchArtist = artist.artistForLyricsSearch()
 
-        // Settled before anyone is asked for words, so every source that can
-        // name the recording does. What the caller knows beats what we worked
-        // out last time, and both beat asking again.
+        // Run ISRC identification in parallel so non-ISRC providers (Unison, BetterLyrics,
+        // LyricsPlus, Musixmatch, LRCLIB, YouTube) start immediately instead of blocking up to 6s.
         val known = isrc?.takeIf { it.isNotBlank() } ?: isrcs[videoId]
-        val hit = if (known == null) {
-            identify(videoId, searchTitle, searchArtist, durationMs, album, sequence)
+        val identifyDeferred: Deferred<BiniLyrics.Hit?>? = if (known == null) {
+            async(Dispatchers.IO) {
+                identify(videoId, searchTitle, searchArtist, durationMs, album, sequence)
+            }
         } else {
             null
         }
-        val recording = known ?: hit?.isrc?.takeIf { it.isNotBlank() }
         val documents = SharedDocuments(this)
 
-        // Genius is a plain text web scraper. To preserve bandwidth and avoid rate-limiting,
-        // it starts lazily and is only contacted if all higher-priority synced sources miss.
         val racing: List<Pair<LyricsSource, Deferred<Result?>>> = sequence.map { source ->
-            val startMode =
-                if (source == LyricsSource.GENIUS) kotlinx.coroutines.CoroutineStart.LAZY else kotlinx.coroutines.CoroutineStart.DEFAULT
-            source to async(Dispatchers.IO, start = startMode) {
+            source to async(Dispatchers.IO) {
                 onSourceStarted?.invoke(source)
                 try {
+                    val hit = when (source) {
+                        LyricsSource.BINI_LYRICS, LyricsSource.LRC_RED -> identifyDeferred?.await()
+                        else -> null
+                    }
+                    val recording = known ?: hit?.isrc?.takeIf { it.isNotBlank() }
                     val found = fetch(
                         source,
                         videoId,
@@ -181,6 +182,7 @@ object LyricsRepository {
             // Whoever lost the race is no longer worth waiting on, and
             // coroutineScope will not return while they are still running.
             racing.forEach { it.second.cancel() }
+            identifyDeferred?.cancel()
             documents.cancel()
         }
     }
@@ -201,8 +203,7 @@ object LyricsRepository {
         prioritizeSyllableSync: Boolean,
         onPreliminaryResult: ((Result) -> Unit)? = null,
     ): Result? = coroutineScope {
-        val eager = racing.filter { it.first != LyricsSource.GENIUS }
-        val lazyGenius = racing.firstOrNull { it.first == LyricsSource.GENIUS }
+        val eager = racing
 
         if (eager.isNotEmpty()) {
             val completions = Channel<Pair<Int, Result?>>(Channel.UNLIMITED)
@@ -252,12 +253,6 @@ object LyricsRepository {
             }
 
             selectFinalWinner(results, tiers, prioritizeSyllableSync)?.let { return@coroutineScope it }
-        }
-
-        // Only start lazy Genius plain-text fallback when every eager provider missed.
-        val genius = lazyGenius?.second?.let { runCatching { it.await() }.getOrNull() }
-        if (genius != null && assessLyricsQuality(genius.lines).tier != LyricsTimingTier.INVALID) {
-            return@coroutineScope genius
         }
         null
     }
@@ -347,10 +342,7 @@ object LyricsRepository {
     ): Result? {
         var best: Result? = null
         var bestTier = LyricsTimingTier.INVALID
-        for ((source, await) in racing) {
-            // If we already found a usable result, skip lazy plain Genius scraping.
-            if (best != null && source == LyricsSource.GENIUS) continue
-
+        for ((_, await) in racing) {
             val found = runCatching { await() }.getOrNull() ?: continue
             val quality = assessLyricsQuality(found.lines)
             if (quality.tier == LyricsTimingTier.INVALID) continue
@@ -401,14 +393,11 @@ object LyricsRepository {
                     ?.lines
 
             LyricsSource.UNISON -> Unison.lyrics(title, artist, durationMs, album)
-            LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs)
             LyricsSource.YOUTUBE_TRANSCRIPT -> YouTubeTranscriptLyrics.lyrics(videoId)
             LyricsSource.YOUTUBE_MUSIC -> YouTubeMusicLyrics.lyrics(videoId)
             LyricsSource.LRCLIB -> LrcLib.lyrics(title, artist, durationMs)
             LyricsSource.MUSIXMATCH -> Musixmatch.lyrics(title, artist, durationMs)
             LyricsSource.KUGOU -> KuGou.lyrics(title, artist, durationMs, album)
-            LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(title, artist)
-            LyricsSource.GENIUS -> Genius.lyrics(title, artist)
         }
         // An instrumental's "pure music, please enjoy" is no lyrics, whoever relays it.
         return found?.takeUnless(KuGou::isInstrumentalNotice)
@@ -432,7 +421,7 @@ object LyricsRepository {
      * lyrics panel sitting empty because one host is having a slow morning is a
      * worse failure than a fuzzy match.
      */
-    private const val IDENTIFY_TIMEOUT_MS = 2_500L
+    private const val IDENTIFY_TIMEOUT_MS = 6_000L
 
     /**
      * The one request made before the race: which recording is this?

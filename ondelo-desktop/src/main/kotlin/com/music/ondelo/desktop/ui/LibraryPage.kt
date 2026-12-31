@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,7 +53,8 @@ internal fun LibraryPage(app: AppState, padding: PaddingValues) {
     val vault by app.store.vaultSongs.collectAsState()
     val files by app.store.localSongs.collectAsState()
     val account = (app.library as? UiState.Success)?.data
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+    val list = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(list), state = list, contentPadding = padding) {
         item(key = "lists") {
             Column(Modifier.padding(horizontal = Gutter)) {
                 ListRow("Liked Songs", BitChordIcons.Check, app.liked.size) { app.open(Page.Liked) }
@@ -103,6 +105,6 @@ private fun ListRow(label: String, icon: ImageVector, count: Int = 0, onClick: (
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.weight(1f))
         if (count > 0) Text("$count", style = MaterialTheme.typography.bodyMedium, color = ink(0.55f))
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.35f), modifier = Modifier.size(20.dp))
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink(0.42f), modifier = Modifier.size(20.dp))
     }
 }

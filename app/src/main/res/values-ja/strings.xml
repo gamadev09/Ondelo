@@ -978,4 +978,8 @@
     <string name="settings_favourite_genres">お気に入りのジャンル</string>
     <string name="settings_favourite_genres_subtitle">ホームと新着のローカルパーソナライズに使用</string>
     <string name="playlist_tile">プレイリスト</string>
+    <string name="settings_storage_cache">ストレージとキャッシュ</string>
+    <string name="settings_group_experience">体験</string>
+    <string name="settings_group_library_storage">ライブラリとストレージ</string>
+    <string name="settings_group_general">一般</string>
 </resources>

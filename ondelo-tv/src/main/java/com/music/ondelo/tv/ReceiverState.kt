@@ -54,7 +54,6 @@ data class ReceiverUiState(
     val dynamicBlur: Boolean = false,
     val subLyricsVideoId: String? = null,
     val subLyrics: List<LyricLine> = emptyList(),
-    val updateVersion: String? = null,
 ) {
     val fullGraphics: Boolean
         get() = when (look) {
@@ -97,6 +96,8 @@ class ReceiverController(context: Context) {
     @Volatile private var audio: PcmAudioReceiver? = null
     @Volatile private var sync: SyncPoint? = null
     @Volatile private var nextSync: SyncPoint? = null
+    @Volatile private var dismissedStream: Pair<String, String>? = null
+    private var reconnectAttempts = 0
     private val pending = ArrayDeque<PendingTrack>()
     private var tickJob: Job? = null
     private var reconnectJob: Job? = null
@@ -112,42 +113,26 @@ class ReceiverController(context: Context) {
 
     fun start() {
         bridge.start()
-        checkForUpdate()
     }
 
-    private fun checkForUpdate() {
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                val conn = java.net.URL("https://api.github.com/repos/gamadev09/Ondelo/releases/latest")
-                    .openConnection() as java.net.HttpURLConnection
-                conn.connectTimeout = 5000
-                conn.readTimeout = 5000
-                conn.setRequestProperty("Accept", "application/vnd.github+json")
-                conn.setRequestProperty("User-Agent", "Ondelo-TV/$CURRENT_TV_VERSION")
-                if (conn.responseCode != 200) return@runCatching
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val tag = JSONObject(body).optString("tag_name").removePrefix("v").removePrefix("V")
-                if (isNewerVersion(tag, CURRENT_TV_VERSION)) {
-                    _state.update { it.copy(updateVersion = tag) }
-                }
-            }
-        }
-    }
-
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        val l = latest.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-        val c = current.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(l.size, c.size)) {
-            val a = l.getOrElse(i) { 0 }
-            val b = c.getOrElse(i) { 0 }
-            if (a != b) return a > b
-        }
-        return false
+    fun pause() {
+        stopSession()
+        bridge.stop()
+        _state.update { it.copy(devices = emptyList()) }
     }
 
     fun shutdown() {
         stopSession()
         bridge.stop()
+    }
+
+    fun stopByUser() {
+        val host = activeHost
+        val url = streamUrl
+        if (host != null && url != null) {
+            dismissedStream = host to url
+        }
+        stopSession()
     }
 
     fun updateTvName(name: String) {
@@ -185,6 +170,11 @@ class ReceiverController(context: Context) {
 
     private fun handleCommand(host: String, cmd: JSONObject) {
         val action = cmd.optString("action")
+        if (action == "receiver_stop") {
+            if (dismissedStream?.first == host) dismissedStream = null
+            if (host == activeHost) stopSession()
+            return
+        }
         if (action == "receiver_start") {
             val url = cmd.optString("streamUrl")
             if (url.isNotBlank()) {
@@ -269,11 +259,13 @@ class ReceiverController(context: Context) {
                     )
                 }
             }
-            "receiver_stop" -> stopSession()
         }
     }
 
     private fun startSession(host: String, url: String, track: CastTrack?, initialVolume: Float?) {
+        if (dismissedStream == (host to url)) return
+        dismissedStream = null
+        reconnectAttempts = 0
         stopAudio()
         activeHost = host
         streamUrl = url
@@ -300,6 +292,7 @@ class ReceiverController(context: Context) {
     private fun stopSession() {
         activeHost = null
         streamUrl = null
+        reconnectAttempts = 0
         stopAudio()
         tickJob?.cancel()
         tickJob = null
@@ -317,12 +310,20 @@ class ReceiverController(context: Context) {
             initialVolume = volume,
             onPlaying = {
                 scope.launch {
-                    if (audio != null) _state.update { it.copy(isLoading = false) }
+                    if (audio != null) {
+                        reconnectAttempts = 0
+                        _state.update { it.copy(isLoading = false) }
+                    }
                 }
             },
             onEnded = {
                 scope.launch {
                     if (streamUrl == null) return@launch
+                    reconnectAttempts += 1
+                    if (reconnectAttempts > MAX_RECONNECT_ATTEMPTS) {
+                        stopSession()
+                        return@launch
+                    }
                     stopAudio()
                     pending.clear()
                     sync = null
@@ -405,6 +406,6 @@ class ReceiverController(context: Context) {
         private const val KEY_FONT_SCALE = "lyrics_font_scale"
         private const val KEY_LOOK = "look"
         private const val KEY_DYNAMIC_BLUR = "dynamic_blur"
-        private const val CURRENT_TV_VERSION = "1.0.0"
+        private const val MAX_RECONNECT_ATTEMPTS = 10
     }
 }

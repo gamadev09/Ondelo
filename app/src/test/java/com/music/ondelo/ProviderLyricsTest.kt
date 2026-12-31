@@ -19,7 +19,7 @@ class ProviderLyricsTest {
 
     @Test
     fun `the imported providers are exposed`() {
-        assertEquals(14, LyricsSource.entries.size)
+        assertEquals(11, LyricsSource.entries.size)
         assertTrue(LyricsSource.offered.containsAll(listOf(
             LyricsSource.BETTER_LYRICS_PORTATO,
             LyricsSource.YOUTUBE_TRANSCRIPT,
@@ -28,21 +28,20 @@ class ProviderLyricsTest {
     }
 
     @Test
-    fun `hidden providers are kept but never offered`() {
-        assertTrue(LyricsSource.entries.containsAll(listOf(LyricsSource.SIMP_MUSIC, LyricsSource.MEGALOBIZ)))
+    fun `offered providers exclude hidden ones and keep Unison first`() {
         assertTrue(LyricsSource.offered.none { it.hidden })
-        assertEquals(LyricsSource.LRC_RED, LyricsSource.offered.first())
+        assertEquals(LyricsSource.UNISON, LyricsSource.offered.first())
     }
 
     @Test
     fun `a saved order drops hidden sources and puts a new first source on top`() {
         // What a previous build saved: every source it had, LRCLIB dragged to
-        // the top, and the two now-hidden ones still in it.
+        // the top, and the two now-hidden ones still in it, without the new first source.
         val saved = listOf(LyricsSource.LRCLIB) +
-            (LyricsSource.entries - LyricsSource.LRC_RED - LyricsSource.LRCLIB)
+            (LyricsSource.entries - LyricsSource.UNISON - LyricsSource.LRCLIB)
         val ordered = LyricsSource.ordered(saved)
         assertEquals(
-            listOf(LyricsSource.LRC_RED, LyricsSource.LRCLIB, LyricsSource.BINI_LYRICS),
+            listOf(LyricsSource.UNISON, LyricsSource.LRCLIB, LyricsSource.BETTER_LYRICS),
             ordered.take(3),
         )
         assertEquals(LyricsSource.offered.toSet(), ordered.toSet())

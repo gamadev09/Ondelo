@@ -55,22 +55,18 @@ class SourceFormatsTest {
         assertEquals("https://host", found.baseUrl)
     }
 
-    /** The legacy shape: JS plugins filed under `category:*` keys. */
+    /** Legacy JS plugins under `category:*` keys are explicitly rejected. */
     @Test
-    fun `a module index is recognised by its category keys`() {
+    fun `a legacy module index is refused as unsupported`() {
         val body = """
             {"category:music":[
               {"id":"m1","name":"One","download":"one.js"},
               {"id":"m2","name":"Two","download":"two.js"}]}
         """.trimIndent()
 
-        val found = SourceFormats.detect(body, "https://host/index.json")
+        val reason = reason(SourceFormats.detect(body, "https://host/index.json"))
 
-        assertTrue("expected ModuleIndex, got $found", found is DetectedFormat.ModuleIndex)
-        found as DetectedFormat.ModuleIndex
-        assertEquals(2, found.moduleCount)
-        // The index URL is the document itself, not a base to append to.
-        assertEquals("https://host/index.json", found.url)
+        assertTrue(reason, reason.contains("no longer supported", ignoreCase = true))
     }
 
     // ── Recognised, and refused for a stated reason ───────────────────────
@@ -114,7 +110,7 @@ class SourceFormatsTest {
     @Test
     fun `a module index listing nothing is refused`() {
         val reason = reason(SourceFormats.detect("""{"category:music":[]}"""))
-        assertTrue(reason, reason.contains("listed no modules"))
+        assertTrue(reason, reason.contains("no longer supported", ignoreCase = true))
     }
 
     // ── Unrecognised ──────────────────────────────────────────────────────

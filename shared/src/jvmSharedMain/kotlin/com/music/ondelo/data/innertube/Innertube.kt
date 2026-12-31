@@ -431,7 +431,7 @@ object Innertube {
             header("User-Agent", WEB_USER_AGENT)
             header("Accept-Language", acceptLanguageHeader)
             header("Cookie", session)
-            sapisidFrom(session)?.let { header("Authorization", sapisidHash(it)) }
+            authHeaderForCookie(session, MUSIC_ORIGIN)?.let { header("Authorization", it) }
         }.bodyAsText()
 
         // The one value that must not be guessed. A shell that says it is
@@ -630,8 +630,8 @@ object Innertube {
                 cookie?.let { c ->
                     header("Cookie", c)
                     header("X-Goog-AuthUser", authUserFor(session))
-                    sapisidFrom(c)?.let {
-                        header("Authorization", sapisidHash(it, YOUTUBE_ORIGIN))
+                    authHeaderForCookie(c, YOUTUBE_ORIGIN)?.let {
+                        header("Authorization", it)
                     }
                 }
             }.bodyAsText()
@@ -940,7 +940,7 @@ object Innertube {
             header("Cookie", c)
             header("X-Goog-AuthUser", authUserFor(session))
             pageIdFor(session)?.let { header("X-Goog-PageId", it) }
-            sapisidFrom(c)?.let { header("Authorization", sapisidHash(it)) }
+            authHeaderForCookie(c, MUSIC_ORIGIN)?.let { header("Authorization", it) }
         }
     }
 
@@ -1218,6 +1218,42 @@ object Innertube {
 
     private val TV_RELAY_ENDPOINTS = setOf("browse", "search", "next", "account/account_menu")
 
+    /** Called whenever YouTube rotates session cookies via Set-Cookie so callers can persist them securely. */
+    @Volatile
+    var onCookieUpdated: ((String) -> Unit)? = null
+
+    private fun mergeSetCookies(setCookieHeaders: List<String>) {
+        val current = cookie?.takeIf { it.isNotBlank() } ?: return
+        if (setCookieHeaders.isEmpty()) return
+        val jar = LinkedHashMap<String, String>()
+        current.split(';').forEach { entry ->
+            val name = entry.substringBefore('=').trim()
+            val value = entry.substringAfter('=', "").trim()
+            if (name.isNotEmpty() && value.isNotEmpty()) jar[name] = value
+        }
+        var changed = false
+        for (raw in setCookieHeaders) {
+            val parts = raw.split(';')
+            val pair = parts.firstOrNull()?.trim().orEmpty()
+            val name = pair.substringBefore('=').trim()
+            val value = pair.substringAfter('=', "").trim()
+            if (name.isEmpty() || value.isEmpty()) continue
+            val isDeleting = parts.drop(1).any { attr ->
+                attr.trim().equals("Max-Age=0", ignoreCase = true)
+            }
+            if (isDeleting) continue
+            if (jar[name] != value) {
+                jar[name] = value
+                changed = true
+            }
+        }
+        if (changed) {
+            val merged = jar.entries.joinToString("; ") { "${it.key}=${it.value}" }
+            cookie = merged
+            runCatching { onCookieUpdated?.invoke(merged) }
+        }
+    }
+
     // ---- Request plumbing ---------------------------------------------------
 
     private suspend fun postMusic(
@@ -1260,7 +1296,7 @@ object Innertube {
                     // [SessionScope].
                     header("X-Goog-AuthUser", authUserFor(session))
                     pageIdFor(session)?.let { header("X-Goog-PageId", it) }
-                    sapisidFrom(c)?.let { header("Authorization", sapisidHash(it)) }
+                    authHeaderForCookie(c, MUSIC_ORIGIN)?.let { header("Authorization", it) }
                 }
                 setBody(
                     buildJsonObject {
@@ -1286,7 +1322,10 @@ object Innertube {
                         bodyExtras()
                     },
                 )
-            }.body<JsonObject>()
+            }.let { httpResponse ->
+                mergeSetCookies(httpResponse.headers.getAll(io.ktor.http.HttpHeaders.SetCookie).orEmpty())
+                httpResponse.body<JsonObject>()
+            }
         }
 
         if (visitorData == null) {
@@ -1345,7 +1384,10 @@ object Innertube {
                         bodyExtras()
                     },
                 )
-            }.body<JsonObject>()
+            }.let { httpResponse ->
+                mergeSetCookies(httpResponse.headers.getAll(io.ktor.http.HttpHeaders.SetCookie).orEmpty())
+                httpResponse.body<JsonObject>()
+            }
         }
     }
 
@@ -1393,8 +1435,35 @@ object Innertube {
 
     internal fun authHeaderFor(origin: String = YOUTUBE_ORIGIN): String? {
         val c = cookie?.takeIf { it.isNotBlank() } ?: return null
-        val sapisid = sapisidFrom(c) ?: return null
-        return sapisidHash(sapisid, origin)
+        return authHeaderForCookie(c, origin)
+    }
+
+    /**
+     * Builds the full Google multi-scheme Authorization header (`SAPISIDHASH`, `SAPISID1PHASH`,
+     * `SAPISID3PHASH`) matching what Chrome/Brave sends to `music.youtube.com` so strict write
+     * and personalised endpoints (`like/like`, `FEmusic_mixed_for_you`, `edit_playlist`) succeed.
+     */
+    private fun authHeaderForCookie(cookieHeader: String, origin: String = MUSIC_ORIGIN): String? {
+        val jar = cookieHeader.split(';')
+            .mapNotNull { entry ->
+                val name = entry.substringBefore('=').trim()
+                val value = entry.substringAfter('=', "").trim()
+                if (name.isEmpty() || value.isEmpty()) null else name to value
+            }
+            .toMap()
+        val timestamp = System.currentTimeMillis() / 1000
+        fun sha1(sapisid: String): String =
+            MessageDigest.getInstance("SHA-1")
+                .digest("$timestamp $sapisid $origin".toByteArray())
+                .joinToString("") { "%02x".format(Locale.ROOT, it) }
+
+        val parts = buildList {
+            val primary = jar["SAPISID"] ?: jar["__Secure-3PAPISID"] ?: jar["__Secure-1PAPISID"]
+            if (primary != null) add("SAPISIDHASH ${timestamp}_${sha1(primary)}")
+            jar["__Secure-1PAPISID"]?.let { add("SAPISID1PHASH ${timestamp}_${sha1(it)}") }
+            jar["__Secure-3PAPISID"]?.let { add("SAPISID3PHASH ${timestamp}_${sha1(it)}") }
+        }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
     }
 
     private fun sapisidHash(sapisid: String, origin: String = MUSIC_ORIGIN): String {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import com.music.ondelo.ui.haptics.rememberHaptics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -526,11 +527,18 @@ internal fun LandscapeCredits(
     hazeState: HazeState? = null,
     overlayOpen: () -> Boolean = { false },
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    val pillShape = RoundedCornerShape(percent = 50)
+    val showLike = signedIn || song.localUri != null
+    val liked = likeStatus == LikeStatus.LIKE
+    val haptics = rememberHaptics()
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+
+    @Composable
+    fun CreditsTitle(titleModifier: Modifier) {
         SlidingSongInfo(
             song = song,
             transition = infoTransition,
-            modifier = Modifier.weight(1f).additiveChrome(LocalPlayerChrome.current),
+            modifier = titleModifier.additiveChrome(LocalPlayerChrome.current),
         ) { infoSong ->
             val song = infoSong
             Column {
@@ -561,11 +569,10 @@ internal fun LandscapeCredits(
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        val pillShape = RoundedCornerShape(percent = 50)
-        val showLike = signedIn || song.localUri != null
-        val liked = likeStatus == LikeStatus.LIKE
-        val haptics = rememberHaptics()
+    }
+
+    @Composable
+    fun CreditsActions() {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -573,8 +580,9 @@ internal fun LandscapeCredits(
             Row(
                 modifier = Modifier
                     .clip(pillShape)
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), pillShape)
+                    .glassFrost(hazeState, flat = reduceDynamicBlur || overlayOpen())
+                    .background(Color.Black.copy(alpha = 0.24f))
+                    .glassRim(pillShape)
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -642,6 +650,27 @@ internal fun LandscapeCredits(
                 active = queueOpen,
                 haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
             )
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        if (maxWidth < 340.dp) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CreditsTitle(Modifier.fillMaxWidth())
+                CreditsActions()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CreditsTitle(Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
+                CreditsActions()
+            }
         }
     }
 }

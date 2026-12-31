@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,10 +38,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,43 +85,110 @@ internal fun SonoraApp(app: AppState) {
     val pointer = remember { arrayOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
     val appGlass = remember { HazeState() }
+    val playerGlass = remember { HazeState() }
+    val menuHost = remember { GlassMenuHostState() }
+    val panelHost = remember { PanelHostState() }
+    val edgeReflector = remember { SidebarEdgeReflector() }
     val clip = rememberCoverClip(app)
     // Also takes the keyboard from a text field the full player has just covered.
     LaunchedEffect(app.fullPlayer) { focus.requestFocus() }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(PageBackground)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    val swipe = SwipeDirection()
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        swipe.filter(event)
-                        event.changes.firstOrNull()?.let { pointer[0] = it.position }
+    CompositionLocalProvider(
+        LocalGlassMenuHost provides menuHost,
+        LocalPanelHost provides panelHost,
+        LocalEdgeReflector provides edgeReflector,
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(PageBackground)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        val swipe = SwipeDirection()
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            swipe.filter(event)
+                            event.changes.firstOrNull()?.let { pointer[0] = it.position }
+                        }
                     }
                 }
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                        if (panelHost.dismiss() || menuHost.dismiss()) true else shortcut(app, event)
+                    } else {
+                        shortcut(app, event)
+                    }
+                }
+                .focusRequester(focus)
+                .focusable(),
+        ) {
+            val song by app.player.currentSong.collectAsState()
+            val fullPlayerVisible = app.fullPlayer && song != null
+            val activeGlass = if (fullPlayerVisible) playerGlass else appGlass
+            var fullPlayerMoreBounds by remember { mutableStateOf(androidx.compose.ui.unit.IntRect.Zero) }
+            var fullPlayerMenuFromMore by remember { mutableStateOf(false) }
+            LaunchedEffect(app.songMenu) {
+                if (app.songMenu == null) fullPlayerMenuFromMore = false
             }
-            .onPreviewKeyEvent { shortcut(app, it) }
-            .focusRequester(focus)
-            .focusable(),
-    ) {
-        Row {
-            AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Sidebar(app) }
-            PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
+            Box(Modifier.fillMaxSize()) {
+                Row {
+                    AnimatedVisibility(app.sidebarShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                        Box(Modifier.hazeSource(appGlass)) { Sidebar(app) }
+                    }
+                    PageArea(app, clip, appGlass, Modifier.weight(1f).fillMaxHeight())
+                }
+                AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                    val playerGlassActive = app.songMenu != null || app.settingsOpen || menuHost.active != null || panelHost.active != null || app.message != null
+                    FullPlayer(
+                        app = app,
+                        clip = clip,
+                        playerGlass = playerGlass,
+                        glassActive = playerGlassActive,
+                        onMorePositioned = { fullPlayerMoreBounds = it },
+                        onMoreToggle = { currentSong ->
+                            if (app.songMenu != null) {
+                                app.songMenu = null
+                                fullPlayerMenuFromMore = false
+                            } else {
+                                fullPlayerMenuFromMore = true
+                                app.songMenu = currentSong
+                            }
+                        },
+                    )
+                }
+            }
+            app.songMenu?.let { menuSong ->
+                val useMoreAnchor = fullPlayerVisible && fullPlayerMenuFromMore && fullPlayerMoreBounds != androidx.compose.ui.unit.IntRect.Zero
+                val anchorOffset = remember(menuSong, useMoreAnchor) {
+                    if (useMoreAnchor) {
+                        androidx.compose.ui.unit.IntOffset(fullPlayerMoreBounds.left, fullPlayerMoreBounds.bottom)
+                    } else {
+                        androidx.compose.ui.unit.IntOffset(pointer[0].x.toInt(), pointer[0].y.toInt())
+                    }
+                }
+                SongMenuOverlay(
+                    app = app,
+                    song = menuSong,
+                    anchor = anchorOffset,
+                    anchorTop = if (useMoreAnchor) fullPlayerMoreBounds.top else anchorOffset.y,
+                    anchorBottom = if (useMoreAnchor) fullPlayerMoreBounds.bottom else anchorOffset.y,
+                    hazeState = activeGlass,
+                    onDismiss = {
+                        fullPlayerMenuFromMore = false
+                        app.songMenu = null
+                    },
+                )
+            }
+            GlassMenuHost(menuHost, hazeState = activeGlass)
+            Dialogs(app)
+            AirPlayPrompt()
+            PanelHost(panelHost, hazeState = activeGlass)
+            Message(app, activeGlass, Modifier.align(Alignment.TopCenter))
         }
-        val song by app.player.currentSong.collectAsState()
-        val fullPlayerVisible = app.fullPlayer && song != null
-        AnimatedVisibility(fullPlayerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) { FullPlayer(app, clip) }
-        if (!fullPlayerVisible) SongMenu(app, hazeState = appGlass) { pointer[0] }
-        Dialogs(app)
-        AirPlayPrompt()
-        Message(app, Modifier.align(Alignment.TopCenter))
     }
 }
 
 @Composable
-private fun PageArea(app: AppState, clip: ImageBitmap?, glass: HazeState, modifier: Modifier) {
+private fun PageArea(app: AppState, clip: State<ImageBitmap?>, glass: HazeState, modifier: Modifier) {
     val pages = rememberSaveableStateHolder()
     Box(modifier) {
         Box(Modifier.fillMaxSize().hazeSource(glass).background(PageBackground)) {
@@ -127,7 +197,18 @@ private fun PageArea(app: AppState, clip: ImageBitmap?, glass: HazeState, modifi
                 pages.SaveableStateProvider(page.toString()) { PageContent(app, page) }
             }
             if (app.page !is Page.Artist) {
-                Box(Modifier.fillMaxWidth().height(ToolbarHeight + 14.dp).background(Brush.verticalGradient(0.72f to PageBackground, 1f to Color.Transparent)))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(ToolbarHeight + 18.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to PageBackground.copy(alpha = 0.78f),
+                                0.62f to PageBackground.copy(alpha = 0.50f),
+                                1f to Color.Transparent,
+                            ),
+                        ),
+                )
             }
         }
         CompositionLocalProvider(LocalGlassSource provides glass) {
@@ -187,7 +268,9 @@ private fun Toolbar(app: AppState) {
         Row(Modifier.fillMaxSize().padding(horizontal = Gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!app.sidebarShown) {
                 if (chrome.macOs) Spacer(Modifier.width(60.dp))
-                IconAction(Icons.AutoMirrored.Rounded.ViewSidebar, "Show Sidebar", size = 18.dp) { app.sidebarShown = true }
+                Box(Modifier.height(36.dp).glass(CircleShape, tint = Color(0x73141416)).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+                    IconAction(Icons.AutoMirrored.Rounded.ViewSidebar, "Show Sidebar", size = 18.dp) { app.sidebarShown = true }
+                }
             }
             Row(Modifier.height(36.dp).glass(CircleShape).padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", size = 22.dp, enabled = app.canGoBack, onClick = app::back)
@@ -206,7 +289,7 @@ private fun Toolbar(app: AppState) {
 
 /** Lyrics or the queue down the right side. The bar's own buttons close it again. */
 @Composable
-private fun DrawerPanel(app: AppState, clip: ImageBitmap?) {
+private fun DrawerPanel(app: AppState, clip: State<ImageBitmap?>) {
     val song by app.player.currentSong.collectAsState()
     val shown = remember { mutableStateOf(Drawer.Lyrics) }
     app.drawer?.let { shown.value = it }
@@ -218,18 +301,21 @@ private fun DrawerPanel(app: AppState, clip: ImageBitmap?) {
             .width(DrawerWidth)
             .fillMaxHeight()
             .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, ink(0.14f), RoundedCornerShape(18.dp))
             .clickable(interactionSource = null, indication = null) {},
     ) {
         ArtworkBackdrop(song?.thumbnailUrl, clip)
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(shown.value.name, style = MaterialTheme.typography.titleLarge, color = Color.White)
-            if (shown.value == Drawer.Lyrics) LyricsPanel(app, textScale = 0.85f, Modifier.fillMaxSize()) else QueuePanel(app, Modifier.fillMaxSize())
+        CompositionLocalProvider(LocalGlassSource provides null) {
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(shown.value.name, style = MaterialTheme.typography.titleLarge, color = Color.White)
+                if (shown.value == Drawer.Lyrics) LyricsPanel(app, textScale = 0.85f, Modifier.fillMaxSize()) else QueuePanel(app, Modifier.fillMaxSize())
+            }
         }
     }
 }
 
 @Composable
-private fun Message(app: AppState, modifier: Modifier) {
+private fun Message(app: AppState, hazeState: HazeState, modifier: Modifier) {
     val message = app.message
     LaunchedEffect(message) {
         if (message == null) return@LaunchedEffect
@@ -238,8 +324,14 @@ private fun Message(app: AppState, modifier: Modifier) {
     }
     if (message != null) {
         Text(
-            message, style = MaterialTheme.typography.bodyMedium, color = Color.White,
-            modifier = modifier.padding(top = 14.dp).clip(CircleShape).background(Color(0xFF2C2C2E)).clickable { app.message = null }.padding(horizontal = 18.dp, vertical = 10.dp),
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White,
+            modifier = modifier
+                .padding(top = 14.dp)
+                .glass(CircleShape, tint = Color(0xBF18181C), blur = 22.dp, borderColor = ink(0.16f), source = hazeState)
+                .clickable { app.message = null }
+                .padding(horizontal = 18.dp, vertical = 10.dp),
         )
     }
 }

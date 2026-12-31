@@ -1057,11 +1057,8 @@ fun NowPlayingScreen(
     // keeps only play/pause, which from here moves this device alone.
     val controlsLocked = rememberControlsLocked()
     var showListenTogetherMembers by remember { mutableStateOf(false) }
-    // Who's actually in the party is worth a look before the settings page —
-    // see [ListenTogetherMembersSheet]. Only meaningful once there is a party
-    // to show, so the pill and the caption fall back to [onListenTogether]
-    // itself (create/join) when there isn't one.
-    val openListenTogetherMembers: () -> Unit = { showListenTogetherMembers = true }
+    // Route straight to onListenTogether since no inline members sheet is mounted here.
+    val openListenTogetherMembers: () -> Unit = onListenTogether
 
     val syncedLyricsEnabled by PlayerSettings.syncedLyrics.collectAsStateWithLifecycle()
     val hideLyricsPreview by PlayerSettings.hideLyricsPreview.collectAsStateWithLifecycle()
@@ -1521,37 +1518,14 @@ fun NowPlayingScreen(
     )
 
     val volume = rememberPlayerVolume()
-    // The player stays under the lyrics for as long as they are open, as on
-    // the iPhone: the scrubber and transport are always there to be reached.
-    // How collapsed the sleeve is, whichever surface asked for it — one 420ms
-    // ease for the queue and the lyrics both.
-    val animatedCollapse = animateFloatAsState(
-        targetValue = if (lyricsOpen || queueOpen) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = 300,
-            easing = FastOutSlowInEasing,
-        ),
-        label = "sleeveCollapse",
-    )
     // A queue tap/drag already owns a 420ms progress value. Reusing it avoids
     // driving this large layout from two independent animations on every frame.
-    // Lyrics retain the ordinary collapse animation; switching queue -> lyrics
-    // stays at one because its target never changed.
-    //
-    // A function rather than a value. It moves on every frame of a 420ms
-    // collapse and of a finger dragging the queue, and read here as a value it
-    // recomposed this whole function on each of those frames — the sleeve, the
-    // credits, both panels and the controls, just to move a few of them. Layout
-    // and draw lambdas call it where they place or paint; composition only asks
-    // the thresholds below, each of which changes once per collapse.
     val p: () -> Float = {
         queueSlide.floatValue
     }
     val collapseStarted by remember { derivedStateOf { p() > 0f } }
-    val collapseAtRest by remember { derivedStateOf { p() == 0f } }
     val collapsePastSettling by remember { derivedStateOf { p() >= 0.01f } }
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
-    val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
     val chordSource = remember { PlayerPlatform.host.chordAnalysis }
@@ -1563,7 +1537,7 @@ fun NowPlayingScreen(
         derivedStateOf {
             currentMenuOpen() || chordState?.options == true || showAudioPipeline || showCast || showAirPlay ||
                 showDlna || showAudioOutput || showVideoQuality || showLyricsProviders ||
-                showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen
+                showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open
         }
     }
 
@@ -2374,7 +2348,7 @@ fun NowPlayingScreen(
         if (videoFullscreen) {
             val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
             val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
-            Box(modifier = Modifier.fillMaxSize().then(dockHost)) {
+            Box(modifier = Modifier.fillMaxSize().hazeSource(playerHaze).then(dockHost)) {
                 FullscreenVideoPlayer(
                     song = song,
                     isPlaying = isPlaying,
@@ -2798,7 +2772,9 @@ fun NowPlayingScreen(
                             LyricsTranslationMotion(
                                 trigger = lyricsTranslation.transition,
                                 reduceMotion = lyricsTranslation.reduceMotion,
-                                modifier = panelModifier,
+                                modifier = panelModifier.then(
+                                    if (lyricsOpen && !frostOff) Modifier.hazeSource(queueHaze, zIndex = 1f) else Modifier,
+                                ),
                             ) { particleProgress ->
                                 LyricsPanel(
                                     lines = lyrics.orEmpty(),
@@ -3278,19 +3254,20 @@ fun NowPlayingScreen(
                                 // deck's glass under them would be a second live blur
                                 // of the same video for a deck nobody can see.
                                 if (reduceDynamicBlur || !renderEffectBlurSupported || overlayOpen.value) {
-                                    // A real backdrop RenderEffect is unavailable on
-                                    // older Android versions and intentionally skipped
-                                    // when dynamic blur is reduced. Retain the deck's
-                                    // contrast without paying for a fake blur path,
-                                    // while keeping the same progressive top edge as
-                                    // the live glass surface.
-                                    Modifier.background(
-                                        Brush.verticalGradient(
-                                            0.00f to Color.Transparent,
-                                            SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.40f),
-                                            1.00f to Color.Black.copy(alpha = 0.40f),
-                                        ),
-                                    )
+                                    // Avoid stacking a second 40% black gradient under the
+                                    // full-screen 50% spotifyCanvasDim, which created a dark
+                                    // mid-screen seam across the Canvas deck.
+                                    if (spotifyCanvasPresentation && spotifyCanvasControlsOpen) {
+                                        Modifier
+                                    } else {
+                                        Modifier.background(
+                                            Brush.verticalGradient(
+                                                0.00f to Color.Transparent,
+                                                SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.40f),
+                                                1.00f to Color.Black.copy(alpha = 0.40f),
+                                            ),
+                                        )
+                                    }
                                 } else {
                                     Modifier.optimizedHazeEffect(
                                         state = playerHaze,
@@ -4302,7 +4279,7 @@ fun NowPlayingScreen(
                                         val scale = 1f - 0.2f * p()
                                         scaleX = scale
                                         scaleY = scale
-                                        transformOrigin = TransformOrigin(0f, 0.5f)
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
                                     },
                             ) {
 
@@ -4343,17 +4320,20 @@ fun NowPlayingScreen(
                                                         val radius = size.height / 2f
                                                         val corner = CornerRadius(radius, radius)
                                                         drawRoundRect(
-                                                            color = Color.White.copy(alpha = 0.12f * pillAlpha),
+                                                            color = Color.Black.copy(alpha = 0.44f * pillAlpha),
                                                             cornerRadius = corner,
                                                         )
                                                         drawRoundRect(
-                                                            color = Color.White.copy(alpha = 0.22f * pillAlpha),
+                                                            brush = Brush.verticalGradient(
+                                                                0f to Color.White.copy(alpha = 0.40f * pillAlpha),
+                                                                1f to Color.White.copy(alpha = 0.14f * pillAlpha),
+                                                            ),
                                                             cornerRadius = corner,
                                                             style = Stroke(width = 1.dp.toPx()),
                                                         )
                                                     }
                                                 }
-                                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                                                .padding(horizontal = 24.dp, vertical = 5.dp),
                                         ) {
                                             MarqueeText(
                                                 text = song.title,
@@ -4663,8 +4643,8 @@ fun NowPlayingScreen(
                                         onClick = { showLyricsProviders = true },
                                     )
                                 }
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    if (vocalSeparation != null) {
+                                if (vocalSeparation != null) {
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                         VocalSeparationToggleButton(
                                             controller = vocalSeparation,
                                             trackId = song.videoId,
@@ -4693,7 +4673,6 @@ fun NowPlayingScreen(
                         } else {
                             null
                         },
-                        modifier = Modifier.menuAnchor(),
                     )
                     Spacer(Modifier.height(14.dp))
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()

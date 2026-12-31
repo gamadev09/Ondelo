@@ -972,4 +972,8 @@
     <string name="settings_favourite_genres">Thể loại yêu thích</string>
     <string name="settings_favourite_genres_subtitle">Dùng cục bộ để cá nhân hóa Trang chủ và Mới</string>
     <string name="playlist_tile">Danh sách</string>
+    <string name="settings_storage_cache">Bộ nhớ &amp; bộ nhớ đệm</string>
+    <string name="settings_group_experience">Trải nghiệm</string>
+    <string name="settings_group_library_storage">Thư viện &amp; bộ nhớ</string>
+    <string name="settings_group_general">Chung</string>
 </resources>

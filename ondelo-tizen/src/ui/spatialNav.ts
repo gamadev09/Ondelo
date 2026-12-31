@@ -1,7 +1,9 @@
 import { exitApp, isBackKey, registerRemoteKeys } from '../platform';
 
 function getFocusableElements(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('.focusable')).filter((el) => {
+  const modal = document.querySelector<HTMLElement>('[data-modal="true"]');
+  const root: ParentNode = modal || document;
+  return Array.from(root.querySelectorAll<HTMLElement>('.focusable')).filter((el) => {
     const rect = el.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && !el.hasAttribute('disabled');
   });
@@ -88,9 +90,24 @@ export function installRemoteNav(): () => void {
 
   const ensureFocus = () => {
     const active = document.activeElement as HTMLElement | null;
-    if (!active || active === document.body || !document.body.contains(active) || !active.classList.contains('focusable')) {
+    const modal = document.querySelector<HTMLElement>('[data-modal="true"]');
+    const outsideModal = modal !== null && (!active || !modal.contains(active));
+    if (outsideModal || !active || active === document.body || !document.body.contains(active) || !active.classList.contains('focusable')) {
       focusFirst();
     }
+  };
+
+  const onMouseOver = (e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    const el = target?.closest?.('.focusable') as HTMLElement | null;
+    if (!el || el.hasAttribute('disabled')) return;
+    const modal = document.querySelector<HTMLElement>('[data-modal="true"]');
+    if (modal && !modal.contains(el)) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active.tagName === 'INPUT') return;
+    if (active !== el) el.focus({ preventScroll: true });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -130,14 +147,15 @@ export function installRemoteNav(): () => void {
     // The remote's Return / Back key (Samsung's or LG's; see platform.ts).
     if (isBackKey(e)) {
       e.preventDefault();
-      // A screen that closes on Back (Now Playing) cancels this event; only otherwise does the app exit.
-      const closedSomething = !window.dispatchEvent(new CustomEvent('sonora-back', { cancelable: true }));
+      // A screen or dialog that handles Back cancels this event; only otherwise does the app exit.
+      const closedSomething = !window.dispatchEvent(new CustomEvent('ondelo-back', { cancelable: true }));
       if (closedSomething) return;
       exitApp();
     }
   };
 
   window.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('mouseover', onMouseOver, true);
 
   const observer = new MutationObserver(() => {
     requestAnimationFrame(ensureFocus);
@@ -148,6 +166,7 @@ export function installRemoteNav(): () => void {
 
   return () => {
     window.removeEventListener('keydown', onKeyDown, true);
+    document.removeEventListener('mouseover', onMouseOver, true);
     observer.disconnect();
   };
 }

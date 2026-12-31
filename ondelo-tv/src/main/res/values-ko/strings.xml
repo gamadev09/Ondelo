@@ -19,4 +19,7 @@
     <string name="tv_loading">불러오는 중...</string>
     <string name="tv_looking_lyrics">가사를 찾는 중...</string>
     <string name="tv_no_lyrics">이 곡의 가사가 없습니다</string>
+    <string name="tv_dynamic_blur">다이내믹 블러</string>
+    <string name="tv_on">켜짐</string>
+    <string name="tv_off">꺼짐</string>
 </resources>

@@ -1,14 +1,17 @@
 {
-  "id": "com.gamadev009.ondelo",
+  "id": "com.gamadev09.ondelo",
   "version": "1.0.0",
-  "vendor": "gamadev009",
+  "vendor": "gamadev09",
   "type": "web",
   "main": "index.html",
   "title": "Ondelo",
+  "appDescription": "Minimalist music and synced lyrics cast receiver",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
   "iconColor": "#000000",
   "bgColor": "#000000",
+  "splashBackground": "splash.png",
+  "handlesRelaunch": false,
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true
 }

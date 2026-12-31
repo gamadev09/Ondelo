@@ -1,0 +1,24 @@
+[package]
+name = "ondelo-installer"
+version = "1.0.0"
+edition = "2021"
+description = "Custom macOS-style Windows installer for Ondelo Desktop"
+
+[dependencies]
+tao = "0.32"
+wry = "0.50"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.15"
+winreg = "0.55"
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Console"] }
+
+[build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -69,11 +69,24 @@ private const val FPS = 30
  * ffmpeg decodes the loop as it's shown, into two frames used in turn, so a clip of any length takes the same memory.
  */
 @Composable
-internal fun rememberClipFrame(url: String?, width: Int, height: Int, playing: Boolean): ImageBitmap? {
-    var frame by remember(url) { mutableStateOf<ImageBitmap?>(null) }
+internal fun rememberClipFrame(url: String?, width: Int, height: Int, playing: Boolean): ImageBitmap? =
+    rememberClipFrameState(url, width, height, playing).value
+
+/**
+ * State-backed variant of [rememberClipFrame] so callers can pass the [androidx.compose.runtime.State]
+ * down without recomposing the whole window 30 times per second on every decoded frame.
+ */
+@Composable
+internal fun rememberClipFrameState(
+    url: String?,
+    width: Int,
+    height: Int,
+    playing: Boolean,
+): androidx.compose.runtime.State<ImageBitmap?> {
+    val frame = remember(url) { mutableStateOf<ImageBitmap?>(null) }
     var decoder by remember(url) { mutableStateOf<Process?>(null) }
     val moving by rememberUpdatedState(playing)
-    if (url == null) return null
+    if (url == null) return frame
 
     // A blocked read only ends with the process it reads from.
     DisposableEffect(url) { onDispose { decoder?.destroyForcibly() } }
@@ -90,7 +103,7 @@ internal fun rememberClipFrame(url: String?, width: Int, height: Int, playing: B
                 var turn = 0
                 var due = System.nanoTime()
                 while (isActive) {
-                    if (!moving && frame != null) {
+                    if (!moving && frame.value != null) {
                         delay(80)
                         due = System.nanoTime()
                         continue
@@ -102,7 +115,7 @@ internal fun rememberClipFrame(url: String?, width: Int, height: Int, playing: B
                     // "Failed to Image::makeFromBitmap" and took the window down.
                     withContext(Dispatchers.Main) {
                         next.installPixels(info, pixels, width * 4)
-                        frame = next.asComposeImageBitmap()
+                        frame.value = next.asComposeImageBitmap()
                     }
                     due = maxOf(due + 1_000_000_000L / FPS, System.nanoTime() - 200_000_000L)
                     delay(((due - System.nanoTime()) / 1_000_000L).coerceAtLeast(0))

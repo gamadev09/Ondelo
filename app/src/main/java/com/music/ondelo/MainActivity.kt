@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -265,6 +266,8 @@ import com.music.ondelo.ui.components.FloatingBarsTapGuard
 import com.music.ondelo.ui.components.BottomTab
 import com.music.ondelo.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.ondelo.ui.components.FloatingBottomBar
+import com.music.ondelo.ui.components.chromeGlassSurface
+import com.music.ondelo.ui.components.floatingBarInsets
 import com.music.ondelo.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.ondelo.ui.components.FrostedTopBar
 import com.music.ondelo.ui.components.LastfmLoginAlert
@@ -584,13 +587,9 @@ private fun BitChordApp(
     // solid (see [Modifier.liquidGlass]) and the whole-page layer recording
     // below goes with them, which is the part that costs a draw pass.
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
-    // What folds [GlassNavBar] between its expanded and inline shapes. Held here
-    // rather than inside the bar because the page's scroll is what drives it,
-    // and the page is a sibling of the bar rather than a child.
-    val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var exploreSubTab by rememberSaveable { mutableIntStateOf(0) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_SEARCH) viewModel.onSearchShown()
@@ -2497,9 +2496,10 @@ private fun BitChordApp(
     // under the status bar inset, and that inset varies by device and by window,
     // so a fixed number only ever lines up on the one device it was picked on.
     // See [topBarContentPadding].
+    val bottomBarInset = floatingBarInsets.asPaddingValues().calculateBottomPadding()
     val listPadding = PaddingValues(
         top = topBarContentPadding(),
-        bottom = if (player.song != null) 210.dp else 140.dp,
+        bottom = (if (player.song != null) 195.dp else 125.dp) + bottomBarInset,
     )
 
     // What colour the page currently under the bars is. The fades either end
@@ -2676,13 +2676,24 @@ private fun BitChordApp(
             // The service owns both the queue and the Shuffle state. Keeping
             // the toggle on that side prevents the UI from changing the icon
             // before its asynchronous reorder command has actually landed.
-            onToggleShuffle = { controller?.toggleShuffle() },
+            onToggleShuffle = {
+                controller?.let { c ->
+                    if (!shuffleEnabled && c.repeatMode == Player.REPEAT_MODE_ONE) {
+                        AppSettings.setRepeatMode(Player.REPEAT_MODE_OFF)
+                        c.repeatMode = Player.REPEAT_MODE_OFF
+                    }
+                    c.toggleShuffle()
+                }
+            },
             onCycleRepeat = {
                 controller?.let {
                     val next = when (it.repeatMode) {
                         Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                         Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                         else -> Player.REPEAT_MODE_OFF
+                    }
+                    if (next == Player.REPEAT_MODE_ONE && shuffleEnabled) {
+                        it.toggleShuffle()
                     }
                     // Persist the new repeat mode so it survives app restarts.
                     AppSettings.setRepeatMode(next)
@@ -2758,7 +2769,7 @@ private fun BitChordApp(
                 songMenuOrigin = null
                 songMenuAnchor = MenuAnchor.consume()
                 songActions = queueSong
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (isGlassSupported() && !AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
             },
             // The enriched copy, not player.song — otherwise the menu
             // hides the album and artist rows even once their browse
@@ -2771,7 +2782,7 @@ private fun BitChordApp(
                 songActions = song
                 // Taken on the frame the menu opens on, which is long anyway,
                 // rather than on one of its spring's.
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (isGlassSupported() && !AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
             },
             // Pushed over whatever page is under the player, so back from it
             // returns there.
@@ -3013,10 +3024,6 @@ private fun BitChordApp(
                                             Modifier
                                         },
                                     )
-                                    // Every page's scroll passes through here, so
-                                    // the glass bar collapses on all of them
-                                    // without each one having to know about it.
-                                    .nestedScroll(navBarScroll)
                             } else {
                                 Modifier
                             },
@@ -3587,7 +3594,6 @@ private fun BitChordApp(
                                 },
                             )
                             TAB_EXPLORE -> {
-                                var exploreSubTab by rememberSaveable { mutableIntStateOf(0) }
                                 LaunchedEffect(exploreSubTab) {
                                     if (exploreSubTab != 0) {
                                         viewModel.loadMixes()
@@ -3647,48 +3653,6 @@ private fun BitChordApp(
                                             pullState = mixesPull,
                                             contentPadding = subContentPadding,
                                         )
-                                    }
-                                    val pillShape = RoundedCornerShape(percent = 50)
-                                    Row(
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            .statusBarsPadding()
-                                            .padding(top = 8.dp, start = 16.dp, end = 16.dp)
-                                            .clip(pillShape)
-                                            .then(
-                                                if (reduceDynamicBlur) {
-                                                    Modifier.background(MaterialTheme.colorScheme.surface)
-                                                } else {
-                                                    Modifier.optimizedHazeEffect(
-                                                        state = hazeState,
-                                                        style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
-                                                    )
-                                                },
-                                            )
-                                            .border(1.dp, Color.White.copy(alpha = 0.18f), pillShape)
-                                            .padding(4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        subTabs.forEachIndexed { idx, label ->
-                                            val selected = idx == exploreSubTab
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(pillShape)
-                                                    .background(
-                                                        if (selected) Color.White.copy(alpha = 0.18f) else Color.Transparent,
-                                                    )
-                                                    .clickable { exploreSubTab = idx }
-                                                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    text = label,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.72f),
-                                                )
-                                            }
-                                        }
                                     }
                                 }
                             }
@@ -4028,34 +3992,17 @@ private fun BitChordApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
-                    BottomFadeScrim(
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                } else {
-                    TopFadeBlur(
-                        hazeState = hazeState,
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                }
-                // Solid-to-transparent status-bar guard so scrolled page titles never bleed into the clock.
+                // Single smooth top fade scrim (replaces the previous double-stacked ~200dp fade).
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(topBarHeight() + 6.dp)
+                        .height(topBarHeight() + 18.dp)
                         .graphicsLayer { alpha = topFadeAlpha }
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0f to chromePageColor,
-                                0.55f to chromePageColor.copy(alpha = 0.82f),
+                                0f to chromePageColor.copy(alpha = 0.90f),
+                                0.58f to chromePageColor.copy(alpha = 0.62f),
                                 1f to Color.Transparent,
                             ),
                         ),
@@ -4069,7 +4016,7 @@ private fun BitChordApp(
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
-                        AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
+                        AppRoute.AccountScrobbling -> stringResource(R.string.account_integrations)
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
@@ -4253,31 +4200,12 @@ private fun BitChordApp(
                             // the one thing a playlist or album card carries: a
                             // title.
                             if (route is AppRoute.LibraryShowAll) {
-                                Box {
-                                    IconButton(onClick = { librarySortMenuOpen = true }) {
-                                        Icon(
-                                            Icons.Rounded.Sort,
-                                            contentDescription = stringResource(R.string.sort_library),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                    com.music.ondelo.ui.components.FloatingCardMenu(
-                                        expanded = librarySortMenuOpen,
-                                        onDismissRequest = { librarySortMenuOpen = false },
-                                    ) {
-                                        LibrarySort.entries.forEach { option ->
-                                            DropdownMenuItem(
-                                                text = { Text(option.localizedLabel()) },
-                                                trailingIcon = if (option == librarySort) {
-                                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
-                                                } else null,
-                                                onClick = {
-                                                    AppSettings.setLibrarySort(option)
-                                                    librarySortMenuOpen = false
-                                                },
-                                            )
-                                        }
-                                    }
+                                IconButton(onClick = { librarySortMenuOpen = true }) {
+                                    Icon(
+                                        Icons.Rounded.Sort,
+                                        contentDescription = stringResource(R.string.sort_library),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
                             }
                             // Sort, only on an album or playlist page or a device
@@ -4405,6 +4333,52 @@ private fun BitChordApp(
                     },
                 )
 
+                // Explore New/Mixes pill outside hazeSource and above the top scrim.
+                if (selectedTab == TAB_EXPLORE && route == null && detail == null && selectedMoodGenre == null) {
+                    val subTabs = listOf("New", "Mixes")
+                    val pillShape = RoundedCornerShape(percent = 50)
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                            .chromeGlassSurface(
+                                shape = pillShape,
+                                hazeState = hazeState,
+                                reduceDynamicBlur = reduceDynamicBlur,
+                            )
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        subTabs.forEachIndexed { idx, label ->
+                            val selected = idx == exploreSubTab
+                            Box(
+                                modifier = Modifier
+                                    .clip(pillShape)
+                                    .background(
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                    )
+                                    .clickable { exploreSubTab = idx }
+                                    .padding(horizontal = 18.dp, vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = if (selected) 1f else 0.72f,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Drawn before the bars so their own glass reads on top of it.
                 BottomFadeScrim(
                     withMiniPlayer = player.song != null,
@@ -4469,7 +4443,7 @@ private fun BitChordApp(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    QueueActionNoticeHost(queueNotice)
+                    QueueActionNoticeHost(queueNotice, hazeState = hazeState)
                     player.song?.let { song ->
                         MiniPlayer(
                             song = song,
@@ -5059,7 +5033,7 @@ private fun BitChordApp(
                     }
                     Box(
                         when {
-                            reduceDynamicBlur -> Modifier
+                            reduceDynamicBlur || !isGlassSupported() -> Modifier
                             playerLiveCanvas -> Modifier.layerBackdrop(livePlayerBackdrop)
                             else -> Modifier.snapshotBackdropSource(playerBackdrop)
                         }.then(
@@ -5120,77 +5094,68 @@ private fun BitChordApp(
         }
 
         playbackFailureWarning?.let { warning ->
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning() },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                title = {
+            com.music.ondelo.ui.components.AlertScaffold(
+                hazeState = hazeState,
+                onDismiss = { com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning() },
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 19.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(
                         text = stringResource(R.string.playback_failure_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W600),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
                     )
-                },
-                text = {
                     Text(
                         text = stringResource(R.string.playback_failure_message, warning.providerName),
+                        modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
-                },
-                confirmButton = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(
-                            onClick = {
-                                com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
-                                dismissPlayer()
-                                navigator.push(AppRoute.Sources)
-                            },
-                        ) {
-                            Text(
-                                text = stringResource(R.string.playback_failure_manage_sources),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                        TextButton(
-                            onClick = {
-                                com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
-                                controller?.let { c ->
-                                    val targetId = warning.failedMediaId
-                                    if (targetId != null && c.currentMediaItem?.mediaId != targetId) {
-                                        for (i in 0 until c.mediaItemCount) {
-                                            if (c.getMediaItemAt(i).mediaId == targetId) {
-                                                c.seekTo(i, 0L)
-                                                break
-                                            }
-                                        }
+                }
+                com.music.ondelo.ui.components.AlertRule()
+                com.music.ondelo.ui.components.AlertAction(
+                    label = stringResource(R.string.playback_failure_try_again),
+                    emphasised = true,
+                    onClick = {
+                        com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
+                        controller?.let { c ->
+                            val targetId = warning.failedMediaId
+                            if (targetId != null && c.currentMediaItem?.mediaId != targetId) {
+                                for (i in 0 until c.mediaItemCount) {
+                                    if (c.getMediaItemAt(i).mediaId == targetId) {
+                                        c.seekTo(i, 0L)
+                                        break
                                     }
-                                    c.prepare()
-                                    c.play()
                                 }
-                            },
-                        ) {
-                            Text(
-                                text = stringResource(R.string.playback_failure_try_again),
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            )
+                            }
+                            c.prepare()
+                            c.play()
                         }
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
-                        },
-                    ) {
-                        Text(
-                            text = stringResource(R.string.close),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-            )
+                    },
+                )
+                com.music.ondelo.ui.components.AlertRule()
+                com.music.ondelo.ui.components.AlertAction(
+                    label = stringResource(R.string.playback_failure_manage_sources),
+                    emphasised = false,
+                    onClick = {
+                        com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning()
+                        dismissPlayer()
+                        navigator.push(AppRoute.Sources)
+                    },
+                )
+                com.music.ondelo.ui.components.AlertRule()
+                com.music.ondelo.ui.components.AlertAction(
+                    label = stringResource(R.string.close),
+                    emphasised = false,
+                    onClick = { com.music.ondelo.playback.PlaybackFailureMonitor.dismissWarning() },
+                )
+            }
         }
 
         queuePlaylistSongs?.let { targets ->
@@ -5816,6 +5781,25 @@ private fun BitChordApp(
             )
         }
 
+        if (librarySortMenuOpen) {
+            BackHandler { librarySortMenuOpen = false }
+            FrostedMenuPanel(
+                hazeState = hazeState,
+                onDismiss = { librarySortMenuOpen = false },
+            ) {
+                LibrarySort.entries.forEach { option ->
+                    FrostedMenuRow(
+                        label = option.localizedLabel(),
+                        checked = option == librarySort,
+                        onClick = {
+                            AppSettings.setLibrarySort(option)
+                            librarySortMenuOpen = false
+                        },
+                    )
+                }
+            }
+        }
+
         if (songSortMenuOpen) {
             BackHandler { songSortMenuOpen = false }
             FrostedSortMenu(
@@ -6344,7 +6328,7 @@ private fun FrostedMenuPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = MaterialTheme.shapes.extraLarge
+    val shape = RoundedCornerShape(28.dp)
     Box(
         Modifier
             .fillMaxSize()
@@ -6357,18 +6341,12 @@ private fun FrostedMenuPanel(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
             modifier = Modifier
-                .padding(top = 56.dp, end = 20.dp)
+                .padding(top = topBarHeight() + 4.dp, end = 20.dp)
                 .width(IntrinsicSize.Max)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
-                        )
-                    },
+                .chromeGlassSurface(
+                    shape = shape,
+                    hazeState = hazeState,
+                    reduceDynamicBlur = reduceDynamicBlur,
                 )
                 .clickable(onClick = {}),
         ) {

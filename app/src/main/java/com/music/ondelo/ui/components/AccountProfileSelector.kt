@@ -96,12 +96,12 @@ fun AccountProfileSelector(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
             modifier = Modifier
-                .padding(top = 56.dp, start = 20.dp, end = 20.dp)
+                .padding(top = topBarHeight() + 4.dp, start = 20.dp, end = 20.dp)
                 .fillMaxWidth()
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
+                        Modifier.background(glassSurfaceFallback())
                     } else {
                         Modifier.optimizedHazeEffect(
                             state = hazeState,
@@ -109,14 +109,7 @@ fun AccountProfileSelector(
                         )
                     },
                 )
-                // The same hairline the mini player and the nav bar wear.
-                .border(
-                    0.5.dp,
-                    // White on dark like the bars; a light surface has nothing
-                    // for a white hairline to show against.
-                    if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f),
-                    shape,
-                )
+                .border(GLASS_EDGE_WIDTH, glassEdgeColor(), shape)
                 .clickable(onClick = {}),
         ) {
             // Room under the last row to match the space between rows, so the

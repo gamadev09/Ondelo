@@ -3,6 +3,9 @@ package com.music.ondelo.desktop.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,7 +68,7 @@ internal fun ArtistPage(app: AppState, page: Page.Artist, padding: PaddingValues
 
     val list = rememberLazyListState()
     val bannerInView by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
-    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())) {
+    LazyColumn(Modifier.fillMaxSize().smoothWheelScroll(list), list, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())) {
         item(key = "banner") { Banner(app, name, artist, artist?.thumbnailUrl ?: page.thumbnailUrl, art, moving = bannerInView && !app.fullPlayer) }
         if (artist == null) {
             item { LoadingState() }
@@ -85,7 +88,7 @@ private fun Banner(app: AppState, name: String, artist: ArtistPage?, still: Stri
     Box(Modifier.fillMaxWidth().height(420.dp).background(Color(0xFF1A1A1C))) {
         val crop = Modifier.fillMaxSize()
         // From the top: cropped evenly, a tall photo loses the top of the head.
-        AsyncImage(artworkUrl(still, 1600), contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop)
+        AsyncImage(artworkUrl(still, 1600), contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop.reflectToSidebarEdge(artworkUrl(still, 64)))
         art?.photo?.let { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop) }
         rememberClipFrame(art?.video, 1280, 720, moving)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = crop) }
         Box(crop.background(Brush.verticalGradient(0f to Color(0x33000000), 0.45f to Color.Transparent, 1f to PageBackground)))
@@ -113,8 +116,17 @@ private fun String.withUnit(artist: ArtistPage): String =
 @Composable
 private fun About(text: String) {
     var expanded by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(ink(0.07f)).clickable { expanded = !expanded }.padding(14.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Gutter, vertical = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(ink(if (hovered) 0.11f else 0.07f))
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null) { expanded = !expanded }
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text("About", style = MaterialTheme.typography.titleSmall, color = Color.White)

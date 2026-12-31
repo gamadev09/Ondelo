@@ -158,9 +158,9 @@ object InnerTubeXResolver {
             json(Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true })
         }
         install(HttpTimeout) {
-            requestTimeoutMillis = 30_000
-            connectTimeoutMillis = 15_000
-            socketTimeoutMillis = 20_000
+            requestTimeoutMillis = 12_000
+            connectTimeoutMillis = 6_000
+            socketTimeoutMillis = 10_000
         }
         expectSuccess = false
     }
@@ -417,7 +417,7 @@ object InnerTubeXResolver {
     private const val PREMIUM_OPUS_KBPS = 256
     private const val EXCLUDE_MS = 10 * 60 * 1000L
     private const val MAX_REMEMBERED = 64
-    /** Off the cold-start path; the first tap on a track is rarely sooner. */
-    private const val WARM_DELAY_MS = 2_000L
+    /** Start warming almost immediately so InnerTubeX is hot before the first play click. */
+    private const val WARM_DELAY_MS = 200L
     private const val KEPT_PLAYERS = 3
 }

@@ -3,6 +3,7 @@ package com.music.ondelo.ui.components
 import com.music.ondelo.R
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
@@ -115,7 +116,7 @@ fun LyricsSourcesDialog(
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
+                        Modifier.background(glassSurfaceFallback())
                     } else {
                         Modifier.optimizedHazeEffect(
                             state = hazeState,
@@ -123,6 +124,7 @@ fun LyricsSourcesDialog(
                         )
                     },
                 )
+                .border(GLASS_EDGE_WIDTH, glassEdgeColor(), shape)
                 // Swallows the tap before it reaches the scrim behind, so
                 // touching the card itself never dismisses it.
                 .clickable(

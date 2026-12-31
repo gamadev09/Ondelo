@@ -974,4 +974,8 @@
     <string name="settings_favourite_genres">Favori türler</string>
     <string name="settings_favourite_genres_subtitle">Ana Sayfa ve Yeni sekmesini yerel olarak kişiselleştirmek için kullanılır</string>
     <string name="playlist_tile">Çalma listesi</string>
+    <string name="settings_storage_cache">Depolama ve önbellek</string>
+    <string name="settings_group_experience">Deneyim</string>
+    <string name="settings_group_library_storage">Kitaplık ve depolama</string>
+    <string name="settings_group_general">Genel</string>
 </resources>

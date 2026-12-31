@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo — Repeat / Shuffle / Autoplay Multi-Mode Button Proposals</title>
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --card: rgba(255, 255, 255, 0.05);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #ffffff;
+    --muted: rgba(255, 255, 255, 0.65);
+    --glass: rgba(255, 255, 255, 0.14);
+    --glass-active: rgba(255, 255, 255, 0.26);
+    --rim: rgba(255, 255, 255, 0.22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #3d2c1e 0%, #141216 45%, #09090b 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 36px 28px 64px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.4px; margin-bottom: 6px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; line-height: 1.5; }
+
+  /* Interactive simulator bar */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: rgba(22, 22, 26, 0.72);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 8px; }
+  .ctrl-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-right: 4px; }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,0.16); }
+  .btn.active { background: #fff; color: #000; border-color: #fff; }
+  .rule-note {
+    margin-left: auto;
+    font-size: 12px;
+    color: #ffd599;
+    background: rgba(255, 213, 153, 0.10);
+    border: 1px solid rgba(255, 213, 153, 0.25);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+
+  /* Grid of proposals */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    border-radius: 20px;
+    background: rgba(20, 20, 24, 0.65);
+    border: 1px solid var(--border);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .card h2 { font-size: 17px; font-weight: 700; }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.88);
+  }
+  .tag.rec { background: rgba(120, 220, 160, 0.18); color: #9cf2be; border: 1px solid rgba(120, 220, 160, 0.35); }
+  .desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* Mock deck preview */
+  .preview {
+    border-radius: 16px;
+    padding: 24px 20px;
+    background: linear-gradient(135deg, #6e5c49 0%, #4b3d33 55%, #2b2420 100%);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .transport { display: flex; align-items: center; gap: 24px; opacity: 0.92; }
+  .icon-btn {
+    width: 36px; height: 36px;
+    border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.75);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(.2,.8,.2,1);
+    position: relative;
+  }
+  .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Proposal A: Expanding Glass Pill */
+  .prop-a {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--glass);
+    border: 1px solid var(--rim);
+    backdrop-filter: blur(16px);
+    color: #fff;
+    transition: all 0.22s cubic-bezier(.2,.8,.2,1);
+  }
+  .prop-a.off { background: transparent; border-color: transparent; color: rgba(255,255,255,0.62); }
+  .prop-a.multi { padding: 0 12px; background: var(--glass-active); border-color: rgba(255,255,255,0.34); }
+  .prop-a svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .prop-a .sep { width: 1px; height: 12px; background: rgba(255,255,255,0.24); }
+
+  /* Proposal B: Fixed Circle + Corner Badge */
+  .prop-b {
+    width: 36px; height: 36px;
+    border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--glass);
+    border: 1px solid var(--rim);
+    backdrop-filter: blur(16px);
+    color: #fff;
+    position: relative;
+  }
+  .prop-b.off { background: transparent; border-color: transparent; color: rgba(255,255,255,0.62); }
+  .prop-b svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .prop-b .badge {
+    position: absolute;
+    top: -6px; right: -7px;
+    width: 20px; height: 20px;
+    border-radius: 999px;
+    background: rgba(24, 24, 28, 0.85);
+    border: 1px solid rgba(255,255,255,0.32);
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .prop-b .badge svg { width: 11px; height: 11px; }
+
+  /* Proposal C: Twin Split Pill */
+  .prop-c {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid var(--rim);
+    backdrop-filter: blur(16px);
+  }
+  .prop-c .seg {
+    width: 30px; height: 30px;
+    border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.55);
+    transition: all 0.16s ease;
+  }
+  .prop-c .seg.on {
+    background: rgba(255,255,255,0.24);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22);
+  }
+  .prop-c svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Proposal D: Compact Dual-Icon Circle */
+  .prop-d {
+    width: 40px; height: 40px;
+    border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 2px;
+    background: var(--glass);
+    border: 1px solid var(--rim);
+    backdrop-filter: blur(16px);
+    color: #fff;
+  }
+  .prop-d.off { background: transparent; border-color: transparent; color: rgba(255,255,255,0.62); }
+  .prop-d svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .prop-d.multi svg { width: 14px; height: 14px; }
+
+  .state-readout { font-size: 12px; color: var(--muted); }
+  .state-readout strong { color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Playback Mode Button — Multi-Mode Proposals</h1>
+  <p class="subtitle">
+    Rule enforced: <strong>Repeat One</strong> is mutually exclusive with <strong>Shuffle</strong> (enabling Repeat One turns Shuffle off; enabling Shuffle turns Repeat One off).
+    When <strong>2 modes</strong> are active together (e.g., <em>Shuffle + Repeat All</em> or <em>Shuffle + Autoplay</em>), the button surfaces both active modes clearly.
+  </p>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Repeat</span>
+      <button class="btn" id="rep-off" onclick="setRepeat('off')">Off</button>
+      <button class="btn" id="rep-all" onclick="setRepeat('all')">All</button>
+      <button class="btn" id="rep-one" onclick="setRepeat('one')">One</button>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Modes</span>
+      <button class="btn" id="tog-shuffle" onclick="toggleShuffle()">Shuffle</button>
+      <button class="btn" id="tog-auto" onclick="toggleAutoplay()">Autoplay</button>
+    </div>
+    <span class="rule-note" id="rule-note">Try toggling Repeat One vs Shuffle!</span>
+  </div>
+
+  <div class="grid">
+    <!-- Proposal A -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Proposal A — Expanding Frosted Pill</h2>
+        <span class="tag rec">Recommended</span>
+      </div>
+      <p class="desc">
+        Stays a clean circular glass disc when 0 or 1 mode is active. When 2 modes are enabled (e.g. Shuffle + Repeat All or Shuffle + Autoplay), it smoothly expands into a frosted glass pill displaying <strong>both icons side-by-side</strong> with a subtle hairline divider.
+      </p>
+      <div class="preview">
+        <span class="icon-btn" title="AirPlay"><svg viewBox="0 0 24 24"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg></span>
+        <div class="transport">
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></span>
+        </div>
+        <div id="slot-a"></div>
+      </div>
+      <div class="state-readout">Active: <strong class="active-text"></strong></div>
+    </div>
+
+    <!-- Proposal B -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Proposal B — Fixed Circle + Corner Badge</h2>
+        <span class="tag">Zero Layout Shift</span>
+      </div>
+      <p class="desc">
+        Keeps the exact circular disc width at all times. Shows the primary mode in the center and places the second active mode in a crisp dark-frosted mini-badge on the top-right corner.
+      </p>
+      <div class="preview">
+        <span class="icon-btn"><svg viewBox="0 0 24 24"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg></span>
+        <div class="transport">
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></span>
+        </div>
+        <div id="slot-b"></div>
+      </div>
+      <div class="state-readout">Active: <strong class="active-text"></strong></div>
+    </div>
+
+    <!-- Proposal C -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Proposal C — Twin Segmented Pill</h2>
+        <span class="tag">Direct 1-Click</span>
+      </div>
+      <p class="desc">
+        Always shows two compact segments inside one frosted pill: <strong>Shuffle</strong> on the left and <strong>Repeat / Autoplay</strong> on the right. Each lights up independently when enabled.
+      </p>
+      <div class="preview">
+        <span class="icon-btn"><svg viewBox="0 0 24 24"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg></span>
+        <div class="transport">
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></span>
+        </div>
+        <div id="slot-c"></div>
+      </div>
+      <div class="state-readout">Active: <strong class="active-text"></strong></div>
+    </div>
+
+    <!-- Proposal D -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Proposal D — Compact Dual-Icon Circle</h2>
+        <span class="tag">Minimal</span>
+      </div>
+      <p class="desc">
+        Stays a single 40px circular glass disc; when 2 modes are active, both icons scale down slightly to sit side-by-side inside the circle.
+      </p>
+      <div class="preview">
+        <span class="icon-btn"><svg viewBox="0 0 24 24"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg></span>
+        <div class="transport">
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></span>
+          <span class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></span>
+        </div>
+        <div id="slot-d"></div>
+      </div>
+      <div class="state-readout">Active: <strong class="active-text"></strong></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  repeat: `<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+  repeatOne: `<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><text x="12" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none">1</text></svg>`,
+  shuffle: `<svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
+  autoplay: `<svg viewBox="0 0 24 24"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg>`,
+};
+
+let state = { repeat: 'all', shuffle: true, autoplay: false };
+
+function setRepeat(mode) {
+  state.repeat = mode;
+  if (mode === 'one' && state.shuffle) {
+    state.shuffle = false;
+    document.getElementById('rule-note').textContent = 'Repeat One turned Shuffle off automatically.';
+  } else {
+    document.getElementById('rule-note').textContent = 'Repeat One and Shuffle are mutually exclusive.';
+  }
+  render();
+}
+
+function toggleShuffle() {
+  state.shuffle = !state.shuffle;
+  if (state.shuffle && state.repeat === 'one') {
+    state.repeat = 'off';
+    document.getElementById('rule-note').textContent = 'Shuffle turned Repeat One off automatically.';
+  }
+  render();
+}
+
+function toggleAutoplay() {
+  state.autoplay = !state.autoplay;
+  render();
+}
+
+function activeModes() {
+  const list = [];
+  if (state.shuffle) list.push({ key: 'shuffle', label: 'Shuffle', icon: ICONS.shuffle });
+  if (state.repeat === 'one') list.push({ key: 'repeatOne', label: 'Repeat One', icon: ICONS.repeatOne });
+  else if (state.repeat === 'all') list.push({ key: 'repeat', label: 'Repeat All', icon: ICONS.repeat });
+  if (state.autoplay && state.repeat !== 'one') list.push({ key: 'autoplay', label: 'Autoplay', icon: ICONS.autoplay });
+  return list.slice(0, 2);
+}
+
+function render() {
+  document.getElementById('rep-off').classList.toggle('active', state.repeat === 'off');
+  document.getElementById('rep-all').classList.toggle('active', state.repeat === 'all');
+  document.getElementById('rep-one').classList.toggle('active', state.repeat === 'one');
+  document.getElementById('tog-shuffle').classList.toggle('active', state.shuffle);
+  document.getElementById('tog-auto').classList.toggle('active', state.autoplay);
+
+  const modes = activeModes();
+  const summary = modes.length ? modes.map(m => m.label).join(' + ') : 'None (Off)';
+  document.querySelectorAll('.active-text').forEach(el => el.textContent = summary);
+
+  // Proposal A
+  const slotA = document.getElementById('slot-a');
+  if (modes.length === 0) {
+    slotA.innerHTML = `<div class="prop-a off">${ICONS.repeat}</div>`;
+  } else if (modes.length === 1) {
+    slotA.innerHTML = `<div class="prop-a">${modes[0].icon}</div>`;
+  } else {
+    slotA.innerHTML = `<div class="prop-a multi">${modes[0].icon}<span class="sep"></span>${modes[1].icon}</div>`;
+  }
+
+  // Proposal B
+  const slotB = document.getElementById('slot-b');
+  if (modes.length === 0) {
+    slotB.innerHTML = `<div class="prop-b off">${ICONS.repeat}</div>`;
+  } else if (modes.length === 1) {
+    slotB.innerHTML = `<div class="prop-b">${modes[0].icon}</div>`;
+  } else {
+    slotB.innerHTML = `<div class="prop-b">${modes[0].icon}<span class="badge">${modes[1].icon}</span></div>`;
+  }
+
+  // Proposal C
+  const slotC = document.getElementById('slot-c');
+  const rightIcon = state.repeat === 'one' ? ICONS.repeatOne : state.repeat === 'all' ? ICONS.repeat : ICONS.autoplay;
+  const rightOn = state.repeat !== 'off' || state.autoplay;
+  slotC.innerHTML = `<div class="prop-c">
+    <span class="seg ${state.shuffle ? 'on' : ''}">${ICONS.shuffle}</span>
+    <span class="seg ${rightOn ? 'on' : ''}">${rightIcon}</span>
+  </div>`;
+
+  // Proposal D
+  const slotD = document.getElementById('slot-d');
+  if (modes.length === 0) {
+    slotD.innerHTML = `<div class="prop-d off">${ICONS.repeat}</div>`;
+  } else if (modes.length === 1) {
+    slotD.innerHTML = `<div class="prop-d">${modes[0].icon}</div>`;
+  } else {
+    slotD.innerHTML = `<div class="prop-d multi">${modes[0].icon}${modes[1].icon}</div>`;
+  }
+}
+
+render();
+</script>
+</body>
+</html>

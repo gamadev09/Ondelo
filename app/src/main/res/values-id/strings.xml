@@ -978,4 +978,8 @@
     <string name="settings_favourite_genres">Genre favorit</string>
     <string name="settings_favourite_genres_subtitle">Digunakan secara lokal untuk mempersonalisasi Beranda dan Baru</string>
     <string name="playlist_tile">Playlist</string>
+    <string name="settings_storage_cache">Penyimpanan &amp; cache</string>
+    <string name="settings_group_experience">Pengalaman</string>
+    <string name="settings_group_library_storage">Pustaka &amp; penyimpanan</string>
+    <string name="settings_group_general">Umum</string>
 </resources>

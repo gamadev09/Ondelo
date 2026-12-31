@@ -1,4 +1,4 @@
-﻿import { loadSettings } from './backend/storage';
+import { loadSettings } from './backend/storage';
 
 /** Ondelo TV's languages, each named in itself for the Language setting. */
 export const LANGUAGES = [
@@ -46,7 +46,18 @@ type Key =
   | 'previous'
   | 'play'
   | 'pause'
-  | 'next';
+  | 'next'
+  | 'dynamicBlur'
+  | 'dynamicBlurBlurb'
+  | 'on'
+  | 'off'
+  | 'exitTitle'
+  | 'exitMsg'
+  | 'exit'
+  | 'cancel'
+  | 'networkDisconnectedTitle'
+  | 'networkDisconnectedMsg'
+  | 'retry';
 
 const STRINGS: Record<LanguageCode, Record<Key, string>> = {
   en: {
@@ -78,6 +89,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'Play',
     pause: 'Pause',
     next: 'Next',
+    dynamicBlur: 'Dynamic Blur',
+    dynamicBlurBlurb: 'Shifts the blurred backdrop live with animated album artwork (Full mode).',
+    on: 'On',
+    off: 'Off',
+    exitTitle: 'Exit Ondelo?',
+    exitMsg: 'Are you sure you want to close Ondelo on this TV?',
+    exit: 'Exit',
+    cancel: 'Cancel',
+    networkDisconnectedTitle: 'Network disconnected',
+    networkDisconnectedMsg: 'Check your TV network connection. Ondelo will reconnect automatically when you are back online.',
+    retry: 'Retry',
   },
   es: {
     waitTitle: 'Esperando transmisión',
@@ -108,6 +130,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'Reproducir',
     pause: 'Pausa',
     next: 'Siguiente',
+    dynamicBlur: 'Desenfoque dinámico',
+    dynamicBlurBlurb: 'Actualiza el fondo difuminado en vivo con la portada animada del álbum (modo Completa).',
+    on: 'Activado',
+    off: 'Desactivado',
+    exitTitle: '¿Salir de Ondelo?',
+    exitMsg: '¿Seguro que quieres cerrar Ondelo en este televisor?',
+    exit: 'Salir',
+    cancel: 'Cancelar',
+    networkDisconnectedTitle: 'Red desconectada',
+    networkDisconnectedMsg: 'Revisa la conexión de red de tu televisor. Ondelo se reconectará automáticamente al volver en línea.',
+    retry: 'Reintentar',
   },
   pt: {
     waitTitle: 'Aguardando transmissão',
@@ -138,6 +171,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'Reproduzir',
     pause: 'Pausar',
     next: 'Próxima',
+    dynamicBlur: 'Desfoque dinâmico',
+    dynamicBlurBlurb: 'Altera o fundo desfocado ao vivo com a capa animada do álbum (modo Completa).',
+    on: 'Ligado',
+    off: 'Desligado',
+    exitTitle: 'Sair do Ondelo?',
+    exitMsg: 'Tem certeza de que deseja fechar o Ondelo nesta TV?',
+    exit: 'Sair',
+    cancel: 'Cancelar',
+    networkDisconnectedTitle: 'Rede desconectada',
+    networkDisconnectedMsg: 'Verifique a conexão de rede da sua TV. O Ondelo será reconectado automaticamente quando voltar.',
+    retry: 'Tentar novamente',
   },
   fr: {
     waitTitle: 'En attente de diffusion',
@@ -168,6 +212,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'Lecture',
     pause: 'Pause',
     next: 'Suivant',
+    dynamicBlur: 'Flou dynamique',
+    dynamicBlurBlurb: 'Fait évoluer l’arrière-plan flouté en direct avec la pochette animée (mode Complète).',
+    on: 'Activé',
+    off: 'Désactivé',
+    exitTitle: 'Quitter Ondelo ?',
+    exitMsg: 'Voulez-vous vraiment fermer Ondelo sur ce téléviseur ?',
+    exit: 'Quitter',
+    cancel: 'Annuler',
+    networkDisconnectedTitle: 'Réseau déconnecté',
+    networkDisconnectedMsg: 'Vérifiez la connexion réseau de votre téléviseur. Ondelo se reconnectera automatiquement dès le retour de la connexion.',
+    retry: 'Réessayer',
   },
   de: {
     waitTitle: 'Warten auf Übertragung',
@@ -198,6 +253,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'Wiedergabe',
     pause: 'Pause',
     next: 'Weiter',
+    dynamicBlur: 'Dynamische Unschärfe',
+    dynamicBlurBlurb: 'Bewegt den unscharfen Hintergrund live mit animierten Albumcovern (Modus „Voll“).',
+    on: 'Ein',
+    off: 'Aus',
+    exitTitle: 'Ondelo beenden?',
+    exitMsg: 'Möchtest du Ondelo auf diesem Fernseher wirklich schließen?',
+    exit: 'Beenden',
+    cancel: 'Abbrechen',
+    networkDisconnectedTitle: 'Netzwerk getrennt',
+    networkDisconnectedMsg: 'Überprüfe die Netzwerkverbindung deines Fernsehers. Ondelo verbindet sich automatisch wieder, sobald die Verbindung steht.',
+    retry: 'Erneut versuchen',
   },
   it: {
     waitTitle: 'In attesa di trasmissione',
@@ -228,6 +294,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'Riproduci',
     pause: 'Pausa',
     next: 'Successivo',
+    dynamicBlur: 'Sfocatura dinamica',
+    dynamicBlurBlurb: 'Anima lo sfondo sfocato dal vivo insieme alla copertina animata (modalità Completa).',
+    on: 'Attivo',
+    off: 'Disattivo',
+    exitTitle: 'Uscire da Ondelo?',
+    exitMsg: 'Vuoi davvero chiudere Ondelo su questa TV?',
+    exit: 'Esci',
+    cancel: 'Annulla',
+    networkDisconnectedTitle: 'Rete disconnessa',
+    networkDisconnectedMsg: 'Controlla la connessione di rete della TV. Ondelo si riconnetterà automaticamente al ripristino.',
+    retry: 'Riprova',
   },
   ru: {
     waitTitle: 'Ожидание трансляции',
@@ -258,6 +335,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'Играть',
     pause: 'Пауза',
     next: 'Далее',
+    dynamicBlur: 'Динамическое размытие',
+    dynamicBlurBlurb: 'Меняет размытый фон в реальном времени вместе с анимированной обложкой (полный режим).',
+    on: 'Вкл.',
+    off: 'Выкл.',
+    exitTitle: 'Выйти из Ondelo?',
+    exitMsg: 'Вы действительно хотите закрыть Ondelo на этом телевизоре?',
+    exit: 'Выйти',
+    cancel: 'Отмена',
+    networkDisconnectedTitle: 'Сеть отключена',
+    networkDisconnectedMsg: 'Проверьте сетевое подключение телевизора. Ondelo переподключится автоматически, когда связь вернётся.',
+    retry: 'Повторить',
   },
   ja: {
     waitTitle: 'キャストを待っています',
@@ -288,11 +376,22 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: '再生',
     pause: '一時停止',
     next: '次へ',
+    dynamicBlur: 'ダイナミックぼかし',
+    dynamicBlurBlurb: 'アニメーションカバーに合わせてぼかし背景をリアルタイムに変化させます（高品質モード）。',
+    on: 'オン',
+    off: 'オフ',
+    exitTitle: 'Ondelo を終了しますか？',
+    exitMsg: 'このテレビで Ondelo を閉じてもよろしいですか？',
+    exit: '終了',
+    cancel: 'キャンセル',
+    networkDisconnectedTitle: 'ネットワークが切断されました',
+    networkDisconnectedMsg: 'テレビのネットワーク接続を確認してください。接続が復旧すると Ondelo は自動的に再接続します。',
+    retry: '再試行',
   },
   ko: {
     waitTitle: '캐스트 대기 중',
-    waitMsg: '기기의 Sonora에서 캐스트 버튼을 열고 {name}을(를) 선택하세요.',
-    searching: 'Wi-Fi에서 Sonora를 찾는 중…',
+    waitMsg: '기기의 Ondelo에서 캐스트 버튼을 열고 {name}을(를) 선택하세요.',
+    searching: 'Wi-Fi에서 Ondelo를 찾는 중…',
     connectedTo: '{names}에서 캐스트할 수 있습니다',
     settings: '설정',
     settingsBlurb: '이 TV의 Ondelo 가사, 이름 및 언어.',
@@ -303,7 +402,7 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     tvName: 'TV 이름',
     tvNameBlurb: '휴대폰과 컴퓨터의 캐스트 버튼에 표시되는 이 TV의 이름입니다.',
     language: '언어',
-    languageBlurb: '이 TV에서 사용할 Sonora의 언어.',
+    languageBlurb: '이 TV에서 사용할 Ondelo의 언어.',
     look: '화면 품질',
     lookBlurb: '전체는 흐린 배경, 단어별 강조, 움직이는 커버를 추가합니다. 가벼움은 오래된 TV에서도 가사를 부드럽게 유지합니다. 자동은 이 TV에 맞게 선택합니다.',
     lookFull: '전체',
@@ -318,6 +417,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: '재생',
     pause: '일시 정지',
     next: '다음',
+    dynamicBlur: '다이내믹 블러',
+    dynamicBlurBlurb: '움직이는 앨범 아트워크에 맞춰 흐린 배경을 실시간으로 변경합니다(전체 모드).',
+    on: '켜짐',
+    off: '꺼짐',
+    exitTitle: 'Ondelo를 종료할까요?',
+    exitMsg: '이 TV에서 Ondelo를 닫으시겠습니까?',
+    exit: '종료',
+    cancel: '취소',
+    networkDisconnectedTitle: '네트워크 연결이 끊어졌습니다',
+    networkDisconnectedMsg: 'TV의 네트워크 연결을 확인하세요. 다시 연결되면 Ondelo가 자동으로 재연결됩니다.',
+    retry: '다시 시도',
   },
   zh: {
     waitTitle: '等待投放',
@@ -348,6 +458,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: '播放',
     pause: '暂停',
     next: '下一首',
+    dynamicBlur: '动态模糊',
+    dynamicBlurBlurb: '随动态专辑封面实时变化模糊背景（完整模式）。',
+    on: '开',
+    off: '关',
+    exitTitle: '退出 Ondelo？',
+    exitMsg: '确定要在此电视上关闭 Ondelo 吗？',
+    exit: '退出',
+    cancel: '取消',
+    networkDisconnectedTitle: '网络已断开',
+    networkDisconnectedMsg: '请检查电视的网络连接。恢复联网后 Ondelo 将自动重连。',
+    retry: '重试',
   },
   hi: {
     waitTitle: 'कास्ट की प्रतीक्षा है',
@@ -378,6 +499,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'चलाएँ',
     pause: 'रोकें',
     next: 'अगला',
+    dynamicBlur: 'डायनेमिक ब्लर',
+    dynamicBlurBlurb: 'एनिमेटेड एल्बम आर्टवर्क के साथ धुंधली पृष्ठभूमि को लाइव बदलता है (पूर्ण मोड)।',
+    on: 'चालू',
+    off: 'बंद',
+    exitTitle: 'Ondelo से बाहर निकलें?',
+    exitMsg: 'क्या आप वाकई इस टीवी पर Ondelo बंद करना चाहते हैं?',
+    exit: 'बाहर निकलें',
+    cancel: 'रद्द करें',
+    networkDisconnectedTitle: 'नेटवर्क डिस्कनेक्ट हो गया',
+    networkDisconnectedMsg: 'अपने टीवी का नेटवर्क कनेक्शन जाँचें। ऑनलाइन आने पर Ondelo अपने आप फिर से जुड़ जाएगा।',
+    retry: 'फिर प्रयास करें',
   },
   ar: {
     waitTitle: 'في انتظار البث',
@@ -408,6 +540,17 @@ const STRINGS: Record<LanguageCode, Record<Key, string>> = {
     play: 'تشغيل',
     pause: 'إيقاف مؤقت',
     next: 'التالي',
+    dynamicBlur: 'تمويه ديناميكي',
+    dynamicBlurBlurb: 'يغيّر الخلفية المموهة مباشرة مع غلاف الألبوم المتحرك (الوضع الكامل).',
+    on: 'تشغيل',
+    off: 'إيقاف',
+    exitTitle: 'الخروج من Ondelo؟',
+    exitMsg: 'هل تريد بالتأكيد إغلاق Ondelo على هذا التلفاز؟',
+    exit: 'خروج',
+    cancel: 'إلغاء',
+    networkDisconnectedTitle: 'تم قطع الاتصال بالشبكة',
+    networkDisconnectedMsg: 'تحقق من اتصال الشبكة في التلفاز. سيعاود Ondelo الاتصال تلقائيًا عند عودة الشبكة.',
+    retry: 'إعادة المحاولة',
   },
 };
 

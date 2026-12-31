@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.music.ondelo.data.TopPicks
 import com.music.ondelo.data.YtMusicRepository
+import com.music.ondelo.data.innertube.InnerTubeXResolver
 import com.music.ondelo.data.innertube.StreamResolver
 import com.music.ondelo.data.model.ArtistPage
 import com.music.ondelo.data.model.ArtistRef
@@ -521,12 +522,20 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
 
     fun changeRepeat(mode: RepeatMode) {
         repeat = mode
+        if (mode == RepeatMode.One && shuffle) {
+            shuffle = false
+            player.setShuffle(false)
+        }
         player.setRepeatList(mode == RepeatMode.All)
         player.setRepeatSong(mode == RepeatMode.One)
     }
 
     fun toggleShuffle() {
         shuffle = !shuffle
+        if (shuffle && repeat == RepeatMode.One) {
+            repeat = RepeatMode.Off
+            player.setRepeatSong(false)
+        }
         player.setShuffle(shuffle)
     }
 
@@ -621,14 +630,46 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         scope.launch { player.currentSong.filterNotNull().distinctUntilChanged { a, b -> a.videoId == b.videoId }.collect(store::recordPlay) }
         scope.launch { updateAvailable = DesktopUpdateChecker.check() }
         // Restore saved session off the main thread so the window opens immediately,
+        // initialize InnerTubeX (enabling remote cipher config + disk EJS player cache + prewarm),
         // then fetch personalized Home & Library as soon as the cookie is loaded.
         scope.launch {
-            withContext(Dispatchers.IO) { DesktopAuthManager.restoreSavedSession() }
+            withContext(Dispatchers.IO) {
+                DesktopAuthManager.restoreSavedSession()
+                initDesktopInnerTubeX()
+            }
             StreamResolver.premiumAudio = { premiumAudio && signedIn }
             loadHome()
             if (signedIn) loadLibrary()
             followAccount()
         }
+    }
+
+    private fun initDesktopInnerTubeX() {
+        val cacheDir = File(System.getProperty("user.home"), ".cache/sonora/innertubex").apply { mkdirs() }
+        val storeDir = File(cacheDir, "config").apply { mkdirs() }
+        val lock = Any()
+        fun fileFor(key: String) = File(storeDir, key.replace(Regex("[^a-zA-Z0-9._-]"), "_") + ".txt")
+        val store = object : InnerTubeXResolver.ConfigStore {
+            override fun getString(key: String): String? = synchronized(lock) {
+                runCatching { fileFor(key).takeIf { it.isFile }?.readText() }.getOrNull()
+            }
+            override fun getLong(key: String): Long? = getString(key)?.trim()?.toLongOrNull()
+            override fun putString(key: String, value: String) {
+                synchronized(lock) {
+                    runCatching {
+                        val dest = fileFor(key)
+                        val tmp = File(storeDir, "${dest.name}.tmp")
+                        tmp.writeText(value)
+                        if (!tmp.renameTo(dest)) {
+                            dest.delete()
+                            tmp.renameTo(dest)
+                        }
+                    }
+                }
+            }
+            override fun putLong(key: String, value: Long) = putString(key, value.toString())
+        }
+        InnerTubeXResolver.init(cacheDir, store, poTokenProvider = null)
     }
 }
 

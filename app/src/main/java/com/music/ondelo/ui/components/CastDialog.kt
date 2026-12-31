@@ -488,16 +488,13 @@ internal fun AirPlayPairingCard(
             color = Color.White.copy(alpha = 0.72f),
         )
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
+        val secretShape = RoundedCornerShape(10.dp)
+        androidx.compose.foundation.text.BasicTextField(
             value = secret,
             onValueChange = { secret = it },
             singleLine = true,
-            placeholder = {
-                Text(
-                    text = stringResource(if (isPin) R.string.airplay_pin_placeholder else R.string.airplay_password_placeholder),
-                    color = Color.White.copy(alpha = 0.45f),
-                )
-            },
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
             visualTransformation = if (isPin) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (isPin) KeyboardType.Number else KeyboardType.Password,
@@ -508,28 +505,41 @@ internal fun AirPlayPairingCard(
                     if (secret.isNotBlank()) onSubmit(secret)
                 },
             ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = Color.White.copy(alpha = 0.7f),
-                unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
-                cursorColor = Color.White,
-            ),
+            decorationBox = { inner ->
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(secretShape)
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (secret.isEmpty()) {
+                        Text(
+                            text = stringResource(if (isPin) R.string.airplay_pin_placeholder else R.string.airplay_password_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.45f),
+                        )
+                    }
+                    inner()
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onCancel) {
-                Text(stringResource(android.R.string.cancel), color = Color.White.copy(alpha = 0.75f))
+                Text(stringResource(android.R.string.cancel), color = Color.White.copy(alpha = 0.78f))
             }
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = { onSubmit(secret) },
                 enabled = secret.isNotBlank(),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
                     contentColor = Color.Black,

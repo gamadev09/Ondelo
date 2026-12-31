@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -41,10 +42,13 @@ private val THUMBNAIL_BORDER_DARK = Color.White.copy(alpha = 0.15f)
 private val THUMBNAIL_BORDER_LIGHT = Color.Black.copy(alpha = 0.15f)
 
 @Composable
-fun Modifier.thumbnailBorder(shape: Shape): Modifier =
+fun Modifier.thumbnailBorder(
+    shape: Shape,
+    dark: Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f,
+): Modifier =
     this.border(
         width = 1.dp,
-        color = if (isSystemInDarkTheme()) THUMBNAIL_BORDER_DARK else THUMBNAIL_BORDER_LIGHT,
+        color = if (dark) THUMBNAIL_BORDER_DARK else THUMBNAIL_BORDER_LIGHT,
         shape = shape,
     )
 

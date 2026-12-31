@@ -19,4 +19,7 @@
     <string name="tv_loading">جارٍ التحميل...</string>
     <string name="tv_looking_lyrics">جارٍ البحث عن الكلمات...</string>
     <string name="tv_no_lyrics">لا توجد كلمات لهذه الأغنية</string>
+    <string name="tv_dynamic_blur">تمويه ديناميكي</string>
+    <string name="tv_on">تشغيل</string>
+    <string name="tv_off">إيقاف</string>
 </resources>

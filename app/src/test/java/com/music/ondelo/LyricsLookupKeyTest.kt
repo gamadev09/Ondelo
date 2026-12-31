@@ -8,8 +8,8 @@ import org.junit.Test
 
 /** The player's lyrics are looked up again when a setting that picks the answer changes. */
 class LyricsLookupKeyTest {
-    private val sources = setOf(LyricsSource.LRCLIB, LyricsSource.GENIUS)
-    private val order = listOf(LyricsSource.LRCLIB, LyricsSource.GENIUS)
+    private val sources = setOf(LyricsSource.LRCLIB, LyricsSource.KUGOU)
+    private val order = listOf(LyricsSource.LRCLIB, LyricsSource.KUGOU)
 
     private fun key(order: List<LyricsSource> = this.order, prioritize: Boolean = false) =
         lyricsLookupKey("abcdefghijk", sources, order, prioritize)

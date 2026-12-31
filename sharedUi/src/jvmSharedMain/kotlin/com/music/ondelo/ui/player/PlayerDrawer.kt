@@ -183,14 +183,15 @@ fun PlayerDrawer(
         }
     }
 
+    val shownAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "playerDrawerScrim")
     Box(
         modifier = modifier
             .fillMaxSize()
             .containSheetGestures()
             .drawBehind {
                 val h = height
-                val alpha = if (h > 0) (1f - offsetState.value / h).coerceIn(0f, 1f) else 1f
-                drawRect(SCRIM_COLOR.copy(alpha = SCRIM_COLOR.alpha * alpha))
+                val dragAlpha = if (h > 0) (1f - offsetState.value / h).coerceIn(0f, 1f) else 1f
+                drawRect(SCRIM_COLOR.copy(alpha = SCRIM_COLOR.alpha * dragAlpha * shownAlpha))
             }
             .clickable(
                 indication = null,
@@ -216,7 +217,6 @@ fun PlayerDrawer(
                 .fillMaxWidth()
                 .onSizeChanged { height = it.height }
                 .graphicsLayer { translationY = offsetState.value }
-                .clip(DRAWER_SHAPE)
                 // The ⋯ menu's frost, so the drawers and the menu read as one
                 // material over the player — see [playerMenuSurface].
                 .playerMenuSurface(DRAWER_SHAPE, hazeState)
@@ -239,8 +239,7 @@ fun PlayerDrawer(
                 }
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 10.dp, bottom = 20.dp)
-                .verticalScroll(rememberScrollState()),
+                .padding(top = 10.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The grab handle every sheet here has, and the thing that says the
@@ -272,7 +271,14 @@ fun PlayerDrawer(
                     modifier = Modifier.padding(start = if (onBack == null) 4.dp else 0.dp),
                 )
             }
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                content()
+            }
         }
         }
     }

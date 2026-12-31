@@ -1,9 +1,10 @@
-﻿package com.music.ondelo.tv
+package com.music.ondelo.tv
 
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,7 +24,6 @@ class TvReceiverActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         controller = ReceiverController(applicationContext)
-        controller.start()
 
         setContent {
             val state by controller.state.collectAsState()
@@ -31,6 +31,14 @@ class TvReceiverActivity : ComponentActivity() {
 
             LaunchedEffect(state.song?.videoId) {
                 if (state.song != null) showSettings = false
+            }
+
+            BackHandler(enabled = state.song != null) {
+                controller.stopByUser()
+            }
+
+            BackHandler(enabled = state.song == null && showSettings) {
+                showSettings = false
             }
 
             when {
@@ -51,6 +59,16 @@ class TvReceiverActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        controller.start()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        controller.pause()
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (controller.state.value.song != null) {
             when (keyCode) {
@@ -64,6 +82,10 @@ class TvReceiverActivity : ComponentActivity() {
                 }
                 KeyEvent.KEYCODE_MEDIA_PAUSE -> {
                     controller.sendRemote("pause")
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_STOP -> {
+                    controller.stopByUser()
                     return true
                 }
                 KeyEvent.KEYCODE_MEDIA_NEXT -> {

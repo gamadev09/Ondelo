@@ -1001,4 +1001,8 @@
     <string name="settings_favourite_genres">סגנונות מועדפים</string>
     <string name="settings_favourite_genres_subtitle">משמש מקומית להתאמה אישית של הבית וחדש</string>
     <string name="playlist_tile">פלייליסט</string>
+    <string name="settings_storage_cache">אחסון ומטמון</string>
+    <string name="settings_group_experience">חוויה</string>
+    <string name="settings_group_library_storage">ספרייה ואחסון</string>
+    <string name="settings_group_general">כללי</string>
 </resources>

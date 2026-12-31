@@ -53,7 +53,6 @@ import com.music.ondelo.ui.components.MessageState
 import com.music.ondelo.ui.components.PAGE_GUTTER
 import com.music.ondelo.ui.components.PullToRefresh
 import com.music.ondelo.ui.components.ShimmerBox
-import com.music.ondelo.ui.components.feedSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,14 +79,6 @@ fun ExploreScreen(
         modifier = modifier,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val columns = moodColumns(maxWidth)
-            val rows = remember(state, columns) {
-                (state as? UiState.Success)?.data
-                    ?.flatMap(MoodGenreSection::items)
-                    ?.distinctBy { it.browseId to it.params }
-                    ?.chunked(columns)
-                    .orEmpty()
-            }
             LazyColumn(
                 state = listState,
                 contentPadding = contentPadding,
@@ -189,9 +180,12 @@ internal fun LazyListScope.moodGenreBrowse(
     preferredGenres: Set<String>,
     onCategoryClick: (MoodGenre) -> Unit,
     onRetry: () -> Unit,
+    columns: Int = 2,
 ) {
     when (state) {
-        UiState.Loading -> item(key = "browse:loading") { ExploreSkeletonRows(2) }
+        UiState.Loading -> item(key = "browse:loading") {
+            com.music.ondelo.ui.components.OndeloLoadingState()
+        }
         is UiState.Error -> item(key = "browse:error") {
             MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
         }
@@ -206,9 +200,9 @@ internal fun LazyListScope.moodGenreBrowse(
                 }
                 section.items.sortedByDescending { item ->
                     preferredGenres.any { it.equals(item.title, ignoreCase = true) }
-                }.chunked(2).forEachIndexed { rowIndex, row ->
+                }.chunked(columns).forEachIndexed { rowIndex, row ->
                     item(key = "browse:row:$sectionIndex:$rowIndex") {
-                        MoodGenreRow(row = row, columns = 2, onCategoryClick = onCategoryClick)
+                        MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
                     }
                 }
             }
@@ -356,7 +350,7 @@ private val MOOD_MIN_CARD_WIDTH = 220.dp
 
 private const val MOOD_MAX_COLUMNS = 6
 
-private fun moodColumns(available: Dp): Int {
+internal fun moodColumns(available: Dp): Int {
     val row = available - PAGE_GUTTER * 2
     return ((row + MOOD_SPACING) / (MOOD_MIN_CARD_WIDTH + MOOD_SPACING)).toInt().coerceIn(2, MOOD_MAX_COLUMNS)
 }
@@ -404,7 +398,9 @@ fun MoodGenrePlaylistsScreen(
             )
         }
         when (state) {
-            UiState.Loading -> feedSkeleton()
+            UiState.Loading -> item(key = "loading", contentType = "loading") {
+                com.music.ondelo.ui.components.OndeloLoadingState()
+            }
             is UiState.Error -> item(key = "error", contentType = "error") {
                 MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
             }

@@ -137,6 +137,7 @@ internal fun MeshGradientBackground(
     directStill: Boolean = false,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     val lastDrawn = remember { LastLegacyAmbientColors() }
     val held = remember(mix) {
@@ -212,7 +213,7 @@ internal fun MeshGradientBackground(
             ) else Modifier.drawBehind {
                 drawRect(ambientColor(held.base, target?.base, mix.ease()))
             })
-            .blur(blurRadius),
+            .then(if (reduceDynamicBlur) Modifier else Modifier.blur(blurRadius)),
     ) {
         val anchors = listOf(
             Offset(0.20f, 0.25f),

@@ -23,7 +23,7 @@ import kotlin.coroutines.resume
  * supports HTTP-level cancellation when switching tracks, and applies bounded
  * retries with exponential backoff / Retry-After on transient errors.
  */
-private const val LYRICS_TIMEOUT_SECONDS = 6L
+private const val LYRICS_TIMEOUT_SECONDS = 15L
 private const val MAX_TRANSIENT_RETRIES = 1
 private const val MAX_RETRY_AFTER_MS = 2_500L
 
@@ -49,7 +49,7 @@ sealed interface LyricsHttpResult {
 private val client by lazy {
     Http.client.newBuilder()
         .callTimeout(LYRICS_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .connectTimeout(3, TimeUnit.SECONDS)
+        .connectTimeout(6, TimeUnit.SECONDS)
         .build()
 }
 

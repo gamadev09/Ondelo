@@ -2,6 +2,7 @@ package com.music.ondelo.desktop
 
 import com.music.ondelo.data.YtMusicRepository
 import com.music.ondelo.data.innertube.Innertube
+import com.music.ondelo.data.innertube.StreamResolver
 import com.music.ondelo.data.model.Account
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +45,10 @@ object DesktopAuthManager {
     private val configDir: File
         get() = File(System.getProperty("user.home"), ".config/sonora").apply { mkdirs() }
 
-    private val accountFile: File get() = File(configDir, "account.txt")
+    private val prefs: java.util.prefs.Preferences
+        get() = java.util.prefs.Preferences.userRoot().node("com/music/ondelo/auth")
+
+    private val legacyAccountFile: File get() = File(configDir, "account.txt")
     private val loginProfileDir: File get() = File(configDir, "browser-login-profile").apply { mkdirs() }
 
     private var loginProcess: Process? = null
@@ -68,6 +72,9 @@ object DesktopAuthManager {
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
     init {
+        Innertube.onCookieUpdated = { updated ->
+            DesktopSecureStore.save(configDir, updated)
+        }
         restoreSavedSession()
     }
 
@@ -76,14 +83,21 @@ object DesktopAuthManager {
 
         Innertube.cookie = saved
         _account.value = rememberedAccount()
+        _expired.value = false
         _isSignedIn.value = true
         scope.launch {
-            YtMusicRepository.account().onSuccess(::remember).onFailure { failure ->
-                // YouTube answers a login it no longer accepts as if there were none. Offline isn't an answer.
-                if (failure !is IllegalStateException || Innertube.cookie != saved) return@onFailure
-                Innertube.cookie = null
-                _expired.value = true
-                _isSignedIn.value = false
+            // Verify account metadata in the background; retry once on transient failure
+            // and never wipe a working session just because account_menu failed once.
+            var result = YtMusicRepository.account()
+            if (result.isFailure) {
+                delay(1500)
+                if (Innertube.cookie != saved) return@launch
+                result = YtMusicRepository.account()
+            }
+            result.onSuccess { acc ->
+                remember(acc)
+                _expired.value = false
+                _isSignedIn.value = true
             }
         }
     }
@@ -91,12 +105,32 @@ object DesktopAuthManager {
     /** Shows the name and picture at once at the next launch, before YouTube answers. */
     private fun remember(account: Account) {
         _account.value = account
-        runCatching { accountFile.writeText(listOf(account.name, account.email, account.thumbnailUrl.orEmpty()).joinToString("\n")) }
+        runCatching {
+            prefs.put("name", account.name)
+            prefs.put("email", account.email)
+            prefs.put("thumbnailUrl", account.thumbnailUrl.orEmpty())
+            prefs.flush()
+            legacyAccountFile.delete()
+        }
     }
 
     private fun rememberedAccount(): Account? = runCatching {
-        val (name, email, picture) = accountFile.readLines()
-        Account(name, email, picture.ifBlank { null })
+        val name = prefs.get("name", null)
+        if (!name.isNullOrBlank()) {
+            val email = prefs.get("email", "")
+            val picture = prefs.get("thumbnailUrl", "").ifBlank { null }
+            return@runCatching Account(name, email, picture)
+        }
+        // One-time migration from legacy account.txt
+        if (legacyAccountFile.isFile) {
+            val lines = legacyAccountFile.readLines()
+            if (lines.size >= 2) {
+                val migrated = Account(lines[0], lines[1], lines.getOrNull(2)?.ifBlank { null })
+                remember(migrated)
+                return@runCatching migrated
+            }
+        }
+        null
     }.getOrNull()
 
     /**
@@ -347,11 +381,18 @@ object DesktopAuthManager {
     fun signOut(onDone: () -> Unit = {}) {
         cancelSignIn()
         Innertube.cookie = null
+        StreamResolver.onSessionChanged()
         _account.value = null
         _expired.value = false
         _isSignedIn.value = false
         _statusMessage.value = null
-        accountFile.delete()
+        runCatching {
+            prefs.remove("name")
+            prefs.remove("email")
+            prefs.remove("thumbnailUrl")
+            prefs.flush()
+            legacyAccountFile.delete()
+        }
         DesktopSecureStore.clear(configDir)
         runCatching { loginProfileDir.deleteRecursively() }
         onDone()
@@ -515,6 +556,7 @@ object DesktopAuthManager {
             onSuccess = { acc ->
                 saveCookieFile(cookieHeader)
                 remember(acc)
+                StreamResolver.onSessionChanged()
                 _expired.value = false
                 _isSignedIn.value = true
                 _statusMessage.value = "Signed in as ${acc.name}"

@@ -28,7 +28,7 @@ object LyricsCache {
     private const val MAX_DURATION_DRIFT_MS = 4_000L
 
     /** Web-scraped providers are kept in memory only, never written to disk. */
-    private val NON_PERSISTABLE_SOURCES: Set<LyricsSource> = setOf(LyricsSource.GENIUS)
+    private val NON_PERSISTABLE_SOURCES: Set<LyricsSource> = emptySet()
 
     /** Set by the host application (e.g. Android `cacheDir`). Null = memory-only. */
     @Volatile

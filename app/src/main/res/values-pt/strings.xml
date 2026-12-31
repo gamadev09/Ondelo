@@ -1001,4 +1001,8 @@
     <string name="settings_favourite_genres">Gêneros favoritos</string>
     <string name="settings_favourite_genres_subtitle">Usado localmente para personalizar Início e Novidades</string>
     <string name="playlist_tile">Playlist</string>
+    <string name="settings_storage_cache">Armazenamento e cache</string>
+    <string name="settings_group_experience">Experiência</string>
+    <string name="settings_group_library_storage">Biblioteca e armazenamento</string>
+    <string name="settings_group_general">Geral</string>
 </resources>

@@ -18,8 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.music.ondelo.desktop.AppState
 import com.music.ondelo.desktop.DesktopNetworkOutputDiscovery
 import com.music.ondelo.desktop.NetworkOutputDevice
@@ -35,6 +39,7 @@ import com.music.ondelo.ui.icons.BitChordIcons
 @Composable
 internal fun OutputButton(app: AppState, size: Dp, showsVolume: Boolean = false) {
     var open by remember { mutableStateOf(false) }
+    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
     var outputs by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var found by remember { mutableStateOf<List<NetworkOutputDevice>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
@@ -52,9 +57,14 @@ internal fun OutputButton(app: AppState, size: Dp, showsVolume: Boolean = false)
         searching = false
     }
 
-    Box {
-        IconAction(BitChordIcons.AirPlay, "Output", size = size, active = away) { open = true }
-        GlassMenu(open, onDismiss = { open = false }, width = 270.dp) {
+    Box(
+        Modifier.onGloballyPositioned { coords ->
+            val r = coords.boundsInRoot()
+            anchorBounds = IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
+        },
+    ) {
+        IconAction(BitChordIcons.AirPlay, "Output", size = size, active = away || open) { open = true }
+        GlassMenu(open, onDismiss = { open = false }, anchorBounds = anchorBounds, width = 270.dp) {
             if (showsVolume) {
                 VolumeSlider(app, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
                 MenuDivider()
