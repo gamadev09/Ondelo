@@ -119,9 +119,16 @@ export function setScreenSaver(enabled: boolean): void {
   } catch {}
 }
 
-/** The remote's Return key. */
+/** The remote's Return / Back key (Samsung TV keyCode 10009 + Tizen 10 / emulator Back keys). */
 export function isBackKey(e: KeyboardEvent): boolean {
-  return e.keyCode === 10009;
+  return (
+    e.keyCode === 10009 ||
+    e.keyCode === 27 ||
+    e.key === 'XF86Back' ||
+    e.key === 'GoBack' ||
+    e.key === 'BrowserBack' ||
+    e.key === 'Escape'
+  );
 }
 
 /** Back with nothing left to close: leave the app. */

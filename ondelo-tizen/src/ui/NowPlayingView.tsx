@@ -44,7 +44,6 @@ export function NowPlayingView({ player, lyricsFontScale, onClose }: NowPlayingV
   const [lyricsSource, setLyricsSource] = useState<string | undefined>();
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [canvasVideo, setCanvasVideo] = useState<HTMLVideoElement | null>(null);
-  const dynamicBlur = Boolean(loadSettings().dynamicBlur);
 
   useEffect(() => {
     if (!song) {
@@ -121,7 +120,7 @@ export function NowPlayingView({ player, lyricsFontScale, onClose }: NowPlayingV
 
   return (
     <div class={`fp-root ${full ? 'fp-full' : ''}`}>
-      {full ? <Backdrop cover={hiRes(song.thumbnailUrl, 320)} video={dynamicBlur ? canvasVideo : null} playing={player.isPlaying} /> : null}
+      {full ? <Backdrop cover={hiRes(song.thumbnailUrl, 128)} video={canvasVideo} playing={player.isPlaying} /> : null}
       <div class="fp-stage">
         <div class="fp-deck">
           <div class="fp-cover">
@@ -180,46 +179,301 @@ function useFrameRateCheck(active: boolean) {
   }, [active]);
 }
 
+type Rgb = [number, number, number];
+type MeshPalette = [Rgb, Rgb, Rgb, Rgb, Rgb];
+
+const DEFAULT_MESH: MeshPalette = [
+  [43, 43, 50],
+  [58, 58, 68],
+  [35, 35, 42],
+  [50, 50, 60],
+  [18, 18, 22],
+];
+
+const ORB_PERMS: readonly number[][] = [
+  [0, 1, 2, 3], [0, 1, 3, 2], [0, 2, 1, 3], [0, 2, 3, 1], [0, 3, 1, 2], [0, 3, 2, 1],
+  [1, 0, 2, 3], [1, 0, 3, 2], [1, 2, 0, 3], [1, 2, 3, 0], [1, 3, 0, 2], [1, 3, 2, 0],
+  [2, 0, 1, 3], [2, 0, 3, 1], [2, 1, 0, 3], [2, 1, 3, 0], [2, 3, 0, 1], [2, 3, 1, 0],
+  [3, 0, 1, 2], [3, 0, 2, 1], [3, 1, 0, 2], [3, 1, 2, 0], [3, 2, 0, 1], [3, 2, 1, 0],
+];
+
+const staticMeshCache = new Map<string, MeshPalette>();
+
+function rgbDistSq(a: Rgb, b: Rgb): number {
+  const dr = (a[0] - b[0]) / 255;
+  const dg = (a[1] - b[1]) / 255;
+  const db = (a[2] - b[2]) / 255;
+  return dr * dr + dg * dg + db * db;
+}
+
+function tuneOrbRgb(r0: number, g0: number, b0: number): Rgb {
+  const r = r0 / 255;
+  const g = g0 / 255;
+  const b = b0 / 255;
+  const hi = Math.max(r, g, b);
+  const lo = Math.min(r, g, b);
+  const chroma = hi - lo;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const satBoost = chroma > 0.08 && lum > 0.08 ? 1.08 : 1.0;
+  let nr = Math.max(0, Math.min(1, lum + (r - lum) * satBoost));
+  let ng = Math.max(0, Math.min(1, lum + (g - lum) * satBoost));
+  let nb = Math.max(0, Math.min(1, lum + (b - lum) * satBoost));
+  if (lum > 0.48) {
+    const s = 0.48 / lum;
+    nr *= s;
+    ng *= s;
+    nb *= s;
+  } else if (lum < 0.05) {
+    const lift = 0.05 - lum;
+    nr += lift;
+    ng += lift;
+    nb += lift;
+  }
+  return [
+    Math.round(Math.max(0.03, Math.min(0.85, nr)) * 255),
+    Math.round(Math.max(0.03, Math.min(0.85, ng)) * 255),
+    Math.round(Math.max(0.03, Math.min(0.85, nb)) * 255),
+  ];
+}
+
+function extractPaletteFromPixels(data: Uint8ClampedArray): MeshPalette {
+  const buckets = new Map<number, { count: number; r: number; g: number; b: number }>();
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    const entry = buckets.get(key);
+    if (entry) {
+      entry.count++;
+      entry.r += r;
+      entry.g += g;
+      entry.b += b;
+    } else {
+      buckets.set(key, { count: 1, r, g, b });
+    }
+  }
+  const ranked: { rgb: Rgb; score: number }[] = [];
+  buckets.forEach((v) => {
+    const r = v.r / v.count;
+    const g = v.g / v.count;
+    const b = v.b / v.count;
+    const hi = Math.max(r, g, b) / 255;
+    const lo = Math.min(r, g, b) / 255;
+    const chroma = hi - lo;
+    ranked.push({ rgb: tuneOrbRgb(r, g, b), score: v.count * (0.55 + chroma * chroma * 2.4) });
+  });
+  ranked.sort((a, b) => b.score - a.score);
+  if (ranked.length === 0) return DEFAULT_MESH;
+
+  const picked: Rgb[] = [];
+  for (const item of ranked) {
+    if (picked.length >= 4) break;
+    if (picked.every((c) => rgbDistSq(c, item.rgb) > 0.045)) picked.push(item.rgb);
+  }
+  for (const item of ranked) {
+    if (picked.length >= 4) break;
+    if (picked.every((c) => rgbDistSq(c, item.rgb) > 0.012)) picked.push(item.rgb);
+  }
+  while (picked.length < 4) picked.push(ranked[picked.length % ranked.length].rgb);
+
+  const avgR = (picked[0][0] + picked[1][0] + picked[2][0] + picked[3][0]) / 4;
+  const avgG = (picked[0][1] + picked[1][1] + picked[2][1] + picked[3][1]) / 4;
+  const avgB = (picked[0][2] + picked[1][2] + picked[2][2] + picked[3][2]) / 4;
+  const base: Rgb = [
+    Math.round(Math.max(8, Math.min(31, avgR * 0.22))),
+    Math.round(Math.max(8, Math.min(31, avgG * 0.22))),
+    Math.round(Math.max(9, Math.min(34, avgB * 0.22))),
+  ];
+  return [picked[0], picked[1], picked[2], picked[3], base];
+}
+
+function alignPalette(prev: MeshPalette, next: MeshPalette): MeshPalette {
+  let best = ORB_PERMS[0];
+  let bestCost = Infinity;
+  for (const p of ORB_PERMS) {
+    const cost =
+      rgbDistSq(prev[0], next[p[0]]) +
+      rgbDistSq(prev[1], next[p[1]]) +
+      rgbDistSq(prev[2], next[p[2]]) +
+      rgbDistSq(prev[3], next[p[3]]);
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = p;
+    }
+  }
+  return [next[best[0]], next[best[1]], next[best[2]], next[best[3]], next[4]];
+}
+
+function rgbaStr(c: Rgb, a: number): string {
+  return `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+}
+
 /**
- * The cover blurred behind everything (the desktop's ArtworkBackdrop): drawn small, scaled up
- * and blurred, so the blur works on few pixels. Full look only.
+ * Apple Music-style living ambient mesh gradient (zero CSS blur passes).
+ * Renders 5 slow-drifting radial color clouds onto a tiny 320×180 GPU-scaled canvas,
+ * extracting colors from static cover art and live animated artwork frames.
  */
 function Backdrop({ cover, video, playing }: { cover?: string; video?: HTMLVideoElement | null; playing?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const samplerRef = useRef<HTMLCanvasElement | null>(null);
+  const curRef = useRef<MeshPalette>(DEFAULT_MESH.map((c) => [...c] as Rgb) as MeshPalette);
+  const targetRef = useRef<MeshPalette>(DEFAULT_MESH.map((c) => [...c] as Rgb) as MeshPalette);
+  const hasVideoRef = useRef(false);
+  hasVideoRef.current = Boolean(video);
+  const initializedRef = useRef(false);
 
+  const applyTarget = (next: MeshPalette, blend = 1) => {
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      for (let i = 0; i < 5; i++) {
+        targetRef.current[i] = [...next[i]] as Rgb;
+        curRef.current[i] = [...next[i]] as Rgb;
+      }
+      return;
+    }
+    const aligned = alignPalette(targetRef.current, next);
+    for (let i = 0; i < 5; i++) {
+      if (blend >= 0.999) {
+        targetRef.current[i] = [...aligned[i]] as Rgb;
+      } else {
+        targetRef.current[i] = [
+          targetRef.current[i][0] + (aligned[i][0] - targetRef.current[i][0]) * blend,
+          targetRef.current[i][1] + (aligned[i][1] - targetRef.current[i][1]) * blend,
+          targetRef.current[i][2] + (aligned[i][2] - targetRef.current[i][2]) * blend,
+        ];
+      }
+    }
+  };
+
+  // Extract palette once from static cover.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !video) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    let alive = true;
-    const draw = () => {
-      if (!alive || !playing) return;
-      if (video.readyState >= 2) {
-        try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); } catch { /* ignore */ }
+    if (!cover) return;
+    const cached = staticMeshCache.get(cover);
+    if (cached) {
+      if (!hasVideoRef.current) applyTarget(cached, 1);
+      return;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        const s = samplerRef.current || (samplerRef.current = document.createElement('canvas'));
+        s.width = 16;
+        s.height = 16;
+        const sctx = s.getContext('2d');
+        if (!sctx) return;
+        sctx.drawImage(img, 0, 0, 16, 16);
+        const palette = extractPaletteFromPixels(sctx.getImageData(0, 0, 16, 16).data);
+        if (staticMeshCache.size > 48) staticMeshCache.clear();
+        staticMeshCache.set(cover, palette);
+        if (!hasVideoRef.current) applyTarget(palette, 1);
+      } catch {
+        // Ignore CORS-tainted thumbnails gracefully.
       }
     };
-    draw();
-    const timer = window.setInterval(draw, 140);
+    img.src = cover;
     return () => {
-      alive = false;
-      window.clearInterval(timer);
+      cancelled = true;
     };
-  }, [video, playing]);
+  }, [cover]);
+
+  // Live animated-artwork color tracking (~1.5s cadence) so scene shifts stay matched.
+  useEffect(() => {
+    if (!video) {
+      if (cover) {
+        const cached = staticMeshCache.get(cover);
+        if (cached) applyTarget(cached, 1);
+      }
+      return;
+    }
+    let first = true;
+    const sample = () => {
+      if (video.readyState < 2) return;
+      try {
+        const s = samplerRef.current || (samplerRef.current = document.createElement('canvas'));
+        s.width = 16;
+        s.height = 16;
+        const sctx = s.getContext('2d');
+        if (!sctx) return;
+        sctx.drawImage(video, 0, 0, 16, 16);
+        const palette = extractPaletteFromPixels(sctx.getImageData(0, 0, 16, 16).data);
+        applyTarget(palette, first ? 1 : 0.65);
+        first = false;
+      } catch {
+        // Ignore CORS-tainted video frames; static palette stays active.
+      }
+    };
+    sample();
+    const timer = window.setInterval(sample, 1500);
+    return () => window.clearInterval(timer);
+  }, [video, cover]);
+
+  // Continuous 60fps/30fps lightweight canvas render loop (zero CSS blur passes).
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let raf = 0;
+    let lastNow = 0;
+    let elapsed = 0;
+
+    const renderFrame = (now: number) => {
+      if (lastNow === 0) lastNow = now;
+      const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      if (playing) elapsed += dt;
+
+      const factor = 1 - Math.exp(-dt / 0.95);
+      const cur = curRef.current;
+      const tgt = targetRef.current;
+      for (let i = 0; i < 5; i++) {
+        cur[i][0] += (tgt[i][0] - cur[i][0]) * factor;
+        cur[i][1] += (tgt[i][1] - cur[i][1]) * factor;
+        cur[i][2] += (tgt[i][2] - cur[i][2]) * factor;
+      }
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const maxDim = Math.max(w, h);
+      const t = elapsed;
+
+      ctx.fillStyle = rgbaStr(cur[4], 1);
+      ctx.fillRect(0, 0, w, h);
+
+      const orbs: [Rgb, number, number, number, number][] = [
+        [cur[0], 0.24 + 0.14 * Math.sin(t * 0.23), 0.30 + 0.12 * Math.cos(t * 0.19), 0.68, 0.85],
+        [cur[1], 0.72 + 0.12 * Math.cos(t * 0.17), 0.26 + 0.14 * Math.sin(t * 0.21), 0.62, 0.58],
+        [cur[2], 0.52 + 0.16 * Math.sin(t * 0.15 + 2.0), 0.78 + 0.10 * Math.cos(t * 0.22), 0.70, 0.75],
+        [cur[3], 0.84 + 0.10 * Math.sin(t * 0.27 + 1.1), 0.66 + 0.14 * Math.cos(t * 0.18), 0.58, 0.62],
+        [cur[0], 0.14 + 0.10 * Math.cos(t * 0.20 + 3.0), 0.80 + 0.10 * Math.sin(t * 0.16), 0.55, 0.50],
+      ];
+
+      for (const [c, xf, yf, rf, alpha] of orbs) {
+        const gx = xf * w;
+        const gy = yf * h;
+        const gr = rf * maxDim;
+        const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        rg.addColorStop(0, rgbaStr(c, alpha));
+        rg.addColorStop(0.55, rgbaStr(c, alpha * 0.35));
+        rg.addColorStop(1, rgbaStr(c, 0));
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      raf = requestAnimationFrame(renderFrame);
+    };
+
+    raf = requestAnimationFrame(renderFrame);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
 
   return (
     <div class="fp-backdrop" aria-hidden="true">
-      <div class="fp-backdrop-art">
-        {cover ? <img src={cover} alt="" /> : null}
-        {video ? (
-          <canvas
-            ref={canvasRef}
-            width={32}
-            height={32}
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        ) : null}
-      </div>
+      <canvas ref={canvasRef} class="fp-backdrop-mesh" width={320} height={180} />
       <div class="fp-backdrop-scrim" />
     </div>
   );

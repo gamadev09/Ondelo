@@ -100,14 +100,6 @@ export function SettingsView({ settings, onUpdate, onRegisterCancel }: SettingsV
           <span>{t('look')}</span>
           <span class="setting-val">{lookName}</span>
         </button>
-        <button
-          class="setting-row focusable"
-          onFocus={() => setBlurb(t('dynamicBlurBlurb'))}
-          onClick={() => onUpdate({ dynamicBlur: !settings.dynamicBlur })}
-        >
-          <span>{t('dynamicBlur')}</span>
-          <span class="setting-val">{settings.dynamicBlur ? t('on') : t('off')}</span>
-        </button>
       </div>
     </div>
   );

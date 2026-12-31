@@ -148,9 +148,15 @@ export function registerRemoteKeys(): void {}
 /** No-op on webOS (platform handles screensaver policy). */
 export function setScreenSaver(_enabled: boolean): void {}
 
-/** The remote's Back key. */
+/** The remote's Back key (LG webOS keyCode 461 + emulator/keyboard Back keys). */
 export function isBackKey(e: KeyboardEvent): boolean {
-  return e.keyCode === 461;
+  return (
+    e.keyCode === 461 ||
+    e.keyCode === 27 ||
+    e.key === 'GoBack' ||
+    e.key === 'BrowserBack' ||
+    e.key === 'Escape'
+  );
 }
 
 /** Back with nothing left to close: hand back to the TV, as webOS apps do. */

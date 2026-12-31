@@ -154,7 +154,18 @@ export function installRemoteNav(): () => void {
     }
   };
 
+  // Tizen hardware key event (fired by hwkey-event="enable" on some Tizen TVs & emulators).
+  const onTizenHwKey = (e: Event) => {
+    if ((e as any).keyName === 'back') {
+      e.preventDefault();
+      const closedSomething = !window.dispatchEvent(new CustomEvent('ondelo-back', { cancelable: true }));
+      if (closedSomething) return;
+      exitApp();
+    }
+  };
+
   window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('tizenhwkey', onTizenHwKey, true);
   document.addEventListener('mouseover', onMouseOver, true);
 
   const observer = new MutationObserver(() => {
@@ -166,6 +177,7 @@ export function installRemoteNav(): () => void {
 
   return () => {
     window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('tizenhwkey', onTizenHwKey, true);
     document.removeEventListener('mouseover', onMouseOver, true);
     observer.disconnect();
   };

@@ -13,5 +13,8 @@
   "splashBackground": "splash.png",
   "handlesRelaunch": false,
   "resolution": "1920x1080",
-  "disableBackHistoryAPI": true
+  "disableBackHistoryAPI": true,
+  "requiredACG": [
+    "network.query"
+  ]
 }

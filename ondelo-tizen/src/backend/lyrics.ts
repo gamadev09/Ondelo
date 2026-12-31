@@ -57,7 +57,7 @@ interface Query {
   seconds: number;
 }
 
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 15000;
 
 async function get(base: string, query: Record<string, string | undefined>): Promise<string | undefined> {
   const params = Object.keys(query)
@@ -155,11 +155,6 @@ async function lrcRed(q: Query): Promise<LyricLine[] | undefined> {
 
 const LYRICS_PLUS_MIRRORS = [
   'https://lyricsplus.binimum.org',
-  'https://lyricsplus.prjktla.my.id',
-  'https://lyricsplus.atomix.one',
-  'https://lyricsplus.prjktla.workers.dev',
-  'https://lyricsplus-seven.vercel.app',
-  'https://lyrics-plus-backend.vercel.app',
 ];
 
 function parseLyricsPlus(response: any): LyricLine[] {
@@ -339,10 +334,11 @@ export async function fetchLyrics(
   album?: string,
   onUpdate?: (found: LyricsResult) => void,
 ): Promise<LyricsResult | undefined> {
+  const cleanArtist = artist.replace(/^(?:Song|Video|Single|Album|Episode)\s*[•·\-]\s*/i, '').trim() || artist;
   const q: Query = {
     title: LyricsQuery.title(title),
-    artist: LyricsQuery.artist(artist),
-    primaryArtist: LyricsQuery.primaryArtist(artist),
+    artist: LyricsQuery.artist(cleanArtist),
+    primaryArtist: LyricsQuery.primaryArtist(cleanArtist),
     album: album || undefined,
     seconds: Math.round(Math.max(durationMs, 0) / 1000),
   };
