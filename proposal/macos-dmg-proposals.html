@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo macOS DMG — Personalized Design Proposals</title>
+<style>
+  :root {
+    --text: #f5f5f7;
+    --muted: rgba(245, 245, 247, 0.62);
+    --dim: rgba(245, 245, 247, 0.38);
+    --pill-bg: rgba(16, 16, 20, 0.88);
+    --pill-border: rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    overflow-x: hidden;
+  }
+
+  body {
+    background: #070709;
+    transition: background 280ms ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 78px 24px 44px;
+  }
+  body[data-wall="obsidian"] {
+    background:
+      radial-gradient(900px 520px at 50% 18%, rgba(255,255,255,0.06), transparent 65%),
+      #070709;
+  }
+  body[data-wall="sequoia"] {
+    background:
+      radial-gradient(760px 520px at 18% 22%, rgba(92, 56, 148, 0.42), transparent 65%),
+      radial-gradient(720px 520px at 84% 78%, rgba(26, 98, 128, 0.38), transparent 65%),
+      radial-gradient(600px 420px at 56% 52%, rgba(166, 62, 92, 0.24), transparent 68%),
+      #10111a;
+  }
+  body[data-wall="light"] {
+    background:
+      radial-gradient(880px 560px at 24% 18%, rgba(208, 224, 255, 0.9), transparent 68%),
+      radial-gradient(760px 520px at 82% 84%, rgba(244, 214, 232, 0.85), transparent 68%),
+      #e8ecf2;
+  }
+
+  /* ==================== FLOATING CONTROL BAR ==================== */
+  .bar {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.52);
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bar::-webkit-scrollbar { display: none; }
+  .seg {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.055);
+    padding: 3px;
+    border-radius: 999px;
+  }
+  .sw-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    white-space: nowrap;
+  }
+  .sw-btn:hover { color: #fff; }
+  .sw-btn.active {
+    background: #ffffff;
+    color: #0b0b0d;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.22);
+  }
+  .sep {
+    width: 1px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+  }
+  .toggle-btn {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 150ms ease;
+    white-space: nowrap;
+  }
+  .toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.13);
+    color: #fff;
+  }
+  .toggle-btn.on {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.36);
+    color: #fff;
+  }
+  .walls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 2px;
+  }
+  .wall-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.22);
+    cursor: pointer;
+    transition: transform 140ms ease, border-color 140ms ease;
+    flex-shrink: 0;
+  }
+  .wall-dot:hover { transform: scale(1.1); }
+  .wall-dot.active {
+    border-color: #ffffff;
+    transform: scale(1.14);
+  }
+  .wall-dot[data-w="obsidian"] { background: #141418; }
+  .wall-dot[data-w="sequoia"] { background: linear-gradient(135deg, #5c3894, #a63e5c 52%, #1a6280); }
+  .wall-dot[data-w="light"] { background: linear-gradient(135deg, #dce8ff, #f5dce9); }
+
+  /* ==================== STAGE LAYOUT ==================== */
+  .stage-single {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 720px;
+  }
+  .stage-grid {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    width: 100%;
+    max-width: 1120px;
+    margin-top: 6px;
+  }
+  body[data-view="compare"] .stage-single { display: none; }
+  body[data-view="compare"] .stage-grid { display: grid; }
+
+  @media (max-width: 980px) {
+    .stage-grid { grid-template-columns: 1fr; max-width: 660px; }
+  }
+
+  .grid-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+    transition: transform 180ms ease;
+  }
+  .grid-card:hover { transform: translateY(-3px); }
+  .grid-scaler {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 660 / 452;
+    border-radius: 12px;
+    overflow: visible;
+  }
+  .grid-scaler .finder {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    pointer-events: none;
+  }
+  .grid-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  body[data-wall="light"] .grid-label { color: #16161c; }
+  .grid-label span.tag {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  body[data-wall="light"] .grid-label span.tag {
+    color: #3d3e48;
+    background: rgba(0,0,0,0.06);
+    border-color: rgba(0,0,0,0.12);
+  }
+
+  /* ==================== FINDER WINDOW (EXACT 660×452) ==================== */
+  .finder {
+    width: 660px;
+    height: 452px;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow:
+      0 32px 90px rgba(0, 0, 0, 0.62),
+      0 0 0 0.5px rgba(255, 255, 255, 0.22),
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+    background: #141416;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  body[data-wall="light"] .finder {
+    box-shadow:
+      0 26px 70px rgba(24, 28, 42, 0.28),
+      0 0 0 0.5px rgba(0, 0, 0, 0.18);
+  }
+
+  .titlebar {
+    height: 32px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(46, 46, 52, 0.96), rgba(34, 34, 38, 0.96));
+    border-bottom: 1px solid rgba(0, 0, 0, 0.48);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 0 12px;
+  }
+  .traffic {
+    position: absolute;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tl {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.28);
+  }
+  .tl.red { background: #ff5f57; }
+  .tl.yel { background: #febc2e; }
+  .tl.grn { background: #28c840; }
+  .win-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.86);
+    letter-spacing: -0.005em;
+  }
+
+  /* Exact 660×420 DMG canvas */
+  .canvas {
+    position: relative;
+    width: 660px;
+    height: 420px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  /* ==================== FINDER ICONS AT EXACT COORDINATES ==================== */
+  /* settings.py: {"Ondelo.app": (176, 195), "Applications": (484, 195)}, icon_size = 128 */
+  .finder-icons {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+  body.hide-icons .finder-icons { opacity: 0; }
+
+  .icon-slot {
+    position: absolute;
+    width: 128px;
+    height: 128px;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+  }
+  .icon-app {
+    left: 176px;
+    top: 195px;
+  }
+  .icon-apps {
+    left: 484px;
+    top: 195px;
+  }
+
+  /* Tiny baked Finder text placeholder (text_size = 10 in settings.py) */
+  .finder-mini-label {
+    position: absolute;
+    top: 263px;
+    transform: translateX(-50%);
+    font-size: 9.5px;
+    color: rgba(0, 0, 0, 0.25);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .finder-mini-label.left { left: 176px; }
+  .finder-mini-label.right { left: 484px; }
+
+  /* Ondelo macOS squircle icon */
+  .ondelo-squircle {
+    width: 112px;
+    height: 112px;
+    border-radius: 25px;
+    background: linear-gradient(180deg, #101014 0%, #050507 100%);
+    box-shadow:
+      0 14px 28px rgba(0, 0, 0, 0.56),
+      0 2px 6px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .ondelo-squircle svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Animated drag preview ghost */
+  .drag-ghost {
+    position: absolute;
+    left: 176px;
+    top: 195px;
+    width: 128px;
+    height: 128px;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    z-index: 25;
+    pointer-events: none;
+  }
+  .drag-ghost .copy-badge {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #28c840;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+    border: 1.5px solid #fff;
+  }
+  .canvas.dragging .drag-ghost {
+    animation: dragToApps 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes dragToApps {
+    0%   { left: 176px; top: 195px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
+    12%  { left: 176px; top: 195px; opacity: 0.9; transform: translate(-50%, -50%) scale(1.06); }
+    62%  { left: 484px; top: 195px; opacity: 0.88; transform: translate(-50%, -50%) scale(0.94); }
+    82%  { left: 484px; top: 195px; opacity: 0.65; transform: translate(-50%, -50%) scale(0.76); }
+    100% { left: 484px; top: 195px; opacity: 0; transform: translate(-50%, -50%) scale(0.55); }
+  }
+
+  /* ==================== PROPOSAL A: OBSIDIAN SETUP ==================== */
+  .prop-a {
+    background:
+      radial-gradient(520px 260px at 50% -36px, rgba(255, 255, 255, 0.12), transparent 72%),
+      radial-gradient(380px 250px at 86% 108%, rgba(255, 255, 255, 0.055), transparent 70%),
+      radial-gradient(340px 220px at 14% 106%, rgba(255, 255, 255, 0.04), transparent 72%),
+      #0b0b0d;
+  }
+  .a-watermark {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    width: 470px;
+    height: 470px;
+    transform: translate(-50%, -50%);
+    opacity: 0.028;
+    pointer-events: none;
+  }
+  .a-header {
+    position: absolute;
+    top: 22px;
+    left: 28px;
+    right: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .a-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    letter-spacing: -0.01em;
+  }
+  .a-brand-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .a-pill {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+  }
+  .a-well {
+    position: absolute;
+    width: 152px;
+    height: 152px;
+    border-radius: 34px;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.095);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 18px 40px rgba(0, 0, 0, 0.42);
+  }
+  .a-well.left { left: 176px; top: 195px; }
+  .a-well.right {
+    left: 484px;
+    top: 195px;
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.024);
+  }
+  .a-arrow {
+    position: absolute;
+    left: 330px;
+    top: 195px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .a-line {
+    width: 34px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.42));
+  }
+  .a-line.rev {
+    background: linear-gradient(90deg, rgba(255,255,255,0.42), rgba(255,255,255,0.08));
+  }
+  .a-arrow-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+  .baked-label {
+    position: absolute;
+    top: 294px;
+    transform: translateX(-50%);
+    font-size: 16.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  .baked-label.left { left: 176px; }
+  .baked-label.right { left: 484px; }
+  .a-footer {
+    position: absolute;
+    bottom: 26px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 12.5px;
+    color: rgba(245, 245, 247, 0.56);
+    letter-spacing: 0.005em;
+  }
+  .a-footer strong {
+    color: rgba(255, 255, 255, 0.9);
+    font-weight: 600;
+  }
+
+  /* ==================== PROPOSAL B: NOW PLAYING SCRUBBER ==================== */
+  .prop-b {
+    background:
+      radial-gradient(420px 260px at 50% 44%, rgba(255, 255, 255, 0.045), transparent 72%),
+      #000000;
+  }
+  .b-top {
+    position: absolute;
+    top: 22px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.36);
+  }
+  .b-ff {
+    position: absolute;
+    left: 330px;
+    top: 195px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .b-label {
+    position: absolute;
+    top: 280px;
+    transform: translateX(-50%);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .b-label.left { left: 176px; }
+  .b-label.right { left: 484px; }
+  .b-scrubber {
+    position: absolute;
+    left: 80px;
+    right: 80px;
+    bottom: 42px;
+  }
+  .b-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    position: relative;
+  }
+  .b-fill {
+    width: 39%;
+    height: 100%;
+    border-radius: 999px;
+    background: #ffffff;
+    position: relative;
+  }
+  .b-fill::after {
+    content: "";
+    position: absolute;
+    right: -5px;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    transform: translateY(-50%);
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+  }
+  .b-times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .b-times .l { color: #ffffff; font-weight: 600; }
+  .b-times .r { color: rgba(255, 255, 255, 0.56); }
+
+  /* ==================== PROPOSAL C: LIVING MESH & PRISM GLASS ==================== */
+  .prop-c {
+    background:
+      radial-gradient(430px 300px at 18% 24%, rgba(98, 72, 196, 0.52), transparent 65%),
+      radial-gradient(420px 300px at 84% 72%, rgba(28, 128, 168, 0.44), transparent 65%),
+      radial-gradient(360px 260px at 66% 18%, rgba(182, 62, 108, 0.36), transparent 64%),
+      radial-gradient(380px 260px at 26% 86%, rgba(44, 52, 86, 0.55), transparent 66%),
+      #09090d;
+  }
+  .c-panel {
+    position: absolute;
+    inset: 28px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(16, 16, 22, 0.62) 0%, rgba(10, 10, 14, 0.72) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 24px 60px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+  }
+  .c-prism-edge {
+    position: absolute;
+    top: 28px;
+    left: 64px;
+    right: 64px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, rgba(166, 142, 255, 0.65) 30%, rgba(255, 255, 255, 0.85) 50%, rgba(104, 204, 238, 0.65) 70%, transparent);
+    pointer-events: none;
+  }
+  .c-pill {
+    position: absolute;
+    top: 46px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+  }
+  .c-pill span.dim {
+    color: rgba(255, 255, 255, 0.56);
+    font-weight: 500;
+  }
+  .c-drop-ring {
+    position: absolute;
+    left: 484px;
+    top: 195px;
+    width: 148px;
+    height: 148px;
+    border-radius: 32px;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1.5px dashed rgba(255, 255, 255, 0.24);
+  }
+  .c-glow-slot {
+    position: absolute;
+    left: 176px;
+    top: 195px;
+    width: 148px;
+    height: 148px;
+    border-radius: 32px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.13), transparent 72%);
+  }
+  .c-chevrons {
+    position: absolute;
+    left: 330px;
+    top: 195px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .c-footer {
+    position: absolute;
+    bottom: 48px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.68);
+  }
+  .c-footer strong { color: #fff; font-weight: 600; }
+
+  /* ==================== PROPOSAL D: ARC BLUEPRINT ==================== */
+  .prop-d {
+    background: #08080a;
+  }
+  .d-arcs {
+    position: absolute;
+    inset: 0;
+    width: 660px;
+    height: 420px;
+    pointer-events: none;
+  }
+  .d-corner {
+    position: absolute;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: rgba(255, 255, 255, 0.34);
+    text-transform: uppercase;
+  }
+  .d-corner.tl { top: 20px; left: 24px; }
+  .d-corner.tr { top: 20px; right: 24px; }
+  .d-corner.bl { bottom: 20px; left: 24px; }
+  .d-corner.br { bottom: 20px; right: 24px; }
+  .d-bridge {
+    position: absolute;
+    left: 330px;
+    top: 195px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: #0d0d11;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .d-label {
+    position: absolute;
+    top: 292px;
+    transform: translateX(-50%);
+    font-size: 16px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+  }
+  .d-label.left { left: 176px; }
+  .d-label.right { left: 484px; }
+
+  /* ==================== INFO PANEL ==================== */
+  .info {
+    width: 660px;
+    max-width: 100%;
+    background: rgba(16, 16, 20, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.35);
+  }
+  body[data-wall="light"] .info {
+    background: rgba(255, 255, 255, 0.82);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: #16161c;
+    box-shadow: 0 16px 40px rgba(24, 28, 42, 0.12);
+  }
+  .info-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .info-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .info-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.9);
+  }
+  body[data-wall="light"] .info-badge {
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.12);
+    color: #16161c;
+  }
+  .info-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  body[data-wall="light"] .info-desc { color: #474a57; }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .meta-chip {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.8);
+  }
+  body[data-wall="light"] .meta-chip {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: #24262f;
+  }
+  .bug-note {
+    font-size: 12px;
+    line-height: 1.48;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 190, 92, 0.09);
+    border: 1px solid rgba(255, 190, 92, 0.24);
+    color: rgba(255, 224, 170, 0.92);
+  }
+  body[data-wall="light"] .bug-note {
+    background: rgba(217, 130, 0, 0.09);
+    border-color: rgba(217, 130, 0, 0.28);
+    color: #6e4200;
+  }
+  .bug-note code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    background: rgba(0, 0, 0, 0.24);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  body[data-wall="light"] .bug-note code {
+    background: rgba(0, 0, 0, 0.08);
+  }
+</style>
+</head>
+<body data-mode="A" data-view="single" data-wall="obsidian">
+
+<!-- Floating Control Bar -->
+<div class="bar">
+  <div class="seg" role="tablist" aria-label="DMG proposals">
+    <button class="sw-btn active" data-select="A">A · Obsidian Setup</button>
+    <button class="sw-btn" data-select="B">B · Now Playing</button>
+    <button class="sw-btn" data-select="C">C · Living Mesh</button>
+    <button class="sw-btn" data-select="D">D · Arc Blueprint</button>
+    <button class="sw-btn" data-select="compare">Compare All</button>
+  </div>
+  <div class="sep"></div>
+  <button class="toggle-btn on" id="toggleIcons">Show Finder Icons</button>
+  <button class="toggle-btn" id="previewDrag">Preview Drag</button>
+  <div class="sep"></div>
+  <div class="walls" title="Switch desktop wallpaper">
+    <button class="wall-dot active" data-w="obsidian" aria-label="Obsidian desktop"></button>
+    <button class="wall-dot" data-w="sequoia" aria-label="Sequoia dusk desktop"></button>
+    <button class="wall-dot" data-w="light" aria-label="Light desktop"></button>
+  </div>
+</div>
+
+<!-- Single View -->
+<main class="stage-single">
+  <div id="singleHost"></div>
+  <section class="info" id="infoBox">
+    <div class="info-head">
+      <div class="info-title" id="infoTitle"></div>
+      <span class="info-badge" id="infoBadge"></span>
+    </div>
+    <p class="info-desc" id="infoDesc"></p>
+    <div class="meta-row">
+      <span class="meta-chip">Canvas: 660×420 (1320×840 @2x)</span>
+      <span class="meta-chip">Titlebar: 32px → Window 660×452</span>
+      <span class="meta-chip">settings.py: {"Ondelo.app": (176, 195), "Applications": (484, 195)}</span>
+    </div>
+    <div class="bug-note">
+      <strong>Fixes needed in current <code>macOS/dmg-design/</code> when we apply your pick:</strong>
+      the existing <code>background.png</code> still says <code>"Sonora"</code> / <code>"Drag Sonora to Applications"</code>,
+      and <code>settings.py</code> still uses the key <code>"Sonora.app"</code> instead of <code>"Ondelo.app"</code>
+      (so Finder doesn't place the app icon on the left slot).
+    </div>
+  </section>
+</main>
+
+<!-- Compare All 2×2 Grid -->
+<main class="stage-grid" id="gridHost"></main>
+
+<!-- Templates for Icons -->
+<template id="tmpl-logo-paths">
+  <path d="M122.009 502.062 C122.009 292.165 292.165 122.009 502.062 122.009 L502.062 206.021 C338.563 206.021 206.021 338.563 206.021 502.062 Z" fill="#ffffff"/>
+  <path d="M502.062 290.033 C619.163 290.033 714.092 384.962 714.092 502.062 L630.081 502.062 C630.081 431.361 572.764 374.044 502.062 374.044 Z" fill="#ffffff"/>
+  <path d="M502.062 714.092 C384.962 714.092 290.033 619.163 290.033 502.062 L374.044 502.062 C374.044 572.764 431.361 630.081 502.062 630.081 Z" fill="#ffffff"/>
+  <path d="M882.116 502.062 C882.116 711.96 711.96 882.116 502.062 882.116 L502.062 798.104 C665.562 798.104 798.104 665.562 798.104 502.062 Z" fill="#ffffff"/>
+</template>
+
+<script>
+(() => {
+  const LOGO_PATHS = document.getElementById('tmpl-logo-paths').innerHTML;
+
+  const PROPOSALS = {
+    A: {
+      name: 'Proposal A — Obsidian Setup',
+      short: 'A · Obsidian Setup',
+      badge: 'Recommended · Matches Windows Installer',
+      desc: 'Direct sibling of your custom Rust + WebView2 Windows installer (ondelo-desktop/installer-win/src/ui.html): obsidian #0b0b0d surface, top radial spotlight, faint Ondelo arc watermark, frosted squircle wells for both icons, a clean arrow bridge, and a Universal Apple Silicon + Intel badge.'
+    },
+    B: {
+      name: 'Proposal B — Now Playing Scrubber',
+      short: 'B · Now Playing',
+      badge: 'Evolution of Current DMG',
+      desc: 'Rebrands and sharpens your existing macOS/dmg-design/background.png from Sonora to Ondelo: pure OLED black with subtle center lift, double-chevron fast-forward icon, bold white labels, and the signature thick media scrubber bar reading "Drag Ondelo to Applications" / "Universal · Ready to play".'
+    },
+    C: {
+      name: 'Proposal C — Living Mesh & Prism Glass',
+      short: 'C · Living Mesh',
+      badge: 'Matches Desktop & TV Backdrop',
+      desc: 'Brings Ondelo\'s signature dark ambient radial mesh gradient and Prism Hairline top sheen into the installer window, framing a frosted glass card with a subtle glow under Ondelo.app and a dashed drop zone around Applications.'
+    },
+    D: {
+      name: 'Proposal D — Arc Blueprint',
+      short: 'D · Arc Blueprint',
+      badge: 'Minimal · Editorial Monochrome',
+      desc: 'Pure architectural minimalism built directly from Logo-no-bg.svg: matte #08080a backdrop with concentric hairline arcs radiating from the center axis, subtle monospace technical callouts (ONDELO, UNIVERSAL, ARM64 + X86_64), and a crisp "Drag to install →" bridge pill.'
+    }
+  };
+
+  function makeAppIconSVG() {
+    return `<div class="ondelo-squircle"><svg viewBox="0 0 1000 1000" aria-hidden="true">${LOGO_PATHS}</svg></div>`;
+  }
+
+  function makeAppsFolderSVG() {
+    return `
+      <svg width="118" height="100" viewBox="0 0 118 100" aria-hidden="true" style="filter: drop-shadow(0 12px 20px rgba(0,0,0,0.48));">
+        <defs>
+          <linearGradient id="fldBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#6ac8fa"/>
+            <stop offset="100%" stop-color="#2c8bd6"/>
+          </linearGradient>
+          <linearGradient id="fldFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#7fd3ff"/>
+            <stop offset="16%" stop-color="#58bdf8"/>
+            <stop offset="100%" stop-color="#2484d1"/>
+          </linearGradient>
+          <linearGradient id="fldEmblem" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(12,72,130,0.46)"/>
+            <stop offset="100%" stop-color="rgba(12,72,130,0.28)"/>
+          </linearGradient>
+        </defs>
+        <path d="M4 16 C4 9.37 9.37 4 16 4 L39 4 C43.2 4 46.8 6.3 49.4 9.8 L53.2 14.8 C54.5 16.5 56.5 17.5 58.6 17.5 L102 17.5 C108.63 17.5 114 22.87 114 29.5 L114 82 C114 88.63 108.63 94 102 94 L16 94 C9.37 94 4 88.63 4 82 Z" fill="url(#fldBack)"/>
+        <rect x="4" y="23" width="110" height="71" rx="11" fill="url(#fldFront)"/>
+        <rect x="4.5" y="23.5" width="109" height="1.2" rx="0.6" fill="rgba(255,255,255,0.48)"/>
+        <g transform="translate(59, 60)" fill="none" stroke="url(#fldEmblem)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="-15" y1="13" x2="1" y2="-14"/>
+          <line x1="15" y1="13" x2="-1" y2="-14"/>
+          <line x1="-19" y1="5" x2="19" y2="5"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  function makeCanvasMarkup(mode) {
+    if (mode === 'A') {
+      return `
+        <svg class="a-watermark" viewBox="0 0 1000 1000" aria-hidden="true">${LOGO_PATHS}</svg>
+        <div class="a-header">
+          <div class="a-brand">
+            <div class="a-brand-dot"><svg width="16" height="16" viewBox="0 0 1000 1000">${LOGO_PATHS}</svg></div>
+            Ondelo
+          </div>
+          <div class="a-pill">Universal · Apple Silicon + Intel</div>
+        </div>
+        <div class="a-well left"></div>
+        <div class="a-well right"></div>
+        <div class="a-arrow">
+          <div class="a-line"></div>
+          <div class="a-arrow-circle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+            </svg>
+          </div>
+          <div class="a-line rev"></div>
+        </div>
+        <div class="baked-label left">Ondelo</div>
+        <div class="baked-label right">Applications</div>
+        <div class="a-footer">Drag <strong>Ondelo</strong> to <strong>Applications</strong> to install</div>
+      `;
+    }
+
+    if (mode === 'B') {
+      return `
+        <div class="b-top">
+          <svg width="12" height="12" viewBox="0 0 1000 1000" style="opacity:0.55">${LOGO_PATHS}</svg>
+          <span>Ondelo for macOS</span>
+        </div>
+        <div class="b-ff">
+          <svg width="56" height="36" viewBox="0 0 56 36" fill="#ffffff" aria-hidden="true">
+            <path d="M2 5.2 C2 3.1 4.3 1.8 6.1 2.9 L26.4 15.7 C28.1 16.8 28.1 19.2 26.4 20.3 L6.1 33.1 C4.3 34.2 2 32.9 2 30.8 Z"/>
+            <path d="M28 5.2 C28 3.1 30.3 1.8 32.1 2.9 L52.4 15.7 C54.1 16.8 54.1 19.2 52.4 20.3 L32.1 33.1 C30.3 34.2 28 32.9 28 30.8 Z"/>
+          </svg>
+        </div>
+        <div class="b-label left">Ondelo</div>
+        <div class="b-label right">Applications</div>
+        <div class="b-scrubber">
+          <div class="b-track"><div class="b-fill"></div></div>
+          <div class="b-times">
+            <span class="l">Drag Ondelo to Applications</span>
+            <span class="r">Universal · Ready to play</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (mode === 'C') {
+      return `
+        <div class="c-panel"></div>
+        <div class="c-prism-edge"></div>
+        <div class="c-pill">
+          <svg width="13" height="13" viewBox="0 0 1000 1000">${LOGO_PATHS}</svg>
+          <span>Ondelo for macOS</span>
+          <span class="dim">· Universal</span>
+        </div>
+        <div class="c-glow-slot"></div>
+        <div class="c-drop-ring"></div>
+        <div class="c-chevrons">
+          <svg width="46" height="22" viewBox="0 0 46 22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 4l7 7-7 7" stroke="rgba(255,255,255,0.28)" stroke-width="2.4"/>
+            <path d="M20 4l7 7-7 7" stroke="rgba(255,255,255,0.62)" stroke-width="2.4"/>
+            <path d="M33 4l7 7-7 7" stroke="#ffffff" stroke-width="2.4"/>
+          </svg>
+        </div>
+        <div class="baked-label left">Ondelo</div>
+        <div class="baked-label right">Applications</div>
+        <div class="c-footer">Drop <strong>Ondelo</strong> into <strong>Applications</strong> to start listening</div>
+      `;
+    }
+
+    return `
+      <svg class="d-arcs" viewBox="0 0 660 420" aria-hidden="true">
+        <circle cx="330" cy="195" r="88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <circle cx="330" cy="195" r="154" fill="none" stroke="rgba(255,255,255,0.075)" stroke-width="1" stroke-dasharray="4 6"/>
+        <circle cx="330" cy="195" r="226" fill="none" stroke="rgba(255,255,255,0.055)" stroke-width="1"/>
+        <circle cx="330" cy="195" r="300" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+        <line x1="60" y1="195" x2="600" y2="195" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+        <line x1="176" y1="100" x2="176" y2="290" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="484" y1="100" x2="484" y2="290" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <circle cx="176" cy="195" r="78" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+        <circle cx="484" cy="195" r="78" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="5 5"/>
+      </svg>
+      <div class="d-corner tl">ONDELO</div>
+      <div class="d-corner tr">MACOS · 14+</div>
+      <div class="d-corner bl">ARM64 + X86_64</div>
+      <div class="d-corner br">UNIVERSAL DMG</div>
+      <div class="d-bridge">
+        <span>Drag to install</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+        </svg>
+      </div>
+      <div class="d-label left">Ondelo</div>
+      <div class="d-label right">Applications</div>
+    `;
+  }
+
+  function makeFinderWindow(mode) {
+    const cls = `prop-${mode.toLowerCase()}`;
+    return `
+      <div class="finder" data-finder="${mode}">
+        <div class="titlebar">
+          <div class="traffic">
+            <span class="tl red"></span>
+            <span class="tl yel"></span>
+            <span class="tl grn"></span>
+          </div>
+          <div class="win-title">Ondelo</div>
+        </div>
+        <div class="canvas ${cls}">
+          ${makeCanvasMarkup(mode)}
+          <div class="finder-icons">
+            <div class="icon-slot icon-app">${makeAppIconSVG()}</div>
+            <div class="icon-slot icon-apps">${makeAppsFolderSVG()}</div>
+            <div class="finder-mini-label left">Ondelo.app</div>
+            <div class="finder-mini-label right">Applications</div>
+          </div>
+          <div class="drag-ghost">
+            ${makeAppIconSVG()}
+            <span class="copy-badge">+</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const singleHost = document.getElementById('singleHost');
+  const gridHost = document.getElementById('gridHost');
+  const infoTitle = document.getElementById('infoTitle');
+  const infoBadge = document.getElementById('infoBadge');
+  const infoDesc = document.getElementById('infoDesc');
+
+  // Build Compare All 2x2 grid once
+  ['A', 'B', 'C', 'D'].forEach((m) => {
+    const card = document.createElement('div');
+    card.className = 'grid-card';
+    card.innerHTML = `
+      <div class="grid-scaler">${makeFinderWindow(m)}</div>
+      <div class="grid-label">
+        <span>${PROPOSALS[m].name}</span>
+        <span class="tag">${PROPOSALS[m].badge}</span>
+      </div>
+    `;
+    card.addEventListener('click', () => selectMode(m));
+    gridHost.appendChild(card);
+  });
+
+  function scaleGridWindows() {
+    document.querySelectorAll('.grid-scaler').forEach((scaler) => {
+      const f = scaler.querySelector('.finder');
+      const w = scaler.clientWidth;
+      if (w > 0) {
+        f.style.transform = `scale(${w / 660})`;
+      }
+    });
+  }
+
+  function selectMode(mode) {
+    document.querySelectorAll('.sw-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.select === mode);
+    });
+
+    if (mode === 'compare') {
+      document.body.dataset.view = 'compare';
+      requestAnimationFrame(scaleGridWindows);
+      return;
+    }
+
+    document.body.dataset.view = 'single';
+    document.body.dataset.mode = mode;
+    singleHost.innerHTML = makeFinderWindow(mode);
+    infoTitle.textContent = PROPOSALS[mode].name;
+    infoBadge.textContent = PROPOSALS[mode].badge;
+    infoDesc.textContent = PROPOSALS[mode].desc;
+  }
+
+  document.querySelectorAll('.sw-btn').forEach((b) => {
+    b.addEventListener('click', () => selectMode(b.dataset.select));
+  });
+
+  const toggleIconsBtn = document.getElementById('toggleIcons');
+  toggleIconsBtn.addEventListener('click', () => {
+    const hiding = document.body.classList.toggle('hide-icons');
+    toggleIconsBtn.classList.toggle('on', !hiding);
+    toggleIconsBtn.textContent = hiding ? 'Icons Hidden (Raw BG)' : 'Show Finder Icons';
+  });
+
+  document.getElementById('previewDrag').addEventListener('click', () => {
+    if (document.body.dataset.view === 'compare') {
+      selectMode(document.body.dataset.mode || 'A');
+    }
+    const canvas = singleHost.querySelector('.canvas');
+    if (!canvas) return;
+    canvas.classList.remove('dragging');
+    void canvas.offsetWidth;
+    canvas.classList.add('dragging');
+    clearTimeout(canvas._dragTimer);
+    canvas._dragTimer = setTimeout(() => canvas.classList.remove('dragging'), 1600);
+  });
+
+  document.querySelectorAll('.wall-dot').forEach((dot) => {
+    dot.addEventListener('click', () => {
+      document.body.dataset.wall = dot.dataset.w;
+      document.querySelectorAll('.wall-dot').forEach((d) => d.classList.toggle('active', d === dot));
+    });
+  });
+
+  window.addEventListener('resize', () => {
+    if (document.body.dataset.view === 'compare') scaleGridWindows();
+  });
+
+  selectMode('A');
+})();
+</script>
+</body>
+</html>

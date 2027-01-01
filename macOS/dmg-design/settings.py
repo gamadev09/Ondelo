@@ -1,5 +1,5 @@
 # How the .dmg window looks, for dmgbuild (see ../release.sh).
-# The picture is drawn in "Sonora DMG.pcraft"; hide its "PREVIEW ONLY" group before exporting background@2x.png.
+# The picture is drawn in "Ondelo DMG.pcraft"; hide its "PREVIEW ONLY" group before exporting background@2x.png.
 import dmgbuild.core
 
 # dmgbuild also stores a second link to the picture, which Finder in macOS 26 can't follow: it then shows no picture.
@@ -20,4 +20,4 @@ icon_size = 128
 # Finder writes the names in black, which can't be seen here. The white ones are part of the picture, just below,
 # so Finder's are kept as small as it allows.
 text_size = 10
-icon_locations = {"Sonora.app": (176, 195), "Applications": (484, 195)}
+icon_locations = {"Ondelo.app": (176, 195), "Applications": (484, 195)}

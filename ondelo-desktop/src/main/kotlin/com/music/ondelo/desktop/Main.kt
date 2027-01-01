@@ -1,8 +1,6 @@
 package com.music.ondelo.desktop
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -13,8 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
@@ -126,10 +126,16 @@ private fun FrameWindowScope.rememberChrome(titleBar: WindowDecorations.CustomTi
         }
     }
     return remember(captionInset) {
-        Chrome(macOs = isMacOs, captionInset = captionInset) { modifier, content ->
+        Chrome(
+            macOs = isMacOs,
+            captionInset = captionInset,
+            toolbarHeight = if (isMacOs) 56.dp else ToolbarHeight,
+        ) { modifier, content ->
+            // On macOS delegate dragging straight to AppKit (`performWindowDragWithEvent:`) instead of
+            // Compose's AWT `WindowDraggableArea`, which fights the native unified toolbar.
             // On Windows the system moves the window itself, which is what lets it snap and maximize;
             // Linux keeps its own title bar, and dragging the page as well would only surprise.
-            if (isMacOs) WindowDraggableArea(modifier) { Box(Modifier.fillMaxSize(), content = content) } else Box(modifier, content = content)
+            if (isMacOs) Box(modifier.macNativeDragArea(), content = content) else Box(modifier, content = content)
         }
     }
 }
@@ -148,6 +154,57 @@ private fun FrameWindowScope.runUnderWindowsTitleBar(): WindowDecorations.Custom
     bar.putProperty("controls.dark", true)
     decorations.setCustomTitleBar(window, bar)
     return bar
+}
+
+/**
+ * Triggers native AppKit window dragging once the pointer moves past touch slop
+ * so child toolbar buttons remain 100% clickable, and zooms on double-click.
+ */
+private fun Modifier.macNativeDragArea(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        var downPos: Offset? = null
+        var dragging = false
+        var primaryDown = false
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Main)
+            val change = event.changes.firstOrNull() ?: continue
+            when (event.type) {
+                PointerEventType.Press -> {
+                    if (event.buttons.isPrimaryPressed && !change.isConsumed) {
+                        downPos = change.position
+                        dragging = false
+                        primaryDown = true
+                    } else {
+                        downPos = null
+                        dragging = false
+                        primaryDown = false
+                    }
+                }
+                PointerEventType.Move -> {
+                    if (primaryDown && !dragging && downPos != null) {
+                        if (change.isConsumed) {
+                            primaryDown = false
+                            downPos = null
+                        } else if ((change.position - downPos).getDistance() >= viewConfiguration.touchSlop) {
+                            dragging = true
+                            primaryDown = false
+                            change.consume()
+                            MacWindowChrome.performDrag("Ondelo")
+                        }
+                    }
+                }
+                PointerEventType.Release -> {
+                    if (primaryDown && !dragging && !change.isConsumed) {
+                        MacWindowChrome.zoomIfDoubleClick("Ondelo")
+                    }
+                    primaryDown = false
+                    dragging = false
+                    downPos = null
+                }
+                else -> Unit
+            }
+        }
+    }
 }
 
 /**
@@ -186,18 +243,18 @@ private fun prepareMacOs() {
     }
 }
 
-/** The page runs up under the window's buttons, which are centred on the app's own toolbar. */
+/** The page runs up under the window's buttons, using a unified macOS toolbar so they sit cleanly inset. */
 private fun FrameWindowScope.runUnderTitleBar() {
     window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
     window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
     window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
     window.background = AwtColor(0, 0, 0)
-    // Null on any Java but the JetBrains Runtime.
-    val decorations = JBR.getWindowDecorations() ?: return
-    val bar = decorations.createCustomTitleBar()
-    bar.height = 64f
-    bar.putProperty("controls.visible", true)
-    decorations.setCustomTitleBar(window, bar)
+    MacWindowChrome.install("Ondelo")
+    window.addComponentListener(object : ComponentAdapter() {
+        override fun componentShown(e: ComponentEvent?) {
+            MacWindowChrome.install("Ondelo")
+        }
+    })
 }
 
 /**

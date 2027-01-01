@@ -143,9 +143,10 @@ internal fun Sidebar(app: AppState) {
             }
         }
 
-        Column(Modifier.fillMaxSize().padding(vertical = 4.dp)) {
-            DragArea(Modifier.fillMaxWidth().height(46.dp)) {
-                if (!LocalChrome.current.macOs) {
+        val isMac = LocalChrome.current.macOs
+        Column(Modifier.fillMaxSize().padding(top = if (isMac) 0.dp else 4.dp, bottom = 4.dp)) {
+            DragArea(Modifier.fillMaxWidth().height(if (isMac) 36.dp else 46.dp)) {
+                if (!isMac) {
                     Text(
                         "Ondelo",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
@@ -157,6 +158,7 @@ internal fun Sidebar(app: AppState) {
                     app.sidebarShown = false
                 }
             }
+            if (isMac) Spacer(Modifier.height(6.dp))
 
             val sidebarList = rememberLazyListState()
             LazyColumn(

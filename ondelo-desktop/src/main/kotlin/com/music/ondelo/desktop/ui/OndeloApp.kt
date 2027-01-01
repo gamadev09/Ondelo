@@ -200,7 +200,7 @@ private fun PageArea(app: AppState, clip: State<ImageBitmap?>, glass: HazeState,
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(ToolbarHeight + 18.dp)
+                        .height(LocalChrome.current.toolbarHeight + 18.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to PageBackground.copy(alpha = 0.78f),
@@ -226,7 +226,7 @@ private fun PageArea(app: AppState, clip: State<ImageBitmap?>, glass: HazeState,
 
 @Composable
 private fun PageContent(app: AppState, page: Page) {
-    val padding = PaddingValues(top = ToolbarHeight + 4.dp, bottom = PlayerBarSpace + 16.dp)
+    val padding = PaddingValues(top = LocalChrome.current.toolbarHeight + 4.dp, bottom = PlayerBarSpace + 16.dp)
     when (page) {
         Page.Home -> HomePage(app, padding)
         Page.Explore -> ExplorePage(app, padding)
@@ -264,10 +264,10 @@ private val Page.title: String?
 @Composable
 private fun Toolbar(app: AppState) {
     val chrome = LocalChrome.current
-    DragArea(Modifier.fillMaxWidth().height(ToolbarHeight)) {
+    DragArea(Modifier.fillMaxWidth().height(chrome.toolbarHeight)) {
         Row(Modifier.fillMaxSize().padding(horizontal = Gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!app.sidebarShown) {
-                if (chrome.macOs) Spacer(Modifier.width(60.dp))
+                if (chrome.macOs) Spacer(Modifier.width(64.dp))
                 Box(Modifier.height(36.dp).glass(CircleShape, tint = Color(0x73141416)).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
                     IconAction(Icons.AutoMirrored.Rounded.ViewSidebar, "Show Sidebar", size = 18.dp) { app.sidebarShown = true }
                 }

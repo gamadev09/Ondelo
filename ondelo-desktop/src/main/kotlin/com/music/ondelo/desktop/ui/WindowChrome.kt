@@ -17,6 +17,8 @@ internal class Chrome(
      * Zero where the window keeps an ordinary title bar above the page.
      */
     val captionInset: Dp = 0.dp,
+    /** Height of the main toolbar row, matched to the OS window buttons. */
+    val toolbarHeight: Dp = ToolbarHeight,
     /** Wraps content that the window can be dragged by. */
     val dragArea: @Composable (Modifier, @Composable BoxScope.() -> Unit) -> Unit = { modifier, content -> Box(modifier, content = content) },
 )
