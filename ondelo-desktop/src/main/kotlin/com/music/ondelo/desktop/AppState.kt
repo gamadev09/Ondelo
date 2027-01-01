@@ -28,6 +28,10 @@ import com.music.ondelo.data.model.Song
 import com.music.ondelo.data.model.TopPick
 import com.music.ondelo.data.model.TopPickKind
 import com.music.ondelo.data.model.UiState
+import com.music.ondelo.playback.ListenerProfile
+import com.music.ondelo.playback.PlayRecord
+import com.music.ondelo.playback.QueueBuilder
+import com.music.ondelo.playback.RecommendationEngine
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import kotlin.math.abs
@@ -428,6 +432,11 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         val like = !isLiked(song)
         val before = accountLikes
         store.setLiked(song, like)
+        if (like) {
+            val artists = QueueBuilder.artistSet(song.artist)
+            sessionBoostedArtists += artists
+            sessionSkippedArtists -= artists
+        }
         if (!like) accountLikes = accountLikes.filterNot { it.videoId == song.videoId }
         if (!signedIn || song.isLocalFile) return
         scope.launch {
@@ -509,7 +518,23 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
 
     fun playShuffled(songs: List<Song>) = play(songs.shuffled())
 
-    fun next() = player.next()
+    private val sessionSkippedVideoIds = mutableSetOf<String>()
+    private val sessionSkippedArtists = mutableSetOf<String>()
+    private val sessionBoostedArtists = mutableSetOf<String>()
+
+    fun next() {
+        player.currentSong.value?.let { current ->
+            val pos = player.positionMs.value
+            val dur = player.durationMs.value
+            if (dur > 45_000L && pos in 1L..20_000L) {
+                sessionSkippedVideoIds += current.videoId
+                sessionSkippedArtists += QueueBuilder.artistSet(current.artist)
+            } else if (dur > 0L && pos >= (dur * 0.65).toLong()) {
+                sessionBoostedArtists += QueueBuilder.artistSet(current.artist)
+            }
+        }
+        player.next()
+    }
 
     /** Back to the start first; the song before only from there. */
     fun previous() {
@@ -571,17 +596,31 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         }
     }
 
+    private fun listenerProfile(): ListenerProfile = ListenerProfile(
+        likedSongs = liked,
+        recentHistory = store.history.value.map { PlayRecord(it.song, it.playedAt) },
+        sessionSkippedVideoIds = sessionSkippedVideoIds.toSet(),
+        sessionSkippedArtists = sessionSkippedArtists.toSet(),
+        sessionBoostedArtists = sessionBoostedArtists.toSet(),
+    )
+
     private fun extendQueue(after: Song, thenPlay: Boolean) {
         if (after.isLocalFile) return
         if (!thenPlay && radioSeedVideoId == after.videoId && radioJob?.isActive == true) return
         radioJob?.cancel()
         radioSeedVideoId = after.videoId
         radioJob = scope.launch {
-            val songs = YtMusicRepository.radio(after.videoId).getOrNull().orEmpty().filter { it.videoId != after.videoId }
+            val songs = RecommendationEngine.recommendNext(
+                seed = after,
+                existing = player.queue.value,
+                profile = listenerProfile(),
+                limit = 25,
+                preferVideos = after.isVideo,
+            ).getOrNull().orEmpty()
             val stillRelevant = player.currentSong.value?.videoId == after.videoId ||
                 player.queue.value.lastOrNull()?.videoId == after.videoId
             if (!stillRelevant) return@launch
-            player.appendToQueue(songs.take(25).map { it.copy(queueTier = QueueTier.AUTOPLAY) })
+            player.appendToQueue(songs.map { it.copy(queueTier = QueueTier.AUTOPLAY) })
             if (thenPlay) player.next()
         }
     }

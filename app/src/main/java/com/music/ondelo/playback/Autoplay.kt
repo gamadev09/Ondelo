@@ -100,13 +100,19 @@ suspend fun loadAutoplayTracks(
     existing: List<Song>,
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
+    profile: ListenerProfile = ListenerProfile.Empty,
 ): Result<List<Song>> {
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.
     val videos = seedSong.isVideo && seed == seedSong.videoId && !MusicOnlyPlayback.isActive()
-    val related = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
-    val extra = QueueBuilder.extend(existing, related, limit, preferVideos = videos)
+    val extra = RecommendationEngine.recommendNext(
+        seed = seedSong.copy(videoId = seed),
+        existing = existing,
+        profile = profile,
+        limit = limit,
+        preferVideos = videos,
+    ).getOrElse { return Result.failure(it) }
     if (extra.isEmpty()) return Result.success(emptyList())
 
     return Result.success(extra.map {
