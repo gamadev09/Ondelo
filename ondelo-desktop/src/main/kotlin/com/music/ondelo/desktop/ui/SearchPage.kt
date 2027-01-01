@@ -220,7 +220,6 @@ private fun LazyListScope.results(app: AppState) {
         is UiState.Error -> item { ErrorState(app, state, PaddingValues(), again = { app.search() }) }
         is UiState.Success -> {
             if (state.data.isEmpty()) item { MessageState(Icons.Rounded.Search, "No Results for “${app.query}”") }
-            val songs = state.data.mapNotNull { it.song }
             itemsIndexed(state.data, key = { index, _ -> "result:$index" }) { _, result ->
                 val song = result.song
                 val item = (result as? SearchResult.Browse)?.item
@@ -228,7 +227,7 @@ private fun LazyListScope.results(app: AppState) {
                     val playing by app.player.currentSong.collectAsState()
                     SongRow(
                         song, playing?.videoId == song.videoId,
-                        onClick = { app.play(songs, songs.indexOf(song)) },
+                        onClick = { app.startRadio(song) },
                         onMenu = { app.songMenu = song },
                         modifier = Modifier.padding(horizontal = Gutter - 8.dp),
                     )
@@ -279,6 +278,6 @@ private fun LibraryMatches(app: AppState, text: String) {
     }
     if (found.isEmpty()) return MessageState(Icons.Rounded.Search, "No Results for “$wanted”")
     Column(Modifier.padding(horizontal = Gutter - 8.dp)) {
-        found.forEachIndexed { index, song -> SongRow(song, playing?.videoId == song.videoId, onClick = { app.play(found, index) }, onMenu = { app.songMenu = song }) }
+        found.forEach { song -> SongRow(song, playing?.videoId == song.videoId, onClick = { app.startRadio(song) }, onMenu = { app.songMenu = song }) }
     }
 }

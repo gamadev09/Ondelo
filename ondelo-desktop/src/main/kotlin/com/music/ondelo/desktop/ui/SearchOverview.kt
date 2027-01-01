@@ -72,7 +72,7 @@ internal fun LazyListScope.overview(app: AppState) {
                 item(key = "songs") {
                     Column(Modifier.padding(bottom = 20.dp)) {
                         SectionTitle("Songs") { app.search(by = SearchFilter.SONGS) }
-                        SongGrid(app, found.songs, Modifier.padding(horizontal = Gutter - 8.dp))
+                        SongGrid(app, found.songs, Modifier.padding(horizontal = Gutter - 8.dp), useRadio = true)
                     }
                 }
             }
@@ -110,7 +110,8 @@ private fun TopSong(app: AppState, songs: List<Song>) {
     val best = songs.first()
     TopCard(
         app, best.title, listOfNotNull(best.leadArtist, best.albumName).distinct().joinToString(" • "), best.thumbnailUrl, circle = false,
-        queue = songs, listed = songs.drop(1), onOpen = { app.play(songs) }, onMenu = { app.songMenu = best },
+        queue = songs, listed = songs.drop(1), onOpen = { app.startRadio(best) }, onMenu = { app.songMenu = best },
+        onPlay = { app.startRadio(best) }, useRadio = true,
     ) {
         val liked = app.isLiked(best)
         IconAction(if (liked) BitChordIcons.Check else BitChordIcons.Plus, if (liked) "Remove From Liked" else "Like", size = 18.dp) { app.toggleLike(best) }
@@ -131,6 +132,8 @@ private fun TopCard(
     listed: List<Song>,
     onOpen: () -> Unit,
     onMenu: (() -> Unit)? = null,
+    onPlay: () -> Unit = { app.play(queue) },
+    useRadio: Boolean = false,
     buttons: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 4.dp, bottom = 20.dp).clip(RoundedCornerShape(14.dp)).background(ink(0.07f)).padding(8.dp)) {
@@ -146,22 +149,26 @@ private fun TopCard(
                     if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = ink(0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            PillButton("Play", icon = Icons.Rounded.PlayArrow, primary = true) { app.play(queue) }
+            PillButton("Play", icon = Icons.Rounded.PlayArrow, primary = true, onClick = onPlay)
             buttons()
         }
-        SongGrid(app, listed, queue = queue)
+        SongGrid(app, listed, queue = queue, useRadio = useRadio)
     }
 }
 
 /** As many columns as fit, read across. */
 @Composable
-private fun SongGrid(app: AppState, songs: List<Song>, modifier: Modifier = Modifier, queue: List<Song> = songs) {
+private fun SongGrid(app: AppState, songs: List<Song>, modifier: Modifier = Modifier, queue: List<Song> = songs, useRadio: Boolean = false) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val columns = (maxWidth / 340.dp).toInt().coerceIn(1, 4)
         Column {
             songs.take(columns * ROWS).chunked(columns).forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    line.forEach { song -> SongTile(app, song, Modifier.weight(1f)) { app.play(queue, queue.indexOf(song)) } }
+                    line.forEach { song ->
+                        SongTile(app, song, Modifier.weight(1f)) {
+                            if (useRadio) app.startRadio(song) else app.play(queue, queue.indexOf(song))
+                        }
+                    }
                     repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }

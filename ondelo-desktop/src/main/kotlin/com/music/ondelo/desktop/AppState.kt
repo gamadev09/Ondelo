@@ -141,7 +141,7 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         val videoId = item.videoId
         val browseId = item.browseId
         when {
-            videoId != null -> play(item.toSong(videoId))
+            videoId != null -> startRadio(item.toSong(videoId))
             browseId != null -> open(browsePage(browseId, item.title, item.subtitle, item.thumbnailUrl))
         }
     }
@@ -496,10 +496,16 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
     val vocals by lazy { DesktopVocalSeparation(player) }
 
     fun play(songs: List<Song>, index: Int = 0) {
+        radioJob?.cancel()
+        radioSeedVideoId = null
         songs.getOrNull(index)?.let { player.play(it, songs, index) }
     }
 
-    fun play(song: Song) = player.play(song)
+    fun play(song: Song) {
+        radioJob?.cancel()
+        radioSeedVideoId = null
+        player.play(song)
+    }
 
     fun playShuffled(songs: List<Song>) = play(songs.shuffled())
 
@@ -554,16 +560,27 @@ internal class AppState(private val scope: CoroutineScope, val player: DesktopAu
         }
     }
 
+    private var radioJob: Job? = null
+    private var radioSeedVideoId: String? = null
+
     /** Starts on the song at once; what follows it arrives while it plays. */
     fun startRadio(song: Song) {
         play(song)
-        extendQueue(song, thenPlay = false)
+        if (radioSeedVideoId != song.videoId || radioJob?.isActive != true) {
+            extendQueue(song, thenPlay = false)
+        }
     }
 
     private fun extendQueue(after: Song, thenPlay: Boolean) {
         if (after.isLocalFile) return
-        scope.launch {
+        if (!thenPlay && radioSeedVideoId == after.videoId && radioJob?.isActive == true) return
+        radioJob?.cancel()
+        radioSeedVideoId = after.videoId
+        radioJob = scope.launch {
             val songs = YtMusicRepository.radio(after.videoId).getOrNull().orEmpty().filter { it.videoId != after.videoId }
+            val stillRelevant = player.currentSong.value?.videoId == after.videoId ||
+                player.queue.value.lastOrNull()?.videoId == after.videoId
+            if (!stillRelevant) return@launch
             player.appendToQueue(songs.take(25).map { it.copy(queueTier = QueueTier.AUTOPLAY) })
             if (thenPlay) player.next()
         }
