@@ -34,7 +34,7 @@ A minimalist, fast, cross-platform music player powered by Kotlin Multiplatform 
 | **Samsung Tizen TV** | `ondelo-tizen/` | Preact/TypeScript LAN cast receiver with Web Audio PCM playback, 60 fps word-sweep lyrics, and adaptive Full/Light visual quality. |
 | **LG webOS TV** | `ondelo-webos/` | Shares `ondelo-tizen/src` with an LG webOS Luna platform bridge and adaptive Full/Light visual quality (webOS 5/6 & webOS 22+). |
 | **iOS & CarPlay** | `iOS/` | Native Swift / SwiftUI iOS client with native `CarPlay` support (`iOS/Ondelo/CarPlay/`). |
-| **macOS** | `macOS/` | Native Swift / SwiftUI macOS client with native DMG packaging. |
+| **macOS** | `macOS/` | Personalized macOS DMG assets (`macOS/dmg-design/`) and macOS/Unix dev & release CLI (`macOS/release.sh`) packaging the Kotlin Compose Desktop app. |
 | **PlayStation 3** | `ps3/` | Experimental PS3 homebrew client/receiver (`Ondelo-ps3.pkg`). |
 
 ---
@@ -51,7 +51,7 @@ ondelo/
 ├── ondelo-tizen/    # Samsung Tizen OS TV cast receiver (Preact, Vite, TypeScript)
 ├── ondelo-webos/    # LG webOS TV cast receiver (Vite wrapper over ondelo-tizen/src)
 ├── iOS/             # Native iOS app + Apple CarPlay (Swift, SwiftUI)
-├── macOS/           # Native macOS app (Swift, SwiftUI)
+├── macOS/           # Personalized macOS DMG assets (dmg-design/) & macOS/Unix dev/release CLI (release.sh)
 ├── ps3/             # PlayStation 3 client/receiver
 ├── native/          # C++ audio/DSP analyzers and portable Rust core
 └── ondelo.bat       # Windows dev & multi-platform release CLI

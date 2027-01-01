@@ -17,7 +17,9 @@ object MacWindowChrome {
     private const val NS_WINDOW_TITLE_HIDDEN = 1L
     private const val NS_WINDOW_TOOLBAR_STYLE_UNIFIED = 3L
     private const val NS_EVENT_TYPE_LEFT_MOUSE_DOWN = 1L
-    private const val NS_EVENT_TYPE_LEFT_MOUSE_DRAGGED = 6L
+
+    /** Retained on the AppKit main thread between mouseDown and drag past touch slop. */
+    private var savedMouseDown: Pointer? = null
 
     fun install(windowTitle: String = "Ondelo") = onMainThread {
         val app = send(type("NSApplication"), "sharedApplication") ?: return@onMainThread
@@ -26,7 +28,10 @@ object MacWindowChrome {
         if (send(win, "toolbar") == null) {
             val tbAlloc = send(type("NSToolbar"), "alloc") ?: return@onMainThread
             val toolbar = send(tbAlloc, "initWithIdentifier:", text(TOOLBAR_ID)) ?: return@onMainThread
-            sendVoid(toolbar, "setShowsBaselineSeparator:", 0.toByte())
+            val sepSel = selector("setShowsBaselineSeparator:")
+            if (sepSel != null && sendLong(toolbar, "respondsToSelector:", sepSel) != 0L) {
+                sendVoid(toolbar, "setShowsBaselineSeparator:", 0.toByte())
+            }
             sendVoid(win, "setToolbar:", toolbar)
             sendVoid(toolbar, "release")
         }
@@ -37,27 +42,61 @@ object MacWindowChrome {
         }
         sendVoid(win, "setTitleVisibility:", NS_WINDOW_TITLE_HIDDEN)
         sendVoid(win, "setTitlebarAppearsTransparent:", 1.toByte())
+        sendVoid(win, "setMovable:", 1.toByte())
+        sendVoid(win, "setMovableByWindowBackground:", 0.toByte())
     }
 
-    /** Hands window dragging directly to AppKit / WindowServer for smooth native movement. */
-    fun performDrag(windowTitle: String = "Ondelo") = onMainThread {
+    /** Captures and retains the real NSLeftMouseDown event for later handoff to performWindowDragWithEvent:. */
+    fun captureMouseDown() = onMainThread {
+        releaseSavedMouseDown()
         val app = send(type("NSApplication"), "sharedApplication") ?: return@onMainThread
         val event = send(app, "currentEvent") ?: return@onMainThread
-        val eventType = sendLong(event, "type")
-        if (eventType != NS_EVENT_TYPE_LEFT_MOUSE_DOWN && eventType != NS_EVENT_TYPE_LEFT_MOUSE_DRAGGED) {
+        if (sendLong(event, "type") == NS_EVENT_TYPE_LEFT_MOUSE_DOWN) {
+            savedMouseDown = send(event, "retain")
+        }
+    }
+
+    /** Releases any captured mouseDown event when a press ends or is consumed by a child control. */
+    fun clearMouseDown() = onMainThread {
+        releaseSavedMouseDown()
+    }
+
+    /** Hands window dragging directly to AppKit / WindowServer using a genuine NSLeftMouseDown event. */
+    fun performDrag(windowTitle: String = "Ondelo") = onMainThread {
+        val pressed = sendLong(type("NSEvent"), "pressedMouseButtons")
+        if ((pressed and 1L) == 0L) {
+            releaseSavedMouseDown()
             return@onMainThread
         }
-        val win = send(event, "window") ?: findWindow(app, windowTitle) ?: return@onMainThread
-        sendVoid(win, "performWindowDragWithEvent:", event)
+        val app = send(type("NSApplication"), "sharedApplication") ?: run {
+            releaseSavedMouseDown()
+            return@onMainThread
+        }
+        val dragEvent = savedMouseDown ?: send(app, "currentEvent")?.takeIf {
+            sendLong(it, "type") == NS_EVENT_TYPE_LEFT_MOUSE_DOWN
+        }
+        if (dragEvent == null) return@onMainThread
+
+        val win = send(dragEvent, "window") ?: findWindow(app, windowTitle)
+        if (win != null) {
+            sendVoid(win, "performWindowDragWithEvent:", dragEvent)
+        }
+        releaseSavedMouseDown()
     }
 
     /** Matches native macOS titlebar double-click zoom behavior. */
     fun zoomIfDoubleClick(windowTitle: String = "Ondelo") = onMainThread {
+        releaseSavedMouseDown()
         val app = send(type("NSApplication"), "sharedApplication") ?: return@onMainThread
         val event = send(app, "currentEvent") ?: return@onMainThread
         if (sendLong(event, "clickCount") != 2L) return@onMainThread
         val win = send(event, "window") ?: findWindow(app, windowTitle) ?: return@onMainThread
         sendVoid(win, "performZoom:", null)
+    }
+
+    private fun releaseSavedMouseDown() {
+        savedMouseDown?.let { sendVoid(it, "release") }
+        savedMouseDown = null
     }
 
     private fun findWindow(app: Pointer, windowTitle: String): Pointer? {

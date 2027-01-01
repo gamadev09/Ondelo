@@ -129,7 +129,7 @@ private fun FrameWindowScope.rememberChrome(titleBar: WindowDecorations.CustomTi
         Chrome(
             macOs = isMacOs,
             captionInset = captionInset,
-            toolbarHeight = if (isMacOs) 56.dp else ToolbarHeight,
+            toolbarHeight = if (isMacOs) 52.dp else ToolbarHeight,
         ) { modifier, content ->
             // On macOS delegate dragging straight to AppKit (`performWindowDragWithEvent:`) instead of
             // Compose's AWT `WindowDraggableArea`, which fights the native unified toolbar.
@@ -174,10 +174,12 @@ private fun Modifier.macNativeDragArea(): Modifier = pointerInput(Unit) {
                         downPos = change.position
                         dragging = false
                         primaryDown = true
+                        MacWindowChrome.captureMouseDown()
                     } else {
                         downPos = null
                         dragging = false
                         primaryDown = false
+                        MacWindowChrome.clearMouseDown()
                     }
                 }
                 PointerEventType.Move -> {
@@ -185,6 +187,7 @@ private fun Modifier.macNativeDragArea(): Modifier = pointerInput(Unit) {
                         if (change.isConsumed) {
                             primaryDown = false
                             downPos = null
+                            MacWindowChrome.clearMouseDown()
                         } else if ((change.position - downPos).getDistance() >= viewConfiguration.touchSlop) {
                             dragging = true
                             primaryDown = false
@@ -196,6 +199,8 @@ private fun Modifier.macNativeDragArea(): Modifier = pointerInput(Unit) {
                 PointerEventType.Release -> {
                     if (primaryDown && !dragging && !change.isConsumed) {
                         MacWindowChrome.zoomIfDoubleClick("Ondelo")
+                    } else {
+                        MacWindowChrome.clearMouseDown()
                     }
                     primaryDown = false
                     dragging = false

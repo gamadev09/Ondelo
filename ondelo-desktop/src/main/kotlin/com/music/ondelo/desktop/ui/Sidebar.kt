@@ -77,12 +77,16 @@ internal fun Sidebar(app: AppState) {
     val playlists by app.store.playlists.collectAsState()
     val s = DesktopI18n.current
     val reflector = LocalEdgeReflector.current
+    val isMac = LocalChrome.current.macOs
 
-    Box(
-        Modifier
-            .width(240.dp)
-            .fillMaxHeight()
-            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
+    Box(Modifier.width(240.dp).fillMaxHeight()) {
+        if (isMac) {
+            DragArea(Modifier.fillMaxWidth().height(10.dp).align(Alignment.TopCenter)) {}
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
             .onGloballyPositioned { coords ->
                 if (reflector != null && coords.isAttached) {
                     val b = coords.boundsInRoot()
@@ -143,9 +147,8 @@ internal fun Sidebar(app: AppState) {
             }
         }
 
-        val isMac = LocalChrome.current.macOs
         Column(Modifier.fillMaxSize().padding(top = if (isMac) 0.dp else 4.dp, bottom = 4.dp)) {
-            DragArea(Modifier.fillMaxWidth().height(if (isMac) 36.dp else 46.dp)) {
+            DragArea(Modifier.fillMaxWidth().height(if (isMac) 32.dp else 46.dp)) {
                 if (!isMac) {
                     Text(
                         "Ondelo",
@@ -158,7 +161,7 @@ internal fun Sidebar(app: AppState) {
                     app.sidebarShown = false
                 }
             }
-            if (isMac) Spacer(Modifier.height(6.dp))
+            if (isMac) Spacer(Modifier.height(8.dp))
 
             val sidebarList = rememberLazyListState()
             LazyColumn(
@@ -193,6 +196,7 @@ internal fun Sidebar(app: AppState) {
 
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
             AccountRow(app)
+        }
         }
     }
 }
