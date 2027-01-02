@@ -166,17 +166,18 @@ struct ArtistView: View {
     }
     #else
     private func artistShelf(_ shelf: HomeShelf) -> some View {
+        let cap = horizontalSizeClass == .regular ? 12 : 5
         let capped = HomeShelf(
             title: shelf.title,
             strapline: shelf.strapline,
-            items: Array(shelf.items.prefix(5)),
+            items: Array(shelf.items.prefix(cap)),
             moreBrowseId: shelf.moreBrowseId,
             moreParams: shelf.moreParams
         )
         return VStack(alignment: .leading, spacing: 0) {
-            if shelf.items.count > 5 && shelf.moreBrowseId == nil {
+            if shelf.items.count > cap && shelf.moreBrowseId == nil {
                 HStack {
-                    Text(shelf.title).type(.titleMedium)
+                    Text(shelf.title).type(.headlineMedium)
                     Spacer()
                     NavigationLink {
                         ScrollView {

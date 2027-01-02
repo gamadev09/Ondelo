@@ -293,6 +293,7 @@ struct SearchView: View {
         let topSong = topArtist == nil ? songs.first : nil
         let isPad = horizontalSizeClass == .regular
         let cardSize: CGFloat = isPad ? 156 : 140
+        let artistSize: CGFloat = isPad ? 124 : 96
 
         if isPad && (topArtist != nil || topSong != nil) && !songs.isEmpty {
             HStack(alignment: .top, spacing: 24) {
@@ -301,12 +302,19 @@ struct SearchView: View {
                         .padding(.vertical, 10)
                     topResultCard(artist: topArtist, song: topSong, wide: true)
                 }
-                .frame(width: 280)
+                .frame(width: 340)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Songs").type(.headlineMedium)
-                        .padding(.vertical, 10)
-                    ForEach(songs.prefix(5)) { song in
+                    HStack {
+                        Text("Songs").type(.headlineMedium)
+                        Spacer()
+                        Button { filter = .songs } label: {
+                            Text("Show all").type(.titleSmall).foregroundStyle(Color.sonoraSecondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.vertical, 10)
+                    ForEach(songs.prefix(6)) { song in
                         SongRow(song: song) {
                             recents.record(song)
                             player.startRadio(song)
@@ -339,21 +347,21 @@ struct SearchView: View {
         }
 
         if !artists.isEmpty {
-            SectionHeader(title: "Artists")
+            filterSectionHeader(title: "Artists", filterTarget: .artists)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 16) {
                     ForEach(artists) { item in
                         NavigationLink(value: Route.browse(item)) {
                             VStack(spacing: 8) {
-                                ArtworkView(url: Artwork.url(item.thumbnailUrl, size: 180), circle: true)
-                                    .frame(width: 84, height: 84)
+                                ArtworkView(url: Artwork.url(item.thumbnailUrl, size: 280), circle: true)
+                                    .frame(width: artistSize, height: artistSize)
                                 Text(item.title)
-                                    .type(.bodySmall)
+                                    .font(.inter(13, .semibold))
                                     .foregroundStyle(.primary)
                                     .multilineTextAlignment(.center)
                                     .lineLimit(2)
                             }
-                            .frame(width: 88)
+                            .frame(width: artistSize + 6)
                         }
                         .buttonStyle(.plain)
                         .simultaneousGesture(TapGesture().onEnded { recents.record(item) })
@@ -366,14 +374,27 @@ struct SearchView: View {
         }
 
         if !albums.isEmpty {
-            SectionHeader(title: "Albums")
+            filterSectionHeader(title: "Albums", filterTarget: .albums)
             searchCardShelf(items: albums, size: cardSize)
         }
 
         if !playlists.isEmpty {
-            SectionHeader(title: "Playlists")
+            filterSectionHeader(title: "Playlists", filterTarget: .playlists)
             searchCardShelf(items: playlists, size: cardSize)
         }
+    }
+
+    private func filterSectionHeader(title: String, filterTarget: SearchFilter) -> some View {
+        HStack(alignment: .center) {
+            Text(title).type(.headlineMedium)
+            Spacer(minLength: 8)
+            Button { filter = filterTarget } label: {
+                Text("Show all").type(.titleSmall).foregroundStyle(Color.sonoraSecondary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, pageGutter)
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder
@@ -382,25 +403,25 @@ struct SearchView: View {
             NavigationLink(value: Route.browse(artist)) {
                 Group {
                     if wide {
-                        VStack(alignment: .leading, spacing: 16) {
-                            ArtworkView(url: Artwork.url(artist.thumbnailUrl, size: 240), circle: true)
-                                .frame(width: 88, height: 88)
-                                .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+                        VStack(alignment: .leading, spacing: 18) {
+                            ArtworkView(url: Artwork.url(artist.thumbnailUrl, size: 320), circle: true)
+                                .frame(width: 120, height: 120)
+                                .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
                             HStack(alignment: .bottom) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(artist.title).font(.inter(20, .bold)).lineLimit(2)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(artist.title).font(.inter(24, .bold)).lineLimit(2)
                                     Text("Artist").type(.bodySmall).foregroundStyle(Color.sonoraSecondary)
                                 }
                                 Spacer()
                                 Image(systemName: "play.fill")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(Color.onSonoraAccent)
-                                    .frame(width: 38, height: 38)
+                                    .frame(width: 44, height: 44)
                                     .background(Color.sonoraAccent, in: Circle())
                             }
                         }
-                        .padding(18)
-                        .frame(maxWidth: .infinity, minHeight: 224, alignment: .bottomLeading)
+                        .padding(20)
+                        .frame(maxWidth: .infinity, minHeight: 260, alignment: .bottomLeading)
                     } else {
                         HStack(spacing: 12) {
                             ArtworkView(url: Artwork.url(artist.thumbnailUrl, size: 160), circle: true)
@@ -429,25 +450,25 @@ struct SearchView: View {
             } label: {
                 Group {
                     if wide {
-                        VStack(alignment: .leading, spacing: 16) {
-                            ArtworkView(url: song.artwork(240), cornerRadius: 12)
-                                .frame(width: 88, height: 88)
-                                .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+                        VStack(alignment: .leading, spacing: 18) {
+                            ArtworkView(url: song.artwork(320), cornerRadius: 14)
+                                .frame(width: 120, height: 120)
+                                .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
                             HStack(alignment: .bottom) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(song.title).font(.inter(20, .bold)).lineLimit(2)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(song.title).font(.inter(24, .bold)).lineLimit(2)
                                     Text(song.artist).type(.bodySmall).foregroundStyle(Color.sonoraSecondary).lineLimit(1)
                                 }
                                 Spacer()
                                 Image(systemName: "play.fill")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(Color.onSonoraAccent)
-                                    .frame(width: 38, height: 38)
+                                    .frame(width: 44, height: 44)
                                     .background(Color.sonoraAccent, in: Circle())
                             }
                         }
-                        .padding(18)
-                        .frame(maxWidth: .infinity, minHeight: 224, alignment: .bottomLeading)
+                        .padding(20)
+                        .frame(maxWidth: .infinity, minHeight: 260, alignment: .bottomLeading)
                     } else {
                         HStack(spacing: 12) {
                             ArtworkView(url: song.artwork(160), cornerRadius: 8)

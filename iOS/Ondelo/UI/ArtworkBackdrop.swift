@@ -155,23 +155,23 @@ private struct GlowLayer: UIViewRepresentable {
 
 /// How a page's picture melts into its background.
 struct ArtworkFade: ViewModifier {
-    /// Where the picture starts, below the top of the screen.
-    static let top: CGFloat = 96
+    /// Starts flush at the top edge so album art and artist portraits aren't cut off.
+    static let top: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
             // Under the name, and fading away with the picture.
-            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.4)], startPoint: .center, endPoint: .bottom).allowsHitTesting(false) }
+            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.42)], startPoint: .center, endPoint: .bottom).allowsHitTesting(false) }
             .mask { LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom) }
             .padding(.top, Self.top)
     }
 
-    /// Eased in and out: a straight fade shows a line where it starts and ends.
+    /// Fully opaque through the upper artwork, eased softly into the backdrop at the bottom.
     private static let stops: [Gradient.Stop] = {
         func eased(_ t: Double) -> Double { t * t * t * (t * (t * 6 - 15) + 10) }
         let steps = (0...10).map { Double($0) / 10 }
-        return steps.map { .init(color: .black.opacity(eased($0)), location: $0 * 0.24) }
-            + steps.map { .init(color: .black.opacity(1 - eased($0)), location: 0.5 + $0 * 0.5) }
+        return [.init(color: .black, location: 0.0), .init(color: .black, location: 0.68)]
+            + steps.map { .init(color: .black.opacity(1 - eased($0)), location: 0.68 + $0 * 0.32) }
     }()
 }
 #endif

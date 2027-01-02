@@ -20,12 +20,10 @@ struct LibraryView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                // Top bar: on iPad, Library title sits on the same row as the Top Floating Pill + actions.
+                // Top bar: Library title on the left, History + Account on the right (iPhone & iPad).
                 HStack(spacing: 10) {
-                    if horizontalSizeClass == .regular {
-                        Text("Library")
-                            .type(.displayLarge)
-                    }
+                    Text("Library")
+                        .type(.displayLarge)
                     Spacer()
                     NavigationLink(value: Route.history) {
                         TopGlassButton {
@@ -39,15 +37,8 @@ struct LibraryView: View {
                 }
                 .frame(minHeight: horizontalSizeClass == .regular ? FloatingBars.topTabBarHeight : nil)
                 .padding(.horizontal, pageGutter)
-                .padding(.top, horizontalSizeClass == .regular ? 6 : 0)
-                .padding(.bottom, 8)
-
-                if horizontalSizeClass != .regular {
-                    Text("Library")
-                        .type(.displayLarge)
-                        .padding(.horizontal, pageGutter)
-                        .padding(.vertical, 8)
-                }
+                .padding(.top, horizontalSizeClass == .regular ? 6 : 12)
+                .padding(.bottom, 12)
 
                 // Device folder links (matching Android libraryLinks).
                 VStack(spacing: 0) {
@@ -195,8 +186,9 @@ struct LibraryView: View {
     }
 
     private var playlistsShelf: some View {
-        let localCards = Array(library.playlists.prefix(5))
-        let remaining = max(0, 5 - localCards.count)
+        let cap = horizontalSizeClass == .regular ? 12 : 5
+        let localCards = Array(library.playlists.prefix(cap))
+        let remaining = max(0, cap - localCards.count)
         let ytCards = Array(remotePlaylists.prefix(remaining))
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -259,11 +251,12 @@ struct LibraryView: View {
     }
 
     private func libraryShelf(title: String, items: [ShelfItem], showAll: Route) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: title, showAll: items.count > 5 ? showAll : nil)
+        let cap = horizontalSizeClass == .regular ? 12 : 5
+        return VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: title, showAll: items.count > cap ? showAll : nil)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(items.prefix(5)) { item in
+                    ForEach(items.prefix(cap)) { item in
                         ShelfCard(item: item, size: 150)
                     }
                 }
