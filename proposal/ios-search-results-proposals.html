@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo iPadOS · Search Results Proposals</title>
+<style>
+  :root {
+    --bg: #08080b;
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f5f5f7;
+    --dim: rgba(245, 245, 247, 0.62);
+    --glass: rgba(30, 30, 38, 0.8);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(1200px 560px at 50% -10%, rgba(120,110,180,0.11), transparent 65%), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar-wrap { position: sticky; top: 14px; z-index: 40; display: flex; justify-content: center; padding: 0 16px; }
+  .topbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 8px 12px; border-radius: 20px;
+    background: rgba(18,18,24,0.84); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 4px; font-size: 13px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .sep { width: 1px; height: 20px; background: var(--border); }
+  .seg { display: inline-flex; gap: 3px; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 12px; }
+  .seg button, .toggle {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.active { background: rgba(255,255,255,0.16); color: #fff; }
+  .toggle { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 10px; }
+  .toggle.active { background: #fff; color: #09090c; border-color: #fff; }
+
+  .main { display: flex; justify-content: center; padding: 28px 20px 56px; }
+  .single {
+    width: 100%; max-width: 1240px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: center;
+  }
+  @media (max-width: 1060px) { .single { grid-template-columns: 1fr; justify-items: center; } .inspector { width: 100%; max-width: 820px; } }
+
+  .ipad {
+    width: 840px; max-width: 100%; height: 572px;
+    border-radius: 32px; background: #000;
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 34px 90px rgba(0,0,0,0.78), 0 0 0 6px #17171c, 0 0 0 7px rgba(255,255,255,0.08);
+    overflow: hidden; display: flex; flex-direction: column; position: relative;
+    transition: width 0.25s ease, height 0.25s ease, border-radius 0.25s ease;
+  }
+  .ipad.iphone {
+    width: 356px; height: 690px; border-radius: 48px;
+  }
+  .island {
+    position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
+    width: 96px; height: 24px; border-radius: 99px; background: #000;
+    border: 1px solid rgba(255,255,255,0.08); z-index: 20;
+  }
+  .bot-pill {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    width: calc(100% - 34px); height: 46px; border-radius: 999px;
+    background: rgba(28,28,36,0.82); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255,255,255,0.14);
+    display: flex; align-items: center; justify-content: space-around; font-size: 15px; z-index: 15;
+  }
+  .bot-pill span { opacity: 0.55; }
+  .bot-pill span.on { opacity: 1; background: rgba(255,255,255,0.16); padding: 7px 18px; border-radius: 999px; }
+  .status { height: 24px; padding: 7px 22px 0; display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.9); }
+  .glass { background: var(--glass); border: 1px solid rgba(255,255,255,0.14); }
+  .top-pill {
+    display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; height: 34px;
+  }
+  .top-pill span { display: inline-flex; align-items: center; padding: 0 12px; height: 26px; border-radius: 999px; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.62); }
+  .top-pill span.on { background: rgba(255,255,255,0.18); color: #fff; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+  }
+
+  .search-input {
+    height: 36px; border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.12);
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #fff;
+  }
+  .chips { display: flex; gap: 7px; flex-wrap: nowrap; }
+  .chip {
+    font-size: 11px; font-weight: 650; padding: 5px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.85);
+  }
+  .chip.on { background: #fff; color: #09090c; }
+
+  .sec-t { font-size: 15px; font-weight: 700; margin-bottom: 9px; letter-spacing: -0.015em; }
+  .song-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .song-row .art { width: 36px; height: 36px; border-radius: 6px; flex: 0 0 auto; }
+  .song-row .t { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-row .a { font-size: 10.5px; color: var(--dim); }
+  .song-row .m { margin-left: auto; color: rgba(255,255,255,0.45); font-size: 12px; }
+
+  .top-card {
+    background: linear-gradient(155deg, rgba(255,255,255,0.09), rgba(255,255,255,0.04));
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 16px;
+    display: flex; flex-direction: column; justify-content: space-between; height: 100%;
+  }
+  .top-card .pic { width: 78px; height: 78px; border-radius: 50%; background: linear-gradient(135deg,#f59e0b,#be185d); box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
+  .play-btn { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #000; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+
+  .artists { display: flex; gap: 14px; }
+  .artist-i { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 74px; }
+  .artist-i .c { width: 62px; height: 62px; border-radius: 50%; }
+  .artist-i span { font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center; }
+
+  .albums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .alb .sq { aspect-ratio: 1; border-radius: 10px; margin-bottom: 5px; }
+  .alb .t { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alb .a { font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .inspector {
+    background: rgba(20,20,26,0.82); backdrop-filter: blur(20px); border: 1px solid var(--border);
+    border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .badge { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; align-self: flex-start; }
+  .badge.rec { background: rgba(120,230,175,0.16); color: #9af2c4; border: 1px solid rgba(120,230,175,0.28); }
+  .inspector h2 { font-size: 20px; font-weight: 700; }
+  .inspector p { font-size: 13px; line-height: 1.5; color: var(--dim); }
+  .impl { background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px 14px; }
+  .impl ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.45; color: rgba(245,245,247,0.82); }
+  .impl li::before { content: "· "; color: rgba(255,255,255,0.42); font-weight: 700; }
+
+  .compare-grid { width: 100%; max-width: 1240px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+  .cmp-card { background: rgba(20,20,26,0.78); border: 1px solid var(--border); border-radius: 20px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
+  .cmp-card.active { border-color: rgba(255,255,255,0.5); }
+  .cmp-screen { background: #000; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); padding: 12px; height: 190px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>Search Results (iPadOS)</div>
+    <div class="sep"></div>
+    <div class="seg" id="propSeg">
+      <button data-p="A" class="active">A · Editorial Grid</button>
+      <button data-p="B">B · Two-Column Split</button>
+      <button data-p="C">C · Centered Column</button>
+      <button data-p="D">D · Current</button>
+    </div>
+    <button class="toggle" id="cmpBtn">Compare All</button>
+    <div class="sep"></div>
+    <div class="seg" id="deviceSeg">
+      <button data-d="ipad" class="active">iPad</button>
+      <button data-d="iphone">iPhone</button>
+    </div>
+    <div class="seg" id="modeSeg">
+      <button data-m="landing" class="active">Landing</button>
+      <button data-m="results">Results</button>
+    </div>
+  </div>
+</div>
+
+<main class="main">
+  <section class="single" id="singleView">
+    <div class="ipad" id="ipadMock"></div>
+    <aside class="inspector" id="inspector"></aside>
+  </section>
+  <section class="compare-grid hidden" id="cmpView"></section>
+</main>
+
+<script>
+const SONGS = [
+  ['Patient Zero', 'Taylor Swift', 'linear-gradient(135deg,#991b1b,#1f1014)'],
+  ['Dress', 'Taylor Swift', 'linear-gradient(135deg,#9ca3af,#18181b)'],
+  ['Guilty as Sin?', 'Taylor Swift', 'linear-gradient(135deg,#d6d3d1,#44403c)'],
+  ['Our Song', 'Taylor Swift', 'linear-gradient(135deg,#2563eb,#10b981)']
+];
+const ARTISTS = [
+  ['Taylor Swift', 'linear-gradient(135deg,#f59e0b,#be185d)'],
+  ['Ed Sheeran', 'linear-gradient(135deg,#d97706,#451a03)'],
+  ['Sabrina Car...', 'linear-gradient(135deg,#f3a6c8,#8db4e8)'],
+  ['Gracie Abrams', 'linear-gradient(135deg,#6b7280,#111827)']
+];
+const ALBUMS = [
+  ['Taylor Swift', 'Album · 2006', 'linear-gradient(135deg,#22d3ee,#1e3a8a)'],
+  ['folklore: long pond', 'Album · 2020', 'linear-gradient(135deg,#52525b,#09090b)'],
+  ['Today Was A Fairytale', 'Single · 2009', 'linear-gradient(135deg,#f9a8d4,#be185d)'],
+  ['Midnights', 'Album · 2022', 'linear-gradient(135deg,#312e81,#0f172a)'],
+  ['1989 (TV)', 'Album · 2023', 'linear-gradient(135deg,#7dd3fc,#0369a1)']
+];
+
+const PROPOSALS = {
+  A: {
+    id: 'A',
+    title: 'A · Apple Music Editorial Grid',
+    badge: 'Recommended',
+    rec: true,
+    desc: 'Aligns "Search" on the same top row as the Top Floating Pill + Account button (matching Home/New/Library), puts the search bar + filter chips on a solid black header (zero bleed-through), and shows a Top Result card beside Songs above Artists & Albums card shelves.',
+    notes: [
+      'Fixes the text bleeding behind the Top Floating Pill & filter chips (opaque header).',
+      'Fills the wide iPad landscape canvas naturally instead of stretching song rows edge-to-edge.',
+      'Album cards show big crisp covers just like Home & New.'
+    ]
+  },
+  B: {
+    id: 'B',
+    title: 'B · Two-Column Split Dashboard',
+    badge: 'Compact',
+    rec: false,
+    desc: 'Songs occupy the left column with readable line lengths; Artists circles and a 2-column Albums grid fill the right column.',
+    notes: [
+      'Eliminates overly wide song rows with huge empty gaps before "•••".',
+      'Everything fits above the fold with zero horizontal scrolling needed.'
+    ]
+  },
+  C: {
+    id: 'C',
+    title: 'C · Centered Column + Album Cards',
+    badge: 'Minimal Change',
+    rec: false,
+    desc: 'Solid opaque header + single column capped at 740pt max width with square Album cards instead of stretched rows.',
+    notes: [
+      'Smallest code change while fixing bleed-through and stretched rows.',
+      'Very calm reading measure on wide screens.'
+    ]
+  },
+  D: {
+    id: 'D',
+    title: 'D · Current (Full-Width Bleed)',
+    badge: 'Current',
+    rec: false,
+    desc: 'Scrolled songs bleed through the transparent header and behind the Top Floating Pill, while song/album rows stretch across the full 1080pt width.',
+    notes: [
+      'Header background was 0.94 opacity without clipping behind the Top Floating Pill.',
+      'Songs & Albums stretched edge-to-edge with wide blank space.'
+    ]
+  }
+};
+
+const state = { prop: 'A', device: 'ipad', mode: 'landing', compare: false };
+
+const MOOD_CARDS = [
+  ['Chill', '#6f92d6', '#3c4c6e'],
+  ['Christmas', '#0d8a1f', '#074511'],
+  ['Commute', '#c99b08', '#5e4b08'],
+  ['Energize', '#b8a84b', '#4d4623'],
+  ['Feel good', '#d44d72', '#5c1f30'],
+  ['Focus', '#4f7c8a', '#1d363e'],
+  ['Gaming', '#52525b', '#18181b'],
+  ['Party', '#8b3fd4', '#39185c'],
+  ['Romance', '#b8324c', '#4d1420'],
+  ['Sad', '#64748b', '#1e293b'],
+  ['Sleep', '#2e3a59', '#121726'],
+  ['Workout', '#c94c24', '#521e0d']
+];
+
+const songsHTML = (n=4) => SONGS.slice(0,n).map(([t,a,bg]) => `
+  <div class="song-row"><div class="art" style="background:${bg}"></div><div style="min-width:0"><div class="t">${t}</div><div class="a">${a}</div></div><div class="m">•••</div></div>
+`).join('');
+const artistsHTML = () => `<div class="artists">${ARTISTS.map(([n,bg]) => `<div class="artist-i"><div class="c" style="background:${bg}"></div><span>${n}</span></div>`).join('')}</div>`;
+const albumsHTML = (cols=5) => `<div class="albums" style="grid-template-columns:repeat(${cols},1fr)">${ALBUMS.slice(0,cols).map(([t,a,bg]) => `<div class="alb"><div class="sq" style="background:${bg}"></div><div class="t">${t}</div><div class="a">${a}</div></div>`).join('')}</div>`;
+const chipsHTML = () => `<div class="chips"><span class="chip on">All</span><span class="chip">Songs</span><span class="chip">Videos</span><span class="chip">Albums</span><span class="chip">Artists</span><span class="chip">Playlists</span></div>`;
+
+function renderSingle() {
+  const isPhone = state.device === 'iphone';
+  const isLanding = state.mode === 'landing';
+  const mock = document.getElementById('ipadMock');
+  mock.classList.toggle('iphone', isPhone);
+
+  const showTitleRow = state.prop !== 'D';
+  const scopePill = (full = false) => `
+    <div style="display:inline-flex;align-items:center;padding:3px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);${full ? 'width:100%;display:grid;grid-template-columns:1fr 1fr;' : 'flex:0 0 auto;'}height:36px;">
+      <span style="display:flex;align-items:center;justify-content:center;padding:0 16px;height:100%;border-radius:999px;background:rgba(255,255,255,0.2);font-size:12px;font-weight:650;color:#fff;">YouTube</span>
+      <span style="display:flex;align-items:center;justify-content:center;padding:0 16px;height:100%;font-size:12px;font-weight:600;color:rgba(255,255,255,0.62);">Library</span>
+    </div>
+  `;
+
+  const searchText = isLanding
+    ? `<span style="color:rgba(255,255,255,0.45)">🔍 &nbsp;Artists, Songs, Lyrics and More</span>`
+    : `<span>🔍 &nbsp;taylor swift</span><span style="opacity:.6;font-size:11px">✕</span>`;
+
+  const header = isPhone ? `
+    <div style="background:${state.prop === 'D' ? 'rgba(0,0,0,0.82)' : '#000'};border-bottom:${state.prop === 'D' ? 'none' : '0.5px solid rgba(255,255,255,0.08)'};padding:12px 16px 10px;display:flex;flex-direction:column;gap:9px;position:relative;z-index:5;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="search-input" style="flex:1;">${searchText}</div>
+        <div class="avatar">●</div>
+      </div>
+      ${isLanding ? scopePill(true) : `<div style="overflow:hidden">${chipsHTML()}</div>`}
+    </div>
+  ` : `
+    <div style="background:${state.prop === 'D' ? 'rgba(0,0,0,0.82)' : '#000'};border-bottom:${state.prop === 'D' ? 'none' : '0.5px solid rgba(255,255,255,0.08)'};padding:6px 22px 10px;display:flex;flex-direction:column;gap:10px;position:relative;z-index:5;">
+      <div style="display:flex;align-items:center;justify-content:space-between;min-height:36px;position:relative;">
+        ${showTitleRow ? `<b style="font-size:24px;font-weight:800;letter-spacing:-0.02em;">Search</b>` : `<span></span>`}
+        <div class="top-pill glass" style="position:absolute;left:50%;transform:translateX(-50%);"><span>Home</span><span>New</span><span>Library</span><span class="on">Search</span></div>
+        <div class="avatar">●</div>
+      </div>
+      ${isLanding && state.prop !== 'D'
+        ? `<div style="display:flex;align-items:center;gap:12px;"><div class="search-input" style="flex:1;">${searchText}</div>${scopePill(false)}</div>`
+        : `<div class="search-input">${searchText}</div>${isLanding ? scopePill(true) : chipsHTML()}`}
+    </div>
+  `;
+
+  let body = '';
+  if (isLanding) {
+    const headStyle = state.prop === 'D'
+      ? 'font-size:12px;font-weight:600;margin:12px 0 8px;'
+      : 'font-size:16px;font-weight:750;margin:14px 0 10px;letter-spacing:-0.015em;';
+    const cols = isPhone ? 2 : 6;
+    const moodCount = isPhone ? 6 : 12;
+    body = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <b style="font-size:17px;font-weight:750;">Recent searches</b>
+        <span style="font-size:12px;font-weight:650;opacity:0.85;">Clear</span>
+      </div>
+      <div class="song-row" style="padding:6px 0 10px;">
+        <div class="art" style="border-radius:50%;background:linear-gradient(135deg,#f59e0b,#be185d)"></div>
+        <div><div class="t">Taylor Swift</div><div class="a">Artist • 511M monthly audience</div></div>
+        <div class="m">✕</div>
+      </div>
+      <div style="${headStyle}">Moods &amp; moments</div>
+      <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px;">
+        ${MOOD_CARDS.slice(0, moodCount).map(([n,c1,c2]) => `
+          <div style="height:${isPhone ? 76 : 74}px;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(135deg,${c2},#141418);padding:9px 10px;font-size:12px;font-weight:700;">
+            <span style="position:absolute;left:0;top:0;bottom:0;width:28%;background:${c1};opacity:0.9;"></span>
+            <span style="position:relative;z-index:1;">${n}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div style="${headStyle}">Genres</div>
+      <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px;">
+        ${MOOD_CARDS.slice(0, isPhone ? 4 : 6).map(([n,c1,c2]) => `
+          <div style="height:64px;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(135deg,${c2},#141418);padding:9px 10px;font-size:12px;font-weight:700;">
+            <span style="position:absolute;left:0;top:0;bottom:0;width:28%;background:${c1};opacity:0.9;"></span>
+            <span style="position:relative;z-index:1;">${n}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else if (isPhone) {
+    if (state.prop === 'A') {
+      body = `
+        <div class="sec-t">Top Result</div>
+        <div class="top-card" style="flex-direction:row;align-items:center;height:auto;padding:12px;gap:12px;margin-bottom:14px;">
+          <div class="pic" style="width:52px;height:52px;flex:0 0 auto;"></div>
+          <div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:800;">Taylor Swift</div><div style="font-size:10.5px;color:var(--dim);">Artist</div></div>
+          <div class="play-btn" style="width:30px;height:30px;">▶</div>
+        </div>
+        <div class="sec-t">Songs</div>${songsHTML(3)}
+        <div class="sec-t" style="margin-top:12px;">Artists</div><div style="overflow:hidden">${artistsHTML()}</div>
+        <div class="sec-t" style="margin-top:12px;">Albums</div>${albumsHTML(3)}
+      `;
+    } else if (state.prop === 'B') {
+      body = `
+        <div class="sec-t">Songs</div>${songsHTML(4)}
+        <div class="sec-t" style="margin-top:14px;">Artists</div><div style="overflow:hidden">${artistsHTML()}</div>
+        <div class="sec-t" style="margin-top:14px;">Albums</div>${albumsHTML(2)}
+      `;
+    } else if (state.prop === 'C') {
+      body = `
+        <div class="sec-t">Songs</div>${songsHTML(4)}
+        <div class="sec-t" style="margin-top:14px;">Artists</div><div style="overflow:hidden">${artistsHTML()}</div>
+        <div class="sec-t" style="margin-top:14px;">Albums</div>${albumsHTML(3)}
+      `;
+    } else {
+      body = `
+        <div style="opacity:0.22;margin-top:-36px;pointer-events:none;font-size:10.5px;padding-left:44px;">Babylon · Taylor Swift · 3:40</div>
+        <div style="margin-top:20px;">${songsHTML(4)}</div>
+        <div class="sec-t" style="margin-top:12px;">Artists</div><div style="overflow:hidden">${artistsHTML()}</div>
+        <div class="sec-t" style="margin-top:12px;">Albums</div>${ALBUMS.slice(0,2).map(([t,a,bg])=>`<div class="song-row"><div class="art" style="background:${bg}"></div><div><div class="t">${t}</div><div class="a">${a}</div></div></div>`).join('')}
+      `;
+    }
+  } else if (state.prop === 'A') {
+    body = `
+      <div style="display:grid;grid-template-columns:240px 1fr;gap:22px;margin-bottom:18px;align-items:stretch;">
+        <div>
+          <div class="sec-t">Top Result</div>
+          <div class="top-card">
+            <div class="pic"></div>
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:12px;">
+              <div><div style="font-size:17px;font-weight:800;">Taylor Swift</div><div style="font-size:11px;color:var(--dim);">Artist</div></div>
+              <div class="play-btn">▶</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sec-t">Songs</div>
+          ${songsHTML(4)}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:320px 1fr;gap:22px;">
+        <div><div class="sec-t">Artists</div>${artistsHTML()}</div>
+        <div><div class="sec-t">Albums</div>${albumsHTML(4)}</div>
+      </div>
+    `;
+  } else if (state.prop === 'B') {
+    body = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;">
+        <div><div class="sec-t">Songs</div>${songsHTML(4)}<div style="height:10px"></div>${songsHTML(2)}</div>
+        <div>
+          <div class="sec-t">Artists</div>${artistsHTML()}
+          <div class="sec-t" style="margin-top:18px;">Albums</div>${albumsHTML(3)}
+        </div>
+      </div>
+    `;
+  } else if (state.prop === 'C') {
+    body = `
+      <div style="max-width:640px;margin:0 auto;">
+        <div class="sec-t">Songs</div>${songsHTML(3)}
+        <div class="sec-t" style="margin-top:14px;">Artists</div>${artistsHTML()}
+        <div class="sec-t" style="margin-top:14px;">Albums</div>${albumsHTML(4)}
+      </div>
+    `;
+  } else {
+    body = `
+      <div style="opacity:0.2;margin-top:-64px;pointer-events:none;font-size:11px;padding-left:46px;">Babylon · Taylor Swift · 3:40</div>
+      <div style="margin-top:34px;">${songsHTML(4)}</div>
+      <div class="sec-t" style="margin-top:12px;">Artists</div>${artistsHTML()}
+      <div class="sec-t" style="margin-top:12px;">Albums</div>${ALBUMS.slice(0,2).map(([t,a,bg])=>`<div class="song-row"><div class="art" style="background:${bg}"></div><div><div class="t">${t}</div><div class="a">${a}</div></div></div>`).join('')}
+    `;
+  }
+
+  mock.innerHTML = `
+    ${isPhone ? `<div class="island"></div>` : ''}
+    <div class="status" style="${isPhone ? 'height:38px;padding:12px 24px 0;' : ''}"><span>1:55 PM</span><span>100% ▮</span></div>
+    ${header}
+    <div style="flex:1;padding:${isPhone ? '12px 16px 76px' : '14px 22px 16px'};overflow:hidden;">${body}</div>
+    ${isPhone ? `<div class="bot-pill"><span>⌂</span><span>⊞</span><span>▤</span><span class="on">⌕</span></div>` : ''}
+  `;
+
+  const p = PROPOSALS[state.prop];
+  document.getElementById('inspector').innerHTML = `
+    <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+    <h2>${p.title}</h2>
+    <p>${p.desc}</p>
+    <div class="impl"><ul>${p.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>
+  `;
+}
+
+function renderCompare() {
+  const view = document.getElementById('cmpView');
+  const snippets = {
+    A: `<div style="display:grid;grid-template-columns:80px 1fr;gap:10px;height:105px;">
+          <div style="border-radius:10px;background:rgba(255,255,255,0.1);padding:8px;"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#be185d)"></div></div>
+          <div style="display:flex;flex-direction:column;gap:5px;">${[1,2,3,4].map(()=>`<i style="height:18px;border-radius:4px;background:rgba(255,255,255,0.08);display:block"></i>`).join('')}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:auto;">${ALBUMS.slice(0,4).map(a=>`<i style="height:36px;border-radius:6px;background:${a[2]};display:block"></i>`).join('')}</div>`,
+    B: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;height:100%;">
+          <div style="display:flex;flex-direction:column;gap:6px;">${[1,2,3,4,5].map(()=>`<i style="height:22px;border-radius:4px;background:rgba(255,255,255,0.08);display:block"></i>`).join('')}</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;gap:6px;">${ARTISTS.map(a=>`<i style="width:26px;height:26px;border-radius:50%;background:${a[1]};display:block"></i>`).join('')}</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${ALBUMS.slice(0,3).map(a=>`<i style="aspect-ratio:1;border-radius:6px;background:${a[2]};display:block"></i>`).join('')}</div>
+          </div>
+        </div>`,
+    C: `<div style="max-width:72%;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:6px;">
+          ${[1,2,3].map(()=>`<i style="height:20px;border-radius:4px;background:rgba(255,255,255,0.08);display:block"></i>`).join('')}
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px;">${ALBUMS.slice(0,4).map(a=>`<i style="aspect-ratio:1;border-radius:6px;background:${a[2]};display:block"></i>`).join('')}</div>
+        </div>`,
+    D: `<div style="opacity:.25;height:18px;background:rgba(255,255,255,0.12);border-radius:4px;"></div>
+        ${[1,2,3,4].map(()=>`<i style="height:22px;border-radius:4px;background:rgba(255,255,255,0.08);display:block"></i>`).join('')}`
+  };
+  view.innerHTML = ['A','B','C','D'].map(k => {
+    const p = PROPOSALS[k];
+    return `
+      <div class="cmp-card ${state.prop === k ? 'active' : ''}" data-pick="${k}">
+        <div class="cmp-screen">${snippets[k]}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px;">
+          <b style="font-size:13.5px">${p.title}</b>
+          <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+        </div>
+        <div style="font-size:12px;color:var(--dim);padding:0 4px 2px;">${p.desc}</div>
+      </div>
+    `;
+  }).join('');
+  view.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', () => {
+    state.prop = el.dataset.pick; state.compare = false; sync();
+  }));
+}
+
+function sync() {
+  document.querySelectorAll('#propSeg button').forEach(b => b.classList.toggle('active', !state.compare && b.dataset.p === state.prop));
+  document.querySelectorAll('#deviceSeg button').forEach(b => b.classList.toggle('active', b.dataset.d === state.device));
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('active', b.dataset.m === state.mode));
+  document.getElementById('cmpBtn').classList.toggle('active', state.compare);
+  document.getElementById('singleView').classList.toggle('hidden', state.compare);
+  document.getElementById('cmpView').classList.toggle('hidden', !state.compare);
+  if (state.compare) renderCompare(); else renderSingle();
+}
+
+document.querySelectorAll('#propSeg button').forEach(b => b.addEventListener('click', () => { state.prop = b.dataset.p; state.compare = false; sync(); }));
+document.querySelectorAll('#deviceSeg button').forEach(b => b.addEventListener('click', () => { state.device = b.dataset.d; sync(); }));
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.m; sync(); }));
+document.getElementById('cmpBtn').addEventListener('click', () => { state.compare = !state.compare; sync(); });
+sync();
+</script>
+</body>
+</html>

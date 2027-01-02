@@ -72,16 +72,37 @@ struct SearchView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                SearchField(text: $query, focused: $focused) { submit(query) }
-                AccountButton()
-            }
-            if query.isEmpty {
-                PillSegmentedControl(options: [(Scope.youtube, String(localized: "YouTube")),
-                                               (Scope.library, String(localized: "Library"))],
-                                     selection: $scope)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+        let isPad = horizontalSizeClass == .regular
+        return VStack(spacing: 10) {
+            if isPad {
+                HStack(alignment: .center) {
+                    Text("Search").type(.displayLarge)
+                    Spacer()
+                    AccountButton()
+                }
+                .frame(minHeight: FloatingBars.topTabBarHeight)
+                .padding(.top, 6)
+
+                HStack(spacing: 12) {
+                    SearchField(text: $query, focused: $focused) { submit(query) }
+                    if query.isEmpty {
+                        PillSegmentedControl(options: [(Scope.youtube, String(localized: "YouTube")),
+                                                       (Scope.library, String(localized: "Library"))],
+                                             selection: $scope, stretch: false)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    }
+                }
+            } else {
+                HStack(spacing: 10) {
+                    SearchField(text: $query, focused: $focused) { submit(query) }
+                    AccountButton()
+                }
+                if query.isEmpty {
+                    PillSegmentedControl(options: [(Scope.youtube, String(localized: "YouTube")),
+                                                   (Scope.library, String(localized: "Library"))],
+                                         selection: $scope)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
             }
             if scope == .youtube, !submitted.isEmpty, query == submitted {
                 ScrollView(.horizontal) {
@@ -102,9 +123,14 @@ struct SearchView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: query.isEmpty)
         .padding(.horizontal, pageGutter)
-        .padding(.top, 4)
-        .padding(.bottom, 8)
-        .background(Color.sonoraBackground.opacity(0.94).ignoresSafeArea())
+        .padding(.top, isPad ? 0 : 4)
+        .padding(.bottom, 10)
+        .background {
+            Color.sonoraBackground.ignoresSafeArea(edges: .top)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.5)
+        }
     }
 
     // MARK: YouTube
@@ -202,7 +228,7 @@ struct SearchView: View {
         case .failed(let message): ErrorStateView(message: message) { Task { await loadMoods() } }
         case .loaded(let sections):
             ForEach(sections) { section in
-                Text(section.title).type(.titleMedium).padding(.horizontal, pageGutter).padding(.top, 12).padding(.bottom, 12)
+                Text(section.title).type(.headlineMedium).padding(.horizontal, pageGutter).padding(.top, 14).padding(.bottom, 12)
                 LazyVGrid(columns: moodColumns, spacing: 12) {
                     ForEach(section.items) { mood in
                         NavigationLink(value: Route.shelves(title: mood.title, browseId: mood.browseId, params: mood.params)) {
@@ -263,16 +289,52 @@ struct SearchView: View {
         let artists = browses.filter { $0.type == .artist }
         let albums = browses.filter { $0.type == .album }
         let playlists = browses.filter { $0.type == .playlist || $0.type == .other }
+        let topArtist = artists.first
+        let topSong = topArtist == nil ? songs.first : nil
+        let isPad = horizontalSizeClass == .regular
+        let cardSize: CGFloat = isPad ? 156 : 140
 
-        if !songs.isEmpty {
-            SectionHeader(title: "Songs")
-            ForEach(songs) { song in
-                SongRow(song: song) {
-                    recents.record(song)
-                    player.startRadio(song)
+        if isPad && (topArtist != nil || topSong != nil) && !songs.isEmpty {
+            HStack(alignment: .top, spacing: 24) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Top Result").type(.headlineMedium)
+                        .padding(.vertical, 10)
+                    topResultCard(artist: topArtist, song: topSong, wide: true)
                 }
-                .padding(.horizontal, pageGutter)
-                .padding(.vertical, 6)
+                .frame(width: 280)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Songs").type(.headlineMedium)
+                        .padding(.vertical, 10)
+                    ForEach(songs.prefix(5)) { song in
+                        SongRow(song: song) {
+                            recents.record(song)
+                            player.startRadio(song)
+                        }
+                        .padding(.vertical, 5)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, pageGutter)
+            .padding(.bottom, 14)
+        } else {
+            if topArtist != nil || topSong != nil {
+                SectionHeader(title: "Top Result")
+                topResultCard(artist: topArtist, song: topSong, wide: false)
+                    .padding(.horizontal, pageGutter)
+                    .padding(.bottom, 10)
+            }
+            if !songs.isEmpty {
+                SectionHeader(title: "Songs")
+                ForEach(songs.prefix(5)) { song in
+                    SongRow(song: song) {
+                        recents.record(song)
+                        player.startRadio(song)
+                    }
+                    .padding(.horizontal, pageGutter)
+                    .padding(.vertical, 5)
+                }
             }
         }
 
@@ -300,28 +362,147 @@ struct SearchView: View {
                 .padding(.horizontal, pageGutter)
             }
             .scrollIndicators(.hidden)
-            .padding(.bottom, 10)
+            .padding(.bottom, 14)
         }
 
         if !albums.isEmpty {
             SectionHeader(title: "Albums")
-            ForEach(albums) { item in
-                BrowseRow(item: item)
-                    .simultaneousGesture(TapGesture().onEnded { recents.record(item) })
-                    .padding(.horizontal, pageGutter)
-                    .padding(.vertical, 6)
-            }
+            searchCardShelf(items: albums, size: cardSize)
         }
 
         if !playlists.isEmpty {
             SectionHeader(title: "Playlists")
-            ForEach(playlists) { item in
-                BrowseRow(item: item)
-                    .simultaneousGesture(TapGesture().onEnded { recents.record(item) })
-                    .padding(.horizontal, pageGutter)
-                    .padding(.vertical, 6)
-            }
+            searchCardShelf(items: playlists, size: cardSize)
         }
+    }
+
+    @ViewBuilder
+    private func topResultCard(artist: BrowseItem?, song: Song?, wide: Bool) -> some View {
+        if let artist {
+            NavigationLink(value: Route.browse(artist)) {
+                Group {
+                    if wide {
+                        VStack(alignment: .leading, spacing: 16) {
+                            ArtworkView(url: Artwork.url(artist.thumbnailUrl, size: 240), circle: true)
+                                .frame(width: 88, height: 88)
+                                .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+                            HStack(alignment: .bottom) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(artist.title).font(.inter(20, .bold)).lineLimit(2)
+                                    Text("Artist").type(.bodySmall).foregroundStyle(Color.sonoraSecondary)
+                                }
+                                Spacer()
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(Color.onSonoraAccent)
+                                    .frame(width: 38, height: 38)
+                                    .background(Color.sonoraAccent, in: Circle())
+                            }
+                        }
+                        .padding(18)
+                        .frame(maxWidth: .infinity, minHeight: 224, alignment: .bottomLeading)
+                    } else {
+                        HStack(spacing: 12) {
+                            ArtworkView(url: Artwork.url(artist.thumbnailUrl, size: 160), circle: true)
+                                .frame(width: 56, height: 56)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(artist.title).type(.titleMedium).lineLimit(1)
+                                Text("Artist").type(.bodySmall).foregroundStyle(Color.sonoraSecondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Color.sonoraSecondary)
+                        }
+                        .padding(12)
+                    }
+                }
+                .background(Color.sonoraSurfaceVariant, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+            }
+            .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture().onEnded { recents.record(artist) })
+        } else if let song {
+            Button {
+                recents.record(song)
+                player.startRadio(song)
+            } label: {
+                Group {
+                    if wide {
+                        VStack(alignment: .leading, spacing: 16) {
+                            ArtworkView(url: song.artwork(240), cornerRadius: 12)
+                                .frame(width: 88, height: 88)
+                                .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+                            HStack(alignment: .bottom) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(song.title).font(.inter(20, .bold)).lineLimit(2)
+                                    Text(song.artist).type(.bodySmall).foregroundStyle(Color.sonoraSecondary).lineLimit(1)
+                                }
+                                Spacer()
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(Color.onSonoraAccent)
+                                    .frame(width: 38, height: 38)
+                                    .background(Color.sonoraAccent, in: Circle())
+                            }
+                        }
+                        .padding(18)
+                        .frame(maxWidth: .infinity, minHeight: 224, alignment: .bottomLeading)
+                    } else {
+                        HStack(spacing: 12) {
+                            ArtworkView(url: song.artwork(160), cornerRadius: 8)
+                                .frame(width: 56, height: 56)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(song.title).type(.titleMedium).lineLimit(1)
+                                Text(song.artist).type(.bodySmall).foregroundStyle(Color.sonoraSecondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(Color.onSonoraAccent)
+                                .frame(width: 34, height: 34)
+                                .background(Color.sonoraAccent, in: Circle())
+                        }
+                        .padding(12)
+                    }
+                }
+                .background(Color.sonoraSurfaceVariant, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func searchCardShelf(items: [BrowseItem], size: CGFloat) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: 14) {
+                ForEach(items) { item in
+                    NavigationLink(value: Route.browse(item)) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ArtworkView(url: Artwork.url(item.thumbnailUrl, size: 360), cornerRadius: 12)
+                                .frame(width: size, height: size)
+                            Text(item.title)
+                                .type(.titleMedium)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .padding(.top, 8)
+                            if !item.subtitle.isEmpty {
+                                Text(item.subtitle)
+                                    .type(.bodySmall)
+                                    .foregroundStyle(Color.sonoraSecondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .frame(width: size, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .simultaneousGesture(TapGesture().onEnded { recents.record(item) })
+                }
+            }
+            .padding(.horizontal, pageGutter)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.bottom, 16)
     }
 
     // MARK: Library

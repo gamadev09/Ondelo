@@ -706,6 +706,9 @@
     "Apple TV, HomePod, AirPods & speakers" : {
 
     },
+    "Artist" : {
+
+    },
     "Artists, Songs, Lyrics and More" : {
 
     },
@@ -7311,7 +7314,6 @@
 
     },
     "Search" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8567,6 +8569,9 @@
     "Song position" : {
 
     },
+    "Songs" : {
+
+    },
     "Songs streamed as HLS (rare) play without the equalizer." : {
 
     },
@@ -9447,6 +9452,9 @@
       }
     },
     "Top Picks for You" : {
+
+    },
+    "Top Result" : {
 
     },
     "Top songs" : {

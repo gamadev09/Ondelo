@@ -118,11 +118,6 @@ struct RootView: View {
         let active = navigation.tab == tab
         return NavigationStack(path: navigation.path(tab)) {
             content()
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    if useTopTabBar && tab == .search {
-                        Color.clear.frame(height: FloatingBars.topInset)
-                    }
-                }
                 .sonoraDestinations()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
