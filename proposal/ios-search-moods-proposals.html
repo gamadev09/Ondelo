@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo iPadOS · Search Moods &amp; Genres Proposals</title>
+<style>
+  :root {
+    --bg: #08080b;
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f5f5f7;
+    --dim: rgba(245, 245, 247, 0.62);
+    --glass: rgba(30, 30, 38, 0.78);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(1200px 560px at 50% -10%, rgba(120,110,180,0.11), transparent 65%), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar-wrap { position: sticky; top: 14px; z-index: 40; display: flex; justify-content: center; padding: 0 16px; }
+  .topbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 8px 12px; border-radius: 20px;
+    background: rgba(18,18,24,0.84); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 4px; font-size: 13px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .sep { width: 1px; height: 20px; background: var(--border); }
+  .seg { display: inline-flex; gap: 3px; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 12px; }
+  .seg button, .toggle {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.active { background: rgba(255,255,255,0.16); color: #fff; }
+  .toggle { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 10px; }
+  .toggle.active { background: #fff; color: #09090c; border-color: #fff; }
+
+  .main { display: flex; justify-content: center; padding: 28px 20px 56px; }
+  .single {
+    width: 100%; max-width: 1240px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: center;
+  }
+  @media (max-width: 1060px) { .single { grid-template-columns: 1fr; justify-items: center; } .inspector { width: 100%; max-width: 800px; } }
+
+  .ipad {
+    width: 820px; max-width: 100%; height: 556px;
+    border-radius: 32px; background: #000;
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 34px 90px rgba(0,0,0,0.78), 0 0 0 6px #17171c, 0 0 0 7px rgba(255,255,255,0.08);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .status { height: 26px; padding: 8px 22px 0; display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.9); }
+  .glass { background: var(--glass); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(22px); }
+  .top-pill {
+    align-self: center; display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; height: 36px; margin-top: 6px;
+  }
+  .top-pill span { display: inline-flex; align-items: center; padding: 0 13px; height: 28px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,0.62); }
+  .top-pill span.on { background: rgba(255,255,255,0.16); color: #fff; }
+
+  .search-head { padding: 10px 22px 8px; display: flex; flex-direction: column; gap: 9px; }
+  .search-bar {
+    height: 36px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+    padding: 0 14px; display: flex; align-items: center; font-size: 12px; color: var(--dim);
+  }
+  .scope-bar {
+    height: 30px; border-radius: 999px; background: rgba(255,255,255,0.06); padding: 3px; display: grid; grid-template-columns: 1fr 1fr;
+  }
+  .scope-bar b { display: flex; align-items: center; justify-content: center; font-size: 11px; border-radius: 999px; background: rgba(255,255,255,0.18); }
+  .scope-bar span { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--dim); }
+
+  .content { flex: 1; padding: 6px 22px 20px; overflow: hidden; }
+  .sec-t { font-size: 13.5px; font-weight: 700; margin: 10px 0 9px; }
+
+  /* Card styles */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+  .mcard {
+    position: relative; border-radius: 14px; overflow: hidden; padding: 12px;
+    color: #fff; font-weight: 700; display: flex; align-items: flex-start;
+  }
+  .mcard .stripe {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 32%; opacity: 0.92;
+  }
+  .mcard .art {
+    position: absolute; right: 0; top: 0; bottom: 0; width: 68%;
+    opacity: 0.55;
+  }
+  .mcard b { position: relative; z-index: 1; font-size: 13px; text-shadow: 0 1px 8px rgba(0,0,0,0.35); }
+
+  .mcard.tall { height: 110px; }
+  .mcard.huge { height: 186px; }
+  .mcard.huge b { font-size: 16px; }
+
+  .tile {
+    position: relative; height: 74px; border-radius: 12px; overflow: hidden; padding: 10px 12px;
+    font-size: 13px; font-weight: 700; color: #fff;
+  }
+  .tile .sq {
+    position: absolute; right: -10px; bottom: -10px; width: 58px; height: 58px; border-radius: 8px;
+    transform: rotate(22deg); box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+    background: rgba(255,255,255,0.22);
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.12);
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .inspector {
+    background: rgba(20,20,26,0.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 24px; padding: 22px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .badge {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; align-self: flex-start;
+  }
+  .badge.rec { background: rgba(120,230,175,0.16); color: #9af2c4; border: 1px solid rgba(120,230,175,0.28); }
+  .inspector h2 { font-size: 20px; font-weight: 700; }
+  .inspector p { font-size: 13px; line-height: 1.5; color: var(--dim); }
+  .impl { background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px 14px; }
+  .impl ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.45; color: rgba(245,245,247,0.82); }
+  .impl li::before { content: "· "; color: rgba(255,255,255,0.42); font-weight: 700; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; background: rgba(255,255,255,0.1); padding: 1px 5px; border-radius: 5px; }
+
+  .compare-grid { width: 100%; max-width: 1240px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+  .cmp-card { background: rgba(20,20,26,0.78); border: 1px solid var(--border); border-radius: 20px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
+  .cmp-card.active { border-color: rgba(255,255,255,0.5); }
+  .cmp-screen { background: #000; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); padding: 12px; min-height: 180px; display: flex; flex-direction: column; gap: 8px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>Search Moods &amp; Genres</div>
+    <div class="sep"></div>
+    <div class="seg" id="propSeg">
+      <button data-p="A" class="active">A · Adaptive 4-Col</button>
+      <button data-p="B">B · Compact Tiles</button>
+      <button data-p="C">C · Chips + Cards</button>
+      <button data-p="D">D · Current (2-Col)</button>
+    </div>
+    <button class="toggle" id="cmpBtn">Compare All</button>
+  </div>
+</div>
+
+<main class="main">
+  <section class="single" id="singleView">
+    <div class="ipad" id="ipadMock"></div>
+    <aside class="inspector" id="inspector"></aside>
+  </section>
+  <section class="compare-grid hidden" id="cmpView"></section>
+</main>
+
+<script>
+const MOODS = [
+  ['Chill', '#6f92d6', '#3c4c6e'],
+  ['Christmas', '#0d8a1f', '#074511'],
+  ['Commute', '#c99b08', '#5e4b08'],
+  ['Energize', '#b8a84b', '#4d4623'],
+  ['Feel good', '#d44d72', '#5c1f30'],
+  ['Focus', '#4f7c8a', '#1d363e'],
+  ['Party', '#8b3fd4', '#39185c'],
+  ['Romance', '#b8324c', '#4d1420'],
+  ['Sleep', '#2e3a59', '#121726'],
+  ['Workout', '#c94c24', '#521e0d'],
+  ['Pop', '#db4b88', '#591b36'],
+  ['Hip-Hop', '#73737a', '#27272c']
+];
+
+const PROPOSALS = {
+  A: {
+    id: 'A',
+    title: 'A · Adaptive 4-Column Cards',
+    badge: 'Recommended',
+    rec: true,
+    desc: 'Replaces the hardcoded 2-column grid with GridItem(.adaptive(minimum: 180)) on iPad — giving 4–5 balanced columns in landscape, 3 in portrait, and keeping 2 on iPhone.',
+    notes: [
+      'Fixes the root cause in <code>SearchView.swift:186-192</code>: iOS was hardcoded to 2 flexible columns while macOS already used adaptive.',
+      'Reuses your existing <code>MoodGenreCard</code> artwork/tint style — just at the right size (<code>110pt</code> height).',
+      'Shows 12+ categories above the fold instead of 2–3 giant ones.'
+    ]
+  },
+  B: {
+    id: 'B',
+    title: 'B · Compact Wide Tiles',
+    badge: 'Most Dense',
+    rec: false,
+    desc: 'Sleek 74pt-tall Spotify / Apple Music-style color tiles with a tilted mini cover in the bottom-right corner across 4 adaptive columns.',
+    notes: [
+      'Cleanest scannability — zero huge blurry playlist covers behind text.',
+      'Fits 3–4 full rows above the fold on iPad landscape.',
+      'Always super crisp even when a mood has weak artwork.'
+    ]
+  },
+  C: {
+    id: 'C',
+    title: 'C · Quick Mood Chips + Visual Genres',
+    badge: 'Modern Mix',
+    rec: false,
+    desc: 'Displays "Moods & moments" as fast, tappable glass pill chips with color dots, and reserves adaptive 4-column visual cards for "Genres".',
+    notes: [
+      'Breaks up monotony between the two sections.',
+      'Moods become one-tap filters right under the Search bar.',
+      'Genres stay rich and visual without overwhelming the screen.'
+    ]
+  },
+  D: {
+    id: 'D',
+    title: 'D · Current (Hardcoded 2 Columns)',
+    badge: 'Current Bug',
+    rec: false,
+    desc: 'Two flexible columns stretch each card to ~500pt wide on iPad landscape, blowing up the artwork and pushing almost everything off-screen.',
+    notes: [
+      'Why it happened: <code>#if os(macOS)</code> used <code>.adaptive(minimum: 190)</code>, while <code>#else</code> (iPhone + iPad) forced exactly 2 columns.'
+    ]
+  }
+};
+
+const state = { prop: 'A', compare: false };
+
+function renderSingle() {
+  let body = '';
+  if (state.prop === 'A') {
+    body = `
+      <div class="sec-t">Moods &amp; moments</div>
+      <div class="grid-4">${MOODS.slice(0, 8).map(([n,c1,c2]) => `
+        <div class="mcard tall" style="background:${c2}">
+          <div class="stripe" style="background:${c1}"></div>
+          <div class="art" style="background:linear-gradient(135deg,${c1},#111)"></div>
+          <b>${n}</b>
+        </div>
+      `).join('')}</div>
+      <div class="sec-t">Genres</div>
+      <div class="grid-4">${MOODS.slice(8, 12).map(([n,c1,c2]) => `
+        <div class="mcard tall" style="background:${c2}">
+          <div class="stripe" style="background:${c1}"></div>
+          <div class="art" style="background:linear-gradient(135deg,${c1},#111)"></div>
+          <b>${n}</b>
+        </div>
+      `).join('')}</div>
+    `;
+  } else if (state.prop === 'B') {
+    body = `
+      <div class="sec-t">Moods &amp; moments</div>
+      <div class="grid-4">${MOODS.slice(0, 8).map(([n,c1,c2]) => `
+        <div class="tile" style="background:linear-gradient(135deg,${c1},${c2})">
+          ${n}<div class="sq"></div>
+        </div>
+      `).join('')}</div>
+      <div class="sec-t">Genres</div>
+      <div class="grid-4">${MOODS.slice(8, 12).map(([n,c1,c2]) => `
+        <div class="tile" style="background:linear-gradient(135deg,${c1},${c2})">
+          ${n}<div class="sq"></div>
+        </div>
+      `).join('')}</div>
+    `;
+  } else if (state.prop === 'C') {
+    body = `
+      <div class="sec-t">Moods &amp; moments</div>
+      <div class="chips">${MOODS.slice(0, 8).map(([n,c1]) => `
+        <span class="chip"><i style="background:${c1}"></i>${n}</span>
+      `).join('')}</div>
+      <div class="sec-t">Genres</div>
+      <div class="grid-4">${MOODS.slice(4, 12).map(([n,c1,c2]) => `
+        <div class="mcard tall" style="background:${c2}">
+          <div class="stripe" style="background:${c1}"></div>
+          <div class="art" style="background:linear-gradient(135deg,${c1},#111)"></div>
+          <b>${n}</b>
+        </div>
+      `).join('')}</div>
+    `;
+  } else {
+    body = `
+      <div class="sec-t">Moods &amp; moments</div>
+      <div class="grid-2">${MOODS.slice(0, 4).map(([n,c1,c2]) => `
+        <div class="mcard huge" style="background:${c2}">
+          <div class="stripe" style="background:${c1}"></div>
+          <div class="art" style="background:linear-gradient(135deg,${c1},#111)"></div>
+          <b>${n}</b>
+        </div>
+      `).join('')}</div>
+    `;
+  }
+
+  document.getElementById('ipadMock').innerHTML = `
+    <div class="status"><span>12:24 PM</span><span>100% ▮</span></div>
+    <div class="top-pill glass"><span>Home</span><span>New</span><span>Library</span><span class="on">Search</span></div>
+    <div class="search-head">
+      <div class="search-bar">Artists, Songs, Lyrics and More</div>
+      <div class="scope-bar"><b>YouTube</b><span>Library</span></div>
+    </div>
+    <div class="content">${body}</div>
+  `;
+
+  const p = PROPOSALS[state.prop];
+  document.getElementById('inspector').innerHTML = `
+    <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+    <h2>${p.title}</h2>
+    <p>${p.desc}</p>
+    <div class="impl"><ul>${p.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>
+  `;
+}
+
+function renderCompare() {
+  const mk = (arr, h, cols) => `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:6px;">
+    ${arr.map(([n,c1,c2]) => `<div style="height:${h}px;border-radius:8px;background:linear-gradient(135deg,${c1},${c2});padding:6px 8px;font-size:10px;font-weight:700;">${n}</div>`).join('')}
+  </div>`;
+
+  const previews = {
+    A: mk(MOODS.slice(0, 8), 54, 4),
+    B: mk(MOODS.slice(0, 12), 36, 4),
+    C: `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;">${MOODS.slice(0,6).map(([n,c1])=>`<span style="font-size:9px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.1);display:inline-flex;gap:4px;align-items:center;"><i style="width:6px;height:6px;border-radius:50%;background:${c1};display:inline-block"></i>${n}</span>`).join('')}</div>` + mk(MOODS.slice(8,12), 46, 4),
+    D: mk(MOODS.slice(0, 4), 70, 2)
+  };
+
+  const view = document.getElementById('cmpView');
+  view.innerHTML = ['A','B','C','D'].map(k => {
+    const p = PROPOSALS[k];
+    return `
+      <div class="cmp-card ${state.prop === k ? 'active' : ''}" data-pick="${k}">
+        <div class="cmp-screen">${previews[k]}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px;">
+          <b style="font-size:13.5px">${p.title}</b>
+          <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+        </div>
+        <div style="font-size:12px;color:var(--dim);padding:0 4px 2px;">${p.desc}</div>
+      </div>
+    `;
+  }).join('');
+
+  view.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', () => {
+    state.prop = el.dataset.pick; state.compare = false; sync();
+  }));
+}
+
+function sync() {
+  document.querySelectorAll('#propSeg button').forEach(b => b.classList.toggle('active', !state.compare && b.dataset.p === state.prop));
+  document.getElementById('cmpBtn').classList.toggle('active', state.compare);
+  document.getElementById('singleView').classList.toggle('hidden', state.compare);
+  document.getElementById('cmpView').classList.toggle('hidden', !state.compare);
+  if (state.compare) renderCompare(); else renderSingle();
+}
+
+document.querySelectorAll('#propSeg button').forEach(b => b.addEventListener('click', () => { state.prop = b.dataset.p; state.compare = false; sync(); }));
+document.getElementById('cmpBtn').addEventListener('click', () => { state.compare = !state.compare; sync(); });
+sync();
+</script>
+</body>
+</html>

@@ -31,9 +31,7 @@ struct LyricsView: View {
 /// Subtle centered loading state while lyrics sources resolve.
 private struct LyricsSkeleton: View {
     var body: some View {
-        ProgressView()
-            .controlSize(.regular)
-            .tint(.white.opacity(0.6))
+        OndeloLoadingMark(size: 36, color: .white.opacity(0.85))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

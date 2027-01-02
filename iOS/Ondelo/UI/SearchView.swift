@@ -23,6 +23,7 @@ struct SearchView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerController.self) private var player
     @Environment(NavigationModel.self) private var navigation
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var recents: RecentSearches { RecentSearches.shared }
     private var covers: MoodCovers { MoodCovers.shared }
 
@@ -50,6 +51,17 @@ struct SearchView: View {
         #if os(macOS)
         .onChange(of: navigation.searchFocus, initial: true) { focused = true }
         #endif
+        .onChange(of: navigation.tab) { _, newTab in
+            if newTab == .search {
+                DispatchQueue.main.async { focused = true }
+            } else {
+                focused = false
+            }
+        }
+        .onChange(of: navigation.searchFocusTick) { _, _ in
+            guard navigation.tab == .search else { return }
+            DispatchQueue.main.async { focused = true }
+        }
         .onChange(of: navigation.searchRequest, initial: true) { _, request in
             guard let request else { return }
             navigation.searchRequest = nil
@@ -90,6 +102,7 @@ struct SearchView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: query.isEmpty)
         .padding(.horizontal, pageGutter)
+        .padding(.top, 4)
         .padding(.bottom, 8)
         .background(Color.sonoraBackground.opacity(0.94).ignoresSafeArea())
     }
@@ -130,7 +143,7 @@ struct SearchView: View {
     /// A window has room to show each kind on its own shelf, where a phone lists them together.
     @ViewBuilder private var overview: some View {
         switch findings?.state {
-        case .none, .loading?: ProgressView().frame(maxWidth: .infinity).padding(40)
+        case .none, .loading?: OndeloLoadingState()
         case .failed(let message)?: ErrorStateView(message: message) { Task { await loadFindings(again: true) } }
         case .loaded(let found)?:
             if found.isEmpty {
@@ -175,13 +188,17 @@ struct SearchView: View {
         #if os(macOS)
         [GridItem(.adaptive(minimum: 190), spacing: 12)]
         #else
-        [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+        if horizontalSizeClass == .regular {
+            [GridItem(.adaptive(minimum: 180), spacing: 12)]
+        } else {
+            [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+        }
         #endif
     }
 
     @ViewBuilder private var moodGrid: some View {
         switch moods {
-        case .loading: ProgressView().frame(maxWidth: .infinity).padding(40)
+        case .loading: OndeloLoadingState()
         case .failed(let message): ErrorStateView(message: message) { Task { await loadMoods() } }
         case .loaded(let sections):
             ForEach(sections) { section in
@@ -204,7 +221,7 @@ struct SearchView: View {
     @ViewBuilder private var results: some View {
         switch state {
         case .none, .loading?:
-            ProgressView().frame(maxWidth: .infinity).padding(40)
+            OndeloLoadingState()
         case .failed(let message)?:
             ErrorStateView(message: message) { Task { await search() } }
         case .loaded(let results)?:
@@ -234,7 +251,7 @@ struct SearchView: View {
                     .padding(.vertical, 6)
                     .onAppear { if result.id == results.last?.id { Task { await loadMore() } } }
                 }
-                if loadingMore { ProgressView().frame(maxWidth: .infinity).padding() }
+                if loadingMore { OndeloLoadingMark(size: 24).frame(maxWidth: .infinity).padding() }
             }
         }
     }
@@ -323,7 +340,7 @@ struct SearchView: View {
                     .padding(.horizontal, pageGutter).padding(.vertical, 6)
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity).padding(40)
+            OndeloLoadingState()
         }
     }
 

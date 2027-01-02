@@ -47,6 +47,7 @@ actor InnerTube {
     /// Session cookie from the sign-in web view; nil browses as a guest.
     private(set) var cookie: String?
     private var visitorData: String?
+    private var cachedSignatureTimestamp: Int?
 
     var language: String { Locale.current.language.languageCode?.identifier ?? "en" }
     var region: String { Locale.current.region?.identifier ?? "US" }
@@ -247,6 +248,140 @@ actor InnerTube {
         if cookie == nil { throw InnerTubeError.notSignedIn }
     }
 
+    // MARK: Playback tracking (YouTube Music history)
+
+    /// Generates a random 16-character client-playback-nonce tying playback, atr, and watchtime pings together.
+    nonisolated static func newCpn() -> String {
+        let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
+        return String((0..<16).map { _ in alphabet.randomElement()! })
+    }
+
+    /// Extracts YouTube Music's current player `signatureTimestamp` (STS), memoized for the session.
+    func signatureTimestamp() async -> Int? {
+        if let cachedSignatureTimestamp { return cachedSignatureTimestamp }
+        guard let url = URL(string: "\(Self.musicOrigin)/") else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.setValue(Self.webUserAgent, forHTTPHeaderField: "User-Agent")
+        if let cookie { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
+        guard let (data, _) = try? await session.data(for: request),
+              let html = String(data: data, encoding: .utf8) else { return nil }
+
+        if let sts = Self.firstIntMatch(pattern: #""STS"\s*:\s*(\d+)"#, in: html) {
+            cachedSignatureTimestamp = sts
+            return sts
+        }
+        guard let regex = try? NSRegularExpression(pattern: #"(/s/player/[A-Za-z0-9_-]+/[^"']*base\.js)"#),
+              let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+              let range = Range(match.range(at: 1), in: html),
+              let scriptURL = URL(string: Self.musicOrigin + String(html[range])) else { return nil }
+
+        var scriptRequest = URLRequest(url: scriptURL, timeoutInterval: 15)
+        scriptRequest.setValue(Self.webUserAgent, forHTTPHeaderField: "User-Agent")
+        guard let (scriptData, _) = try? await session.data(for: scriptRequest),
+              let script = String(data: scriptData, encoding: .utf8),
+              let sts = Self.firstIntMatch(pattern: #"signatureTimestamp:(\d+)"#, in: script) else { return nil }
+        cachedSignatureTimestamp = sts
+        return sts
+    }
+
+    private nonisolated static func firstIntMatch(pattern: String, in text: String) -> Int? {
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range(at: 1), in: text) else { return nil }
+        return Int(text[range])
+    }
+
+    /// Authenticated `player` call used purely to fetch `playbackTracking` URLs for history reporting.
+    func playbackTracking(videoId: String, signatureTimestamp: Int?) async throws -> PlaybackTracking? {
+        guard cookie != nil else { return nil }
+        var cpc: [String: Any] = [
+            "html5Preference": "HTML5_PREF_WANTS",
+            "referer": "\(Self.musicOrigin)/watch?v=\(videoId)",
+        ]
+        if let signatureTimestamp { cpc["signatureTimestamp"] = signatureTimestamp }
+        let response = try await postMusic("player", body: [
+            "videoId": videoId,
+            "contentCheckOk": true,
+            "racyCheckOk": true,
+            "playbackContext": ["contentPlaybackContext": cpc],
+        ])
+        let tracking = response["playbackTracking"]
+        guard let playbackUrl = tracking["videostatsPlaybackUrl"]["baseUrl"].string else { return nil }
+        return PlaybackTracking(
+            playbackUrl: playbackUrl,
+            watchtimeUrl: tracking["videostatsWatchtimeUrl"]["baseUrl"].string,
+            atrUrl: tracking["atrUrl"]["baseUrl"].string,
+            atrAfterSeconds: tracking["atrUrl"]["elapsedMediaTimeSeconds"].int ?? 5
+        )
+    }
+
+    func pingPlayback(baseUrl: String, cpn: String) async throws -> Int {
+        try await pingStats(baseUrl: baseUrl, cpn: cpn, extras: [])
+    }
+
+    func pingWatchtime(baseUrl: String, cpn: String, seconds: Int, final: Bool = false) async throws -> Int {
+        var extras: [URLQueryItem] = [
+            URLQueryItem(name: "st", value: "0"),
+            URLQueryItem(name: "et", value: String(seconds)),
+            URLQueryItem(name: "cmt", value: String(seconds)),
+            URLQueryItem(name: "state", value: final ? "paused" : "playing"),
+        ]
+        if final { extras.append(URLQueryItem(name: "final", value: "1")) }
+        return try await pingStats(baseUrl: baseUrl, cpn: cpn, extras: extras)
+    }
+
+    func pingAtr(baseUrl: String, cpn: String) async throws -> Int {
+        guard var components = URLComponents(string: baseUrl) else { return 0 }
+        var items = components.queryItems ?? []
+        items.append(URLQueryItem(name: "cpn", value: cpn))
+        components.queryItems = items
+        guard let url = components.url else { return 0 }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        applyStatsHeaders(to: &request)
+        let (_, response) = try await session.data(for: request)
+        return (response as? HTTPURLResponse)?.statusCode ?? 0
+    }
+
+    private func pingStats(baseUrl: String, cpn: String, extras: [URLQueryItem]) async throws -> Int {
+        guard var components = URLComponents(string: baseUrl) else { return 0 }
+        var items = components.queryItems ?? []
+        items += [
+            URLQueryItem(name: "ver", value: "2"),
+            URLQueryItem(name: "c", value: "WEB_REMIX"),
+            URLQueryItem(name: "cver", value: Self.webRemixVersion),
+            URLQueryItem(name: "cpn", value: cpn),
+            URLQueryItem(name: "cplayer", value: "UNIPLAYER"),
+            URLQueryItem(name: "cbr", value: "Chrome"),
+            URLQueryItem(name: "cbrver", value: "141.0.0.0"),
+            URLQueryItem(name: "cos", value: "Windows"),
+            URLQueryItem(name: "cosver", value: "10.0"),
+            URLQueryItem(name: "hl", value: language.replacingOccurrences(of: "-", with: "_")),
+            URLQueryItem(name: "cr", value: region),
+        ]
+        items += extras
+        components.queryItems = items
+        guard let url = components.url else { return 0 }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        applyStatsHeaders(to: &request)
+        let (_, response) = try await session.data(for: request)
+        return (response as? HTTPURLResponse)?.statusCode ?? 0
+    }
+
+    private func applyStatsHeaders(to request: inout URLRequest) {
+        request.setValue(Self.musicOrigin, forHTTPHeaderField: "X-Origin")
+        request.setValue(Self.musicOrigin, forHTTPHeaderField: "Origin")
+        request.setValue("\(Self.musicOrigin)/", forHTTPHeaderField: "Referer")
+        request.setValue(Self.webUserAgent, forHTTPHeaderField: "User-Agent")
+        if let visitorData { request.setValue(visitorData, forHTTPHeaderField: "X-Goog-Visitor-Id") }
+        if let cookie {
+            request.setValue(cookie, forHTTPHeaderField: "Cookie")
+            request.setValue("0", forHTTPHeaderField: "X-Goog-AuthUser")
+            if let auth = Self.authorization(cookie: cookie, origin: Self.musicOrigin) {
+                request.setValue(auth, forHTTPHeaderField: "Authorization")
+            }
+        }
+    }
+
     // MARK: Player
 
     /// A `player` request asked as one of the device clients that answer
@@ -376,6 +511,14 @@ actor InnerTube {
         let hex = digest.map { String(format: "%02x", $0) }.joined()
         return "SAPISIDHASH \(timestamp)_\(hex)"
     }
+}
+
+/// URLs returned by YouTube Music's `playbackTracking` block for account history reporting.
+struct PlaybackTracking: Sendable {
+    let playbackUrl: String
+    let watchtimeUrl: String?
+    let atrUrl: String?
+    let atrAfterSeconds: Int
 }
 
 /// The device identity a `player` request is asked as. Mirrors the Kotlin

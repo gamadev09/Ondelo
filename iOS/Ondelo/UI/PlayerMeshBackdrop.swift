@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -12,7 +13,7 @@ import UIKit
 // stretched over the screen, then lightly blurred. The cover's own colours, in roughly its own
 // proportions: a mostly black sleeve leaves a mostly black screen.
 
-struct ArtworkMesh: Equatable {
+struct ArtworkMesh: Equatable, Sendable {
     static let gridSize = 6
     static let textureSize = 32
     static let decodePixels = 120
@@ -42,7 +43,12 @@ struct ArtworkMesh: Equatable {
             let n = Float(max(counts[cell], 1))
             return Self.lifted(SIMD3(Float(sums[cell].x), Float(sums[cell].y), Float(sums[cell].z)) / (n * 255))
         }
-        let arranged = Self.rotatedBelowSeam(grid, cols: cols, rows: rows, seed: id)
+        self.init(grid: grid, cols: cols, rows: rows, id: id, seed: id)
+    }
+
+    init?(grid: [SIMD3<Float>], cols: Int, rows: Int, id: String, seed: String) {
+        guard cols > 0, rows > 0, grid.count == cols * rows else { return nil }
+        let arranged = Self.rotatedBelowSeam(grid, cols: cols, rows: rows, seed: seed)
         let size = Self.textureSize
         let resampled = Self.resampled(arranged, cols: cols, rows: rows, size: size)
         guard let texture = Self.image(resampled, width: size, height: size),
@@ -50,6 +56,47 @@ struct ArtworkMesh: Equatable {
         self.id = id
         self.texture = texture
         self.seamRow = seamRow
+    }
+
+    /// Extracts a 6×6 lifted RGB grid directly from a BGRA video frame with minimal CPU work.
+    /// Locks and unlocks `pixelBuffer` synchronously so the buffer never crosses threads.
+    static func sampleGrid(from pixelBuffer: CVPixelBuffer) -> (grid: [SIMD3<Float>], cols: Int, rows: Int)? {
+        CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+        let width = CVPixelBufferGetWidth(pixelBuffer)
+        let height = CVPixelBufferGetHeight(pixelBuffer)
+        let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
+        guard width > 0, height > 0, let base = CVPixelBufferGetBaseAddress(pixelBuffer) else { return nil }
+
+        let cols = min(gridSize, width)
+        let rows = min(gridSize, height)
+        let stepX = max(width / 60, 1)
+        let stepY = max(height / 60, 1)
+        var sums = [SIMD3<Int>](repeating: .zero, count: rows * cols)
+        var counts = [Int](repeating: 0, count: rows * cols)
+
+        let raw = base.assumingMemoryBound(to: UInt8.self)
+        var y = 0
+        while y < height {
+            let rowPtr = raw + y * bytesPerRow
+            let rowBase = ((height - 1 - y) * rows / height) * cols
+            var x = 0
+            while x < width {
+                let px = x * 4
+                let cell = rowBase + x * cols / width
+                // Video output is kCVPixelFormatType_32BGRA.
+                sums[cell] &+= SIMD3(Int(rowPtr[px + 2]), Int(rowPtr[px + 1]), Int(rowPtr[px]))
+                counts[cell] += 1
+                x += stepX
+            }
+            y += stepY
+        }
+
+        let grid = (0..<rows * cols).map { cell -> SIMD3<Float> in
+            let n = Float(max(counts[cell], 1))
+            return lifted(SIMD3(Float(sums[cell].x), Float(sums[cell].y), Float(sums[cell].z)) / (n * 255))
+        }
+        return (grid, cols, rows)
     }
 
     static func == (lhs: ArtworkMesh, rhs: ArtworkMesh) -> Bool { lhs.id == rhs.id }
@@ -160,6 +207,40 @@ struct ArtworkMesh: Equatable {
     }
 }
 
+/// Streams live 6×6 → 32×32 `ArtworkMesh` frames extracted from animated artwork video.
+@Observable
+@MainActor
+final class LiveMeshSource {
+    private(set) var mesh: ArtworkMesh?
+    @ObservationIgnored private var seed: String = ""
+    @ObservationIgnored private var sequence: Int = 0
+
+    func reset(seed: String) {
+        self.seed = seed
+        sequence = 0
+        mesh = nil
+    }
+
+    func show(frame pixelBuffer: CVPixelBuffer) {
+        guard let sampled = ArtworkMesh.sampleGrid(from: pixelBuffer) else { return }
+        let currentSeed = seed
+        sequence += 1
+        let frameId = "\(currentSeed)#\(sequence)"
+        Task {
+            let built = await Task.detached(priority: .utility) {
+                ArtworkMesh(grid: sampled.grid, cols: sampled.cols, rows: sampled.rows, id: frameId, seed: currentSeed)
+            }.value
+            guard let built, self.seed == currentSeed else { return }
+            self.mesh = built
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Where Now Playing's animated artwork video sends live mesh frames.
+    @Entry var liveMeshSource: LiveMeshSource?
+}
+
 /// The mesh hung from `seam` (points from the top: where the artwork stops), its seam row held
 /// above it so the backdrop runs on behind the artwork. A new mesh is drawn over the one on screen
 /// and eased in over 0.9 s; the old one stays fully drawn underneath, so there's never a dark beat.
@@ -167,6 +248,7 @@ struct PlayerMeshBackdrop: View {
     let url: URL?
     let localFile: URL?
     var seam: CGFloat
+    var liveMesh: ArtworkMesh? = nil
     @Environment(\.accessibilityReduceTransparency) private var reduceBlur
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var layers: [Layer] = []
@@ -200,10 +282,27 @@ struct PlayerMeshBackdrop: View {
         .ignoresSafeArea()
         .accessibilityHidden(true)
         .task(id: localFile ?? url) { await load() }
+        .onChange(of: liveMesh) { _, newMesh in
+            guard let newMesh else { return }
+            applyLive(newMesh)
+        }
+    }
+
+    private func applyLive(_ mesh: ArtworkMesh) {
+        guard layers.last?.mesh != mesh else { return }
+        if layers.isEmpty || reduceMotion {
+            layers = [Layer(mesh: mesh, opacity: 1)]
+            return
+        }
+        layers = Array(layers.suffix(1)) + [Layer(mesh: mesh, opacity: 0)]
+        withAnimation(.easeInOut(duration: 0.45)) {
+            layers[layers.count - 1].opacity = 1
+        }
     }
 
     private func load() async {
         guard let source = localFile ?? url else { return }
+        if liveMesh != nil && !layers.isEmpty { return }
         let data: Data?
         if source.isFileURL {
             data = try? Data(contentsOf: source)
@@ -211,6 +310,7 @@ struct PlayerMeshBackdrop: View {
             data = try? await URLSession.shared.data(from: source).0
         }
         guard let data, let image = UIImage(data: data), !Task.isCancelled else { return }
+        if liveMesh != nil && !layers.isEmpty { return }
         let id = url?.absoluteString ?? source.absoluteString
         guard let mesh = await Task.detached(priority: .userInitiated, operation: { ArtworkMesh(image: image, id: id) }).value,
               !Task.isCancelled, layers.last?.mesh != mesh else { return }

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo iPadOS · Explore Header Proposals</title>
+<style>
+  :root {
+    --bg: #08080b;
+    --border: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.25);
+    --text: #f5f5f7;
+    --dim: rgba(245, 245, 247, 0.62);
+    --muted: rgba(245, 245, 247, 0.40);
+    --glass: rgba(30, 30, 38, 0.78);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(1200px 560px at 50% -10%, rgba(120,110,180,0.11), transparent 65%), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar-wrap {
+    position: sticky; top: 14px; z-index: 40;
+    display: flex; justify-content: center; padding: 0 16px;
+  }
+  .topbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 8px 12px; border-radius: 20px;
+    background: rgba(18,18,24,0.84); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 4px; font-size: 13px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .sep { width: 1px; height: 20px; background: var(--border); }
+  .seg { display: inline-flex; gap: 3px; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 12px; }
+  .seg button, .toggle {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.active { background: rgba(255,255,255,0.16); color: #fff; }
+  .toggle { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 10px; }
+  .toggle.active { background: #fff; color: #09090c; border-color: #fff; }
+
+  .main { display: flex; justify-content: center; padding: 28px 20px 56px; }
+  .single {
+    width: 100%; max-width: 1220px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: center;
+  }
+  @media (max-width: 1040px) { .single { grid-template-columns: 1fr; justify-items: center; } .inspector { width: 100%; max-width: 780px; } }
+
+  .ipad {
+    width: 820px; max-width: 100%; height: 550px;
+    border-radius: 32px; background: #000;
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 34px 90px rgba(0,0,0,0.78), 0 0 0 6px #17171c, 0 0 0 7px rgba(255,255,255,0.08);
+    overflow: hidden; position: relative; display: flex; flex-direction: column;
+  }
+  .status {
+    height: 26px; padding: 8px 22px 0; display: flex; justify-content: space-between;
+    font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.9);
+  }
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .top-pill {
+    display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; height: 38px;
+  }
+  .top-pill span {
+    display: inline-flex; align-items: center; gap: 5px; padding: 0 13px; height: 30px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,0.62);
+  }
+  .top-pill span.on { background: rgba(255,255,255,0.16); color: #fff; }
+
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: #fff;
+  }
+
+  .sub-pill {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+  }
+  .sub-pill button {
+    appearance: none; border: 0; background: transparent; color: rgba(255,255,255,0.6);
+    font: 600 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .sub-pill button.on { background: rgba(255,255,255,0.2); color: #fff; }
+
+  .content { flex: 1; padding: 0 24px 20px; overflow: hidden; display: flex; flex-direction: column; }
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 10px; }
+  .sec-head b { font-size: 14px; font-weight: 700; }
+  .sec-head span { font-size: 11.5px; color: var(--dim); }
+
+  .albums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 11px; margin-bottom: 18px; }
+  .alb .sq { aspect-ratio: 1; border-radius: 10px; margin-bottom: 6px; }
+  .alb .t { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alb .a { font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .videos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .vid .rect { aspect-ratio: 16 / 9.2; border-radius: 10px; margin-bottom: 6px; }
+  .vid .t { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vid .a { font-size: 9.5px; color: var(--dim); }
+
+  .big-title { font-size: 32px; font-weight: 800; letter-spacing: -0.025em; }
+  .typo-tab {
+    appearance: none; border: 0; background: transparent; cursor: pointer;
+    font: 800 32px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.025em; color: rgba(255,255,255,0.30); transition: color 0.16s ease;
+  }
+  .typo-tab.on { color: #fff; }
+  .typo-tab:hover { color: rgba(255,255,255,0.72); }
+
+  .inspector {
+    background: rgba(20,20,26,0.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 24px; padding: 22px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .badge {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; align-self: flex-start;
+  }
+  .badge.rec { background: rgba(120,230,175,0.16); color: #9af2c4; border: 1px solid rgba(120,230,175,0.28); }
+  .inspector h2 { font-size: 20px; font-weight: 700; }
+  .inspector p { font-size: 13px; line-height: 1.5; color: var(--dim); }
+  .impl { background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px 14px; }
+  .impl ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.45; color: rgba(245,245,247,0.82); }
+  .impl li::before { content: "· "; color: rgba(255,255,255,0.42); font-weight: 700; }
+
+  .compare-grid {
+    width: 100%; max-width: 1240px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
+  }
+  @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+  .cmp-card {
+    background: rgba(20,20,26,0.78); border: 1px solid var(--border); border-radius: 20px;
+    padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 10px;
+  }
+  .cmp-card.active { border-color: rgba(255,255,255,0.5); }
+  .cmp-screen {
+    background: #000; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12);
+    padding: 12px 14px; min-height: 180px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .cmp-pill { display: inline-flex; gap: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(34,34,42,0.9); border: 1px solid rgba(255,255,255,0.14); font-size: 9px; color: rgba(255,255,255,0.65); }
+  .cmp-pill b { color: #fff; }
+  .cmp-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: auto; }
+  .cmp-row i { aspect-ratio: 1; border-radius: 6px; display: block; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>Explore Header Proposals</div>
+    <div class="sep"></div>
+    <div class="seg" id="propSeg">
+      <button data-p="A" class="active">A · Title + Switch</button>
+      <button data-p="B">B · Typographic Tabs</button>
+      <button data-p="C">C · Unified Top Row</button>
+      <button data-p="D">D · Current (Before)</button>
+    </div>
+    <button class="toggle" id="cmpBtn">Compare All</button>
+  </div>
+</div>
+
+<main class="main">
+  <section class="single" id="singleView">
+    <div class="ipad" id="ipadMock"></div>
+    <aside class="inspector" id="inspector"></aside>
+  </section>
+  <section class="compare-grid hidden" id="cmpView"></section>
+</main>
+
+<script>
+const PROPOSALS = {
+  A: {
+    id: 'A',
+    title: 'A · Title Left + Switch Right',
+    badge: 'Recommended',
+    rec: true,
+    desc: 'Replaces the double-stacked center pills with one crisp row: large "New" heading on the left, compact [ New | Mixes ] pill + account avatar on the right.',
+    notes: [
+      'Kills the 40pt empty vertical gap and removes visual clutter under the Top Floating Pill.',
+      'Reclaims ~55pt so more Music Videos & Albums sit above the fold.',
+      'Feels right at home with Apple Music / iPadOS 26.'
+    ]
+  },
+  B: {
+    id: 'B',
+    title: 'B · Typographic Tabs',
+    badge: 'Cleanest',
+    rec: true,
+    desc: 'Drops the second pill completely. "New" and "Mixes" sit side-by-side as bold typographic tabs (active white, inactive dimmed) with the account button on the right.',
+    notes: [
+      'Only one floating pill on the whole screen — zero pill-on-pill competition.',
+      'Super minimal, editorial Apple-style hierarchy.',
+      'Instant switching right where the eye lands.'
+    ]
+  },
+  C: {
+    id: 'C',
+    title: 'C · Unified Top Row',
+    badge: 'Most Space',
+    rec: false,
+    desc: 'Aligns the Account avatar horizontally with the Top Floating Pill, and puts "New" + compact [ New | Mixes ] inline underneath.',
+    notes: [
+      'Reclaims the most vertical space (~70pt) on iPad landscape.',
+      'Consistent top-right account avatar across Home, New, Library, and Search.',
+      'Clean horizontal rhythm with zero wasted space.'
+    ]
+  },
+  D: {
+    id: 'D',
+    title: 'D · Current (Before)',
+    badge: 'Current',
+    rec: false,
+    desc: 'Two centered capsules stacked directly on top of each other followed by a 40pt blank gap before the "New" heading.',
+    notes: [
+      'Feels busy and disconnected from the heading below.',
+      'Pushes shelves down unnecessarily on iPad landscape.'
+    ]
+  }
+};
+
+const ALBUMS = [
+  ['Cinnamon Girl', 'Album · Luke Muzzic', 'linear-gradient(135deg,#6e533e,#261b14)'],
+  ['Songs I Carried H...', 'Album · Morgan Ha...', 'linear-gradient(135deg,#c9d6e3,#294263)'],
+  ['Have Yourself a...', 'Single · Gracie Abra...', 'linear-gradient(135deg,#3f3f46,#09090b)'],
+  ['DIOS ME DIO OT...', 'Single · Bennet Cris...', 'linear-gradient(135deg,#d97706,#451a03)'],
+  ['Así Fue', 'Single · Arthur Hanl...', 'linear-gradient(135deg,#1d4ed8,#0f172a)'],
+  ['ESPECIAL DE NA...', 'Single · Samuel Jah', 'linear-gradient(135deg,#991b1b,#2e1065)']
+];
+const VIDEOS = [
+  ['ARCOÍRIS', 'Yampeer · 22K views', 'linear-gradient(135deg,#2563eb,#ec4899,#facc15)'],
+  ['lost demos yule log', 'Phoebe Bridgers · 53K', 'linear-gradient(135deg,#7c2d12,#1c1917)'],
+  ['Flower Man (Cover)', 'Luke Pickman · 656K', 'linear-gradient(135deg,#65a30d,#facc15)'],
+  ['Dust in the Wind', 'Golden Irish · 5 min', 'linear-gradient(135deg,#475569,#1e293b)']
+];
+
+const state = { prop: 'A', page: 'new', compare: false };
+
+function topPillHTML(withAvatar = false) {
+  return `
+    <div style="display:flex;align-items:center;justify-content:center;position:relative;padding:8px 24px 0;">
+      <div class="top-pill glass">
+        <span>Home</span>
+        <span class="on">New</span>
+        <span>Library</span>
+        <span>Search</span>
+      </div>
+      ${withAvatar ? `<div class="avatar" style="position:absolute;right:24px;top:12px;">●</div>` : ''}
+    </div>
+  `;
+}
+
+function shelvesHTML() {
+  return `
+    <div class="sec-head"><b>Albums &amp; singles</b><span>Show all</span></div>
+    <div class="albums">${ALBUMS.map(([t,a,bg]) => `
+      <div class="alb"><div class="sq" style="background:${bg}"></div><div class="t">${t}</div><div class="a">${a}</div></div>
+    `).join('')}</div>
+    <div class="sec-head"><b>Music videos</b><span>Show all</span></div>
+    <div class="videos">${VIDEOS.map(([t,a,bg]) => `
+      <div class="vid"><div class="rect" style="background:${bg}"></div><div class="t">${t}</div><div class="a">${a}</div></div>
+    `).join('')}</div>
+  `;
+}
+
+function switchHTML() {
+  return `
+    <div class="sub-pill">
+      <button class="${state.page === 'new' ? 'on' : ''}" data-pg="new">New</button>
+      <button class="${state.page === 'mixes' ? 'on' : ''}" data-pg="mixes">Mixes</button>
+    </div>
+  `;
+}
+
+function renderSingle() {
+  const titleText = state.page === 'new' ? 'New' : 'Mixes';
+  const mock = document.getElementById('ipadMock');
+  let header = '';
+  let topBar = topPillHTML(state.prop === 'C');
+
+  if (state.prop === 'A') {
+    header = `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 0 6px;">
+        <div class="big-title">${titleText}</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${switchHTML()}
+          <div class="avatar">●</div>
+        </div>
+      </div>
+    `;
+  } else if (state.prop === 'B') {
+    header = `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 0 8px;">
+        <div style="display:flex;align-items:baseline;gap:18px;">
+          <button class="typo-tab ${state.page === 'new' ? 'on' : ''}" data-pg="new">New</button>
+          <button class="typo-tab ${state.page === 'mixes' ? 'on' : ''}" data-pg="mixes">Mixes</button>
+        </div>
+        <div class="avatar">●</div>
+      </div>
+    `;
+  } else if (state.prop === 'C') {
+    header = `
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 0 6px;">
+        <div class="big-title">${titleText}</div>
+        ${switchHTML()}
+      </div>
+    `;
+  } else {
+    header = `
+      <div style="display:flex;align-items:center;justify-content:center;position:relative;padding:14px 0 28px;">
+        ${switchHTML()}
+        <div class="avatar" style="position:absolute;right:0;top:15px;">●</div>
+      </div>
+      <div class="big-title" style="padding-bottom:10px;">${titleText}</div>
+    `;
+  }
+
+  mock.innerHTML = `
+    <div class="status"><span>12:16 PM</span><span>100% ▮</span></div>
+    ${topBar}
+    <div class="content">${header}${shelvesHTML()}</div>
+  `;
+
+  mock.querySelectorAll('[data-pg]').forEach(el => {
+    el.addEventListener('click', () => { state.page = el.dataset.pg; renderSingle(); });
+  });
+
+  const p = PROPOSALS[state.prop];
+  document.getElementById('inspector').innerHTML = `
+    <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+    <h2>${p.title}</h2>
+    <p>${p.desc}</p>
+    <div class="impl"><ul>${p.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>
+  `;
+}
+
+function renderCompare() {
+  const swatches = ALBUMS.map(a => `<i style="background:${a[2]}"></i>`).join('');
+  const snippets = {
+    A: `<div style="display:flex;justify-content:center"><div class="cmp-pill"><span>Home</span><b>New</b><span>Library</span><span>Search</span></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <b style="font-size:18px">New</b>
+          <div style="display:flex;gap:6px;align-items:center"><div class="cmp-pill"><b>New</b><span>Mixes</span></div><span style="width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,0.2);display:inline-block"></span></div>
+        </div>`,
+    B: `<div style="display:flex;justify-content:center"><div class="cmp-pill"><span>Home</span><b>New</b><span>Library</span><span>Search</span></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <div style="display:flex;gap:10px;font-size:18px;font-weight:800"><b>New</b><span style="opacity:.3">Mixes</span></div>
+          <span style="width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,0.2);display:inline-block"></span>
+        </div>`,
+    C: `<div style="display:flex;justify-content:center;position:relative"><div class="cmp-pill"><span>Home</span><b>New</b><span>Library</span><span>Search</span></div><span style="position:absolute;right:0;top:2px;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,0.2)"></span></div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:4px;">
+          <b style="font-size:18px">New</b>
+          <div class="cmp-pill"><b>New</b><span>Mixes</span></div>
+        </div>`,
+    D: `<div style="display:flex;justify-content:center"><div class="cmp-pill"><span>Home</span><b>New</b><span>Library</span><span>Search</span></div></div>
+        <div style="display:flex;justify-content:center;margin-top:2px;"><div class="cmp-pill"><b>New</b><span>Mixes</span></div></div>
+        <b style="font-size:18px;margin-top:10px;">New</b>`
+  };
+
+  const view = document.getElementById('cmpView');
+  view.innerHTML = ['A','B','C','D'].map(k => {
+    const p = PROPOSALS[k];
+    return `
+      <div class="cmp-card ${state.prop === k ? 'active' : ''}" data-pick="${k}">
+        <div class="cmp-screen">${snippets[k]}<div class="cmp-row">${swatches}</div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px;">
+          <b style="font-size:13.5px">${p.title}</b>
+          <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+        </div>
+        <div style="font-size:12px;color:var(--dim);padding:0 4px 2px;">${p.desc}</div>
+      </div>
+    `;
+  }).join('');
+
+  view.querySelectorAll('[data-pick]').forEach(el => {
+    el.addEventListener('click', () => { state.prop = el.dataset.pick; state.compare = false; sync(); });
+  });
+}
+
+function sync() {
+  document.querySelectorAll('#propSeg button').forEach(b => b.classList.toggle('active', !state.compare && b.dataset.p === state.prop));
+  document.getElementById('cmpBtn').classList.toggle('active', state.compare);
+  document.getElementById('singleView').classList.toggle('hidden', state.compare);
+  document.getElementById('cmpView').classList.toggle('hidden', !state.compare);
+  if (state.compare) renderCompare(); else renderSingle();
+}
+
+document.querySelectorAll('#propSeg button').forEach(b => b.addEventListener('click', () => { state.prop = b.dataset.p; state.compare = false; sync(); }));
+document.getElementById('cmpBtn').addEventListener('click', () => { state.compare = !state.compare; sync(); });
+sync();
+</script>
+</body>
+</html>

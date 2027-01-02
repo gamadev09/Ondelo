@@ -44,7 +44,7 @@ struct SectionHeader: View {
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).type(.titleMedium).lineLimit(2)
+                Text(title).type(.headlineMedium).lineLimit(2)
                 if !subtitle.isEmpty {
                     Text(subtitle).type(.bodyMedium).foregroundStyle(Color.sonoraSecondary).lineLimit(1)
                 }
@@ -59,5 +59,37 @@ struct SectionHeader: View {
         }
         .padding(.horizontal, pageGutter)
         .padding(.vertical, 10)
+    }
+}
+
+/// On iPad, renders a left-aligned `Home`-style `displayLarge` title below the
+/// navigation bar and hides the centered inline title behind the Top Floating Pill.
+private struct OndeloPageTitle: ViewModifier {
+    var title: String
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    func body(content: Content) -> some View {
+        if horizontalSizeClass == .regular {
+            content
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Text(title)
+                        .type(.displayLarge)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, pageGutter)
+                        .padding(.top, 8)
+                        .padding(.bottom, 10)
+                        .background(Color.sonoraBackground)
+                }
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+        } else {
+            content.navigationTitle(title)
+        }
+    }
+}
+
+extension View {
+    func ondeloPageTitle(_ title: String) -> some View {
+        modifier(OndeloPageTitle(title: title))
     }
 }

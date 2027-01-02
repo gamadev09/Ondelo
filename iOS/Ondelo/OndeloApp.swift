@@ -41,6 +41,8 @@ final class NavigationModel {
     var songInfo: Song?
     /// A query the Search tab should run as soon as it's showing (deep links).
     var searchRequest: String?
+    /// Bumped when Search is tapped while already selected to bring up the keyboard.
+    var searchFocusTick = 0
 
     func path(_ tab: AppTab) -> Binding<NavigationPath> {
         Binding(get: { self.paths[tab] ?? NavigationPath() }, set: { self.paths[tab] = $0 })
@@ -57,14 +59,22 @@ struct RootView: View {
     @Environment(NavigationModel.self) private var navigation
     @Environment(PlayerController.self) private var player
     @Environment(AppSettings.self) private var settings
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var useTopTabBar: Bool { horizontalSizeClass == .regular }
 
     var body: some View {
         @Bindable var navigation = navigation
-        TabView(selection: $navigation.tab) {
+        ZStack {
             tabStack(.home) { HomeView() }
             tabStack(.explore) { ExploreView() }
             tabStack(.library) { LibraryView() }
             tabStack(.search) { SearchView() }
+        }
+        .overlay(alignment: .top) {
+            if useTopTabBar {
+                TopFloatingTabBarOverlay()
+            }
         }
         .overlay(alignment: .bottom) { FloatingBarsOverlay() }
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -82,7 +92,7 @@ struct RootView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(.thinMaterial, in: Capsule())
-                    .padding(.top, 8)
+                    .padding(.top, useTopTabBar ? FloatingBars.topInset + 6 : 8)
                     .onTapGesture { player.dismissError() }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Dismisses this message")
@@ -101,19 +111,27 @@ struct RootView: View {
         #endif
     }
 
-    /// One tab: its own navigation stack, with the system tab bar hidden in
-    /// favour of the floating one, and room left under every page for it.
+    /// One tab: its own navigation stack kept alive in a `ZStack` (avoiding
+    /// iPadOS 18/26's ghost `TabView` top bar behind our floating pill), with
+    /// safe-area room for the floating chrome.
     private func tabStack<Content: View>(_ tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
-        NavigationStack(path: navigation.path(tab)) {
+        let active = navigation.tab == tab
+        return NavigationStack(path: navigation.path(tab)) {
             content()
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if useTopTabBar && tab == .search {
+                        Color.clear.frame(height: FloatingBars.topInset)
+                    }
+                }
                 .sonoraDestinations()
-                .toolbar(.hidden, for: .tabBar)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: FloatingBars.inset(hasMiniPlayer: player.currentSong != nil))
+            Color.clear.frame(height: FloatingBars.inset(hasMiniPlayer: player.currentSong != nil, tabBarAtTop: useTopTabBar))
         }
-        .tag(tab)
-        .toolbar(.hidden, for: .tabBar)
+        .opacity(active ? 1 : 0)
+        .allowsHitTesting(active)
+        .accessibilityHidden(!active)
+        .zIndex(active ? 1 : 0)
     }
 
     #if DEBUG

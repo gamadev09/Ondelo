@@ -37,47 +37,76 @@ struct PlayerBackdrop: View {
     }
 }
 
-/// The player's backdrop: the cover blurred over the whole screen, moving with
-/// it when the album has animated artwork.
+/// The player's backdrop: low-GPU seam-flipped artwork mesh shared across
+/// Artwork, Lyrics, and Queue panes. Updates live from animated artwork video.
 struct LiveArtworkBackdrop: View {
     var seam: CGFloat = 0
+    var liveMesh: LiveMeshSource? = nil
+    var videoURL: URL? = nil
+    var isPlaying: Bool = true
+    var sampleVideoDirectly: Bool = false
     @Environment(PlayerController.self) private var player
-    @Environment(AppSettings.self) private var settings
-    private var motion: ArtworkVideoCenter { .shared }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let video = motion.songId == player.currentSong?.videoId ? (motion.square ?? motion.tall) : nil
-        ZStack {
-            if settings.animatedBackground {
-                PlayerBackdrop()
-            } else {
-                PlayerMeshBackdrop(url: player.currentSong?.artwork(720), localFile: player.currentSong?.offlineArtwork,
-                                   seam: seam)
+        PlayerMeshBackdrop(
+            url: player.currentSong?.artwork(720),
+            localFile: player.currentSong?.offlineArtwork,
+            seam: seam,
+            liveMesh: liveMesh?.mesh
+        )
+        .background {
+            #if os(iOS)
+            if sampleVideoDirectly, isPlaying, !reduceMotion, let videoURL, let liveMesh {
+                HeadlessMeshVideoSampler(url: videoURL, liveMesh: liveMesh)
             }
-            GeometryReader { geo in
-                Group {
-                    if let video {
-                        FullScreenArtworkVideo(url: video, isPlaying: player.isPlaying)
-                    } else {
-                        ArtworkView(
-                            url: player.currentSong?.artwork(300),
-                            localFile: player.currentSong?.offlineArtwork,
-                            cornerRadius: 0
-                        )
-                    }
-                }
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
-                .scaleEffect(1.35)
-                .blur(radius: 75)
-                .saturation(1.3)
-                .overlay(Color.black.opacity(0.34))
-            }
+            #endif
         }
-        .ignoresSafeArea()
         .allowsHitTesting(false)
     }
 }
+
+#if os(iOS)
+/// Headless HLS video sampler (no `AVPlayerLayer`) used when Lyrics or Queue is open
+/// so the seam mesh continues tracking the animated cover art's colours.
+private struct HeadlessMeshVideoSampler: View {
+    let url: URL
+    let liveMesh: LiveMeshSource
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .task(id: url) {
+                let item = AVPlayerItem(url: url)
+                let queue = AVQueuePlayer()
+                queue.isMuted = true
+                queue.actionAtItemEnd = .none
+                queue.preventsDisplaySleepDuringVideoPlayback = false
+                let looper = AVPlayerLooper(player: queue, templateItem: item)
+                let outputs = NSMapTable<AVPlayerItem, AVPlayerItemVideoOutput>.weakToStrongObjects()
+                queue.play()
+                defer {
+                    queue.pause()
+                    looper.disableLooping()
+                }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(LoopingHLSPlayerView.sampleEvery))
+                    guard !Task.isCancelled, queue.rate > 0, let current = queue.currentItem else { continue }
+                    guard let output = outputs.object(forKey: current) else {
+                        let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+                        current.add(output)
+                        outputs.setObject(output, forKey: current)
+                        continue
+                    }
+                    let time = current.currentTime()
+                    guard output.hasNewPixelBuffer(forItemTime: time),
+                          let frame = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) else { continue }
+                    liveMesh.show(frame: frame)
+                }
+            }
+    }
+}
+#endif
 
 /// The song's title and artist in a glass pill, over lyrics and the queue.
 struct TitlePill: View {

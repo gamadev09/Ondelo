@@ -7,6 +7,7 @@ enum Route: Hashable {
     case localPlaylist(UUID)
     case liked
     case downloads
+    case offlineVault
     case history
     case settings
     case accountLibrary(AccountLibraryKind)
@@ -49,6 +50,7 @@ struct RouteView: View {
         case .localPlaylist(let id): LocalPlaylistView(id: id)
         case .liked: LikedSongsView()
         case .downloads: DownloadsView()
+        case .offlineVault: OfflineVaultView()
         case .history: HistoryView()
         case .settings: SettingsView()
         case .accountLibrary(let kind): AccountLibraryView(kind: kind)

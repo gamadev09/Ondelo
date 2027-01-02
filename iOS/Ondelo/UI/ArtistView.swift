@@ -14,11 +14,12 @@ struct ArtistView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettings.self) private var settings
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         Group {
             switch state {
-            case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .loading: OndeloLoadingState().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let message): ErrorStateView(message: message) { Task { await load() } }
             case .loaded(let page): content(page)
             }
@@ -96,7 +97,7 @@ struct ArtistView: View {
                 .padding(.bottom, 24)
             }
             .coordinateSpace(name: "artist")
-            .contentMargins(.bottom, FloatingBars.inset(hasMiniPlayer: player.currentSong != nil), for: .scrollContent)
+            .contentMargins(.bottom, FloatingBars.inset(hasMiniPlayer: player.currentSong != nil, tabBarAtTop: horizontalSizeClass == .regular), for: .scrollContent)
             .ignoresSafeArea(edges: .top)
         }
         #if os(macOS)
@@ -211,72 +212,154 @@ struct ArtistView: View {
     }
 
     private func header(_ page: ArtistPage) -> some View {
-        VStack(spacing: 14) {
-            ArtistHero(still: Artwork.url(page.thumbnailUrl, size: 1200),
-                       photo: art?.photo,
-                       video: settings.animatedCanvas ? art?.video : nil,
-                       moving: !scrolled)
-                .frame(maxWidth: .infinity)
-                .aspectRatio(1, contentMode: .fit)
-                .clipped()
-                .modifier(ArtworkFade())
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .bottom) {
-                    VStack(spacing: 4) {
-                        ArtistName(name: page.name, art: art, logoSize: CGSize(width: 260, height: 120)) {
-                            Text(page.name)
-                                .font(.inter(34, .bold))
-                                .multilineTextAlignment(.center)
-                        }
-                        if let subscribers = page.subscribers {
-                            Text("\(subscribers) subscribers")
-                                .font(.inter(14, .medium))
-                                .foregroundStyle(.white.opacity(0.72))
-                        }
+        Group {
+            if horizontalSizeClass == .regular {
+                // iPad: full-bleed widescreen banner matching widePhoto + wideVideo without cutting off the top.
+                ArtistHero(still: Artwork.url(page.thumbnailUrl, size: 1200),
+                           photo: art?.widePhoto ?? art?.photo,
+                           video: settings.animatedCanvas ? (art?.wideVideo ?? art?.video) : nil,
+                           moving: !scrolled)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 440)
+                    .clipped()
+                    .overlay {
+                        LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
+                            .allowsHitTesting(false)
                     }
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.35), radius: 8)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 8)
-                }
-            HStack(spacing: 24) {
-                Button { shuffle(page) } label: {
-                    Image(systemName: "shuffle")
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 52, height: 52)
-                        .glass(Circle())
-                }
-                .buttonStyle(.plain)
-                .disabled(page.shuffle == nil && page.songs.isEmpty)
-                .accessibilityLabel("Shuffle")
+                    .mask {
+                        LinearGradient(stops: [
+                            .init(color: .black, location: 0.0),
+                            .init(color: .black, location: 0.74),
+                            .init(color: .clear, location: 1.0),
+                        ], startPoint: .top, endPoint: .bottom)
+                    }
+                    .overlay(alignment: .bottom) {
+                        HStack(alignment: .bottom, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ArtistName(name: page.name, art: art, logoSize: CGSize(width: 280, height: 100)) {
+                                    Text(page.name)
+                                        .font(.inter(38, .bold))
+                                        .lineLimit(2)
+                                }
+                                if let subscribers = page.subscribers {
+                                    Text("\(subscribers) subscribers")
+                                        .font(.inter(14, .medium))
+                                        .foregroundStyle(.white.opacity(0.76))
+                                }
+                            }
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.4), radius: 10)
 
-                Button { play(page) } label: {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(.black)
-                        .frame(width: 70, height: 70)
-                        .background(Circle().fill(.white))
-                        .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
-                }
-                .buttonStyle(.plain)
-                .disabled(page.songs.isEmpty && page.shuffle == nil)
-                .accessibilityLabel("Play")
+                            Spacer(minLength: 12)
 
-                Button { toggleSaved(page) } label: {
-                    Image(systemName: subscribed ? "checkmark" : "plus")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .contentTransition(.symbolEffect(.replace))
-                        .frame(width: 52, height: 52)
-                        .glass(Circle())
+                            HStack(spacing: 10) {
+                                Button { play(page) } label: {
+                                    Label("Play", systemImage: "play.fill")
+                                        .font(.inter(15, .semibold))
+                                        .foregroundStyle(.black)
+                                        .padding(.horizontal, 22)
+                                        .frame(height: 46)
+                                        .background(Capsule().fill(.white))
+                                        .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(page.songs.isEmpty && page.shuffle == nil)
+
+                                Button { shuffle(page) } label: {
+                                    Image(systemName: "shuffle")
+                                        .font(.system(size: 18, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 46, height: 46)
+                                        .glass(Circle())
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(page.shuffle == nil && page.songs.isEmpty)
+                                .accessibilityLabel("Shuffle")
+
+                                Button { toggleSaved(page) } label: {
+                                    Image(systemName: subscribed ? "checkmark" : "plus")
+                                        .font(.system(size: 18, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                        .contentTransition(.symbolEffect(.replace))
+                                        .frame(width: 46, height: 46)
+                                        .glass(Circle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(subscribed ? "Remove from Library" : "Add to Library")
+                            }
+                        }
+                        .padding(.horizontal, pageGutter)
+                        .padding(.bottom, 16)
+                    }
+            } else {
+                VStack(spacing: 14) {
+                    ArtistHero(still: Artwork.url(page.thumbnailUrl, size: 1200),
+                               photo: art?.photo,
+                               video: settings.animatedCanvas ? art?.video : nil,
+                               moving: !scrolled)
+                        .frame(maxWidth: .infinity)
+                        .aspectRatio(1, contentMode: .fit)
+                        .clipped()
+                        .modifier(ArtworkFade())
+                        .frame(maxWidth: .infinity)
+                        .overlay(alignment: .bottom) {
+                            VStack(spacing: 4) {
+                                ArtistName(name: page.name, art: art, logoSize: CGSize(width: 260, height: 120)) {
+                                    Text(page.name)
+                                        .font(.inter(34, .bold))
+                                        .multilineTextAlignment(.center)
+                                }
+                                if let subscribers = page.subscribers {
+                                    Text("\(subscribers) subscribers")
+                                        .font(.inter(14, .medium))
+                                        .foregroundStyle(.white.opacity(0.72))
+                                }
+                            }
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.35), radius: 8)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 8)
+                        }
+                    HStack(spacing: 24) {
+                        Button { shuffle(page) } label: {
+                            Image(systemName: "shuffle")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .frame(width: 52, height: 52)
+                                .glass(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(page.shuffle == nil && page.songs.isEmpty)
+                        .accessibilityLabel("Shuffle")
+
+                        Button { play(page) } label: {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 28, weight: .bold))
+                                .foregroundStyle(.black)
+                                .frame(width: 70, height: 70)
+                                .background(Circle().fill(.white))
+                                .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(page.songs.isEmpty && page.shuffle == nil)
+                        .accessibilityLabel("Play")
+
+                        Button { toggleSaved(page) } label: {
+                            Image(systemName: subscribed ? "checkmark" : "plus")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .contentTransition(.symbolEffect(.replace))
+                                .frame(width: 52, height: 52)
+                                .glass(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(subscribed ? "Remove from Library" : "Add to Library")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal)
+                    .padding(.vertical, 4)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(subscribed ? "Remove from Library" : "Add to Library")
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal)
-            .padding(.vertical, 4)
         }
     }
     #endif
@@ -286,7 +369,7 @@ struct ArtistView: View {
         #if os(macOS)
         art?.widePhoto
         #else
-        art?.photo
+        horizontalSizeClass == .regular ? (art?.widePhoto ?? art?.photo) : art?.photo
         #endif
     }
 

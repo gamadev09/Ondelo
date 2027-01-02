@@ -140,7 +140,8 @@ extension Color {
 enum WidgetBridge {
     private static var last: NowPlayingSnapshot?
 
-    static func update(song: Song?, isPlaying: Bool, elapsed: Double, duration: Double, tint: String?) {
+    static func update(song: Song?, isPlaying: Bool, elapsed: Double, duration: Double,
+                       tint: String?, upNext: [QueueItemSnapshot] = []) {
         guard SharedStore.container != nil else { return }
         guard let song else {
             if last != nil {
@@ -152,9 +153,10 @@ enum WidgetBridge {
         }
         let snapshot = NowPlayingSnapshot(videoId: song.videoId, title: song.title, artist: song.artist,
                                           isPlaying: isPlaying, elapsed: elapsed, duration: duration,
-                                          updated: Date(), tint: tint)
+                                          updated: Date(), tint: tint, upNext: upNext)
         // Only what a widget shows; elapsed time changes don't warrant a reload.
-        if let last, last.videoId == snapshot.videoId, last.isPlaying == snapshot.isPlaying, last.tint == snapshot.tint {
+        if let last, last.videoId == snapshot.videoId, last.isPlaying == snapshot.isPlaying,
+           last.tint == snapshot.tint, last.upNext == snapshot.upNext {
             return
         }
         last = snapshot

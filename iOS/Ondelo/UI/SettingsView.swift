@@ -176,10 +176,12 @@ struct SettingsView: View {
                         keywords: "theme dark light system appearance", destination: AnyView(AppearanceSettingsView())),
             SearchEntry(id: "motion", icon: "sparkles", title: "Animated cover art & motion", subtitle: "Appearance",
                         keywords: "animated cover art canvas reduce animation motion", destination: AnyView(AppearanceSettingsView())),
-            SearchEntry(id: "downloads", icon: "arrow.down.circle", title: "Downloads & Storage", subtitle: "Download quality & cache",
-                        keywords: "download quality storage cache clear song limit", destination: AnyView(StorageSettingsView())),
+            SearchEntry(id: "downloads", icon: "arrow.down.circle", title: "Downloads & Storage", subtitle: "Download quality & Offline Vault",
+                        keywords: "download quality storage cache offline vault clear image song limit", destination: AnyView(StorageSettingsView())),
             SearchEntry(id: "library", icon: "folder", title: "Library", subtitle: "Local files & WebDAV",
                         keywords: "library local music import files webdav", destination: AnyView(LibrarySettingsView())),
+            SearchEntry(id: "spotify", icon: "square.and.arrow.down.on.square", title: "Import from Spotify", subtitle: "Library · Copy Spotify playlists",
+                        keywords: "spotify import playlist transfer copy", destination: AnyView(LibrarySettingsView())),
             SearchEntry(id: "replay", icon: "chart.bar", title: "Replay", subtitle: "Privacy & Data",
                         keywords: "replay stats wrapped top songs artists", destination: AnyView(ReplayView())),
             SearchEntry(id: "backup", icon: "square.and.arrow.up", title: "Export & Import data", subtitle: "Privacy & Data",
@@ -519,7 +521,17 @@ private struct StorageSettingsView: View {
     @Environment(DownloadManager.self) private var downloads
     @Environment(PlayerController.self) private var player
     @State private var confirmDeleteDownloads = false
+    @State private var confirmClearVault = false
     @State private var cacheBytes = 0
+    @State private var vaultStatus: String?
+    @State private var imageStatus: String?
+
+    private var vaultFooter: String {
+        if settings.audioCacheLimitMB == 0 {
+            return "No limit. Offline Vault can keep growing until your storage is full."
+        }
+        return "Keeps downloaded audio on disk for instant seeking and replays."
+    }
 
     var body: some View {
         @Bindable var settings = settings
@@ -548,19 +560,33 @@ private struct StorageSettingsView: View {
                     .buttonStyle(.plain)
                 }
 
-                SettingsCardGroup(header: "STORAGE & CACHE",
-                                  footer: "Songs you stream are kept for instant replays, oldest dropped first.") {
-                    PickerRow(icon: "cylinder", title: "Song cache limit", selection: $settings.audioCacheLimitMB) {
-                        ForEach([200, 500, 1000, 2000, 5000], id: \.self) { mb in
-                            Text(mb >= 1000 ? "\(mb / 1000) GB" : "\(mb) MB").tag(mb)
+                SettingsCardGroup(header: "STORAGE & CACHE", footer: vaultFooter) {
+                    PickerRow(icon: "cylinder", title: "Offline Vault limit", selection: $settings.audioCacheLimitMB) {
+                        ForEach([200, 500, 1000, 2000, 5000, 10000, 0], id: \.self) { mb in
+                            if mb == 0 {
+                                Text("Unlimited").tag(mb)
+                            } else {
+                                Text(mb >= 1000 ? "\(mb / 1000) GB" : "\(mb) MB").tag(mb)
+                            }
                         }
                     }
                     SettingsDivider()
-                    Button { clearCache() } label: {
+                    Button { confirmClearVault = true } label: {
                         SettingsRowLabel(
                             icon: "arrow.clockwise",
-                            title: "Clear song cache",
+                            title: "Clear Offline Vault",
+                            subtitle: vaultStatus ?? "Frees space used by cached audio",
                             value: ByteCountFormatter.string(fromByteCount: Int64(cacheBytes), countStyle: .file),
+                            showChevron: false
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    SettingsDivider()
+                    Button { clearImageCache() } label: {
+                        SettingsRowLabel(
+                            icon: "photo",
+                            title: "Clear image cache",
+                            subtitle: imageStatus ?? "Frees space used by album artwork",
                             showChevron: false
                         )
                     }
@@ -576,17 +602,32 @@ private struct StorageSettingsView: View {
         .confirmationDialog("Delete all downloaded songs?", isPresented: $confirmDeleteDownloads, titleVisibility: .visible) {
             Button("Delete All", role: .destructive) { downloads.deleteAll() }
         }
+        .confirmationDialog(
+            "Clear Offline Vault?",
+            isPresented: $confirmClearVault,
+            titleVisibility: .visible
+        ) {
+            Button("Clear Offline Vault", role: .destructive) { clearVault() }
+        } message: {
+            Text("All songs in Offline Vault will be deleted. They will stream again the next time you play them.")
+        }
     }
 
-    private func clearCache() {
+    private func clearVault() {
         player.clearStreamCache()
-        URLCache.shared.removeAllCachedResponses()
         cacheBytes = player.streamCacheBytes
+        vaultStatus = "Offline Vault cleared"
+    }
+
+    private func clearImageCache() {
+        URLCache.shared.removeAllCachedResponses()
+        imageStatus = "Image cache cleared"
     }
 }
 
 private struct LibrarySettingsView: View {
     @State private var importing = false
+    @State private var showSpotifyImport = false
     @State private var showWebDAV = false
     @State private var webdavURL = WebDAV.savedURL
     @State private var webdavUser = WebDAV.savedUsername
@@ -613,6 +654,19 @@ private struct LibrarySettingsView: View {
                     }
                     .buttonStyle(.plain)
                 }
+
+                SettingsCardGroup(header: "SPOTIFY",
+                                  footer: "Copy a public Spotify playlist or album into YouTube Music or this \(DeviceName.short).") {
+                    Button { showSpotifyImport = true } label: {
+                        SettingsRowLabel(
+                            icon: "square.and.arrow.down.on.square",
+                            title: "Import from Spotify…",
+                            showChevron: false
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+                .sheet(isPresented: $showSpotifyImport) { SpotifyImportSheet() }
 
                 SettingsCardGroup(header: "NETWORK") {
                     Button { withAnimation { showWebDAV.toggle() } } label: {

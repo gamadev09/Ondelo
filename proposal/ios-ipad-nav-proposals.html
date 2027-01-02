@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo iOS · Navigation Bar Proposals</title>
+<style>
+  :root {
+    --bg: #08080b;
+    --surface: rgba(24, 24, 30, 0.8);
+    --surface-card: #16161c;
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.24);
+    --text: #f5f5f7;
+    --dim: rgba(245, 245, 247, 0.62);
+    --muted: rgba(245, 245, 247, 0.42);
+    --glass: rgba(30, 30, 38, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background:
+      radial-gradient(1200px 560px at 50% -10%, rgba(120, 110, 180, 0.11), transparent 65%),
+      var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Top Controls ─────────────────────────────────────────────────── */
+  .topbar-wrap {
+    position: sticky;
+    top: 14px;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px;
+    pointer-events: none;
+  }
+
+  .topbar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(18, 18, 24, 0.82);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    max-width: 1260px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+  }
+
+  .sep { width: 1px; height: 20px; background: var(--border); }
+
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 3px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .seg button, .pill-toggle {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
+  }
+  .seg button:hover, .pill-toggle:hover { color: #fff; }
+  .seg button.active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+
+  .pill-toggle {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    border-radius: 10px;
+  }
+  .pill-toggle.active {
+    background: #fff;
+    color: #09090c;
+    border-color: #fff;
+  }
+
+  /* ── Stage ────────────────────────────────────────────────────────── */
+  .main {
+    display: flex;
+    justify-content: center;
+    padding: 28px 20px 56px;
+  }
+
+  .single-layout {
+    width: 100%;
+    max-width: 1280px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 28px;
+    align-items: center;
+  }
+
+  @media (max-width: 1080px) {
+    .single-layout { grid-template-columns: 1fr; justify-items: center; }
+    .inspector { width: 100%; max-width: 720px; }
+  }
+
+  .device-stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 600px;
+  }
+
+  /* ── Device Bezels ────────────────────────────────────────────────── */
+  .device {
+    position: relative;
+    background: #050507;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, 0.78),
+      0 0 0 6px #17171c,
+      0 0 0 7px rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    transition: width 0.28s cubic-bezier(.2,.8,.2,1), height 0.28s cubic-bezier(.2,.8,.2,1), border-radius 0.28s ease;
+  }
+
+  .device.ipad-land { width: 820px; height: 566px; border-radius: 32px; }
+  .device.ipad-port { width: 520px; height: 690px; border-radius: 32px; }
+  .device.iphone    { width: 344px; height: 700px; border-radius: 48px; }
+
+  .screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .status-bar {
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 8px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+    z-index: 20;
+    position: relative;
+  }
+
+  .dynamic-island {
+    display: none;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 96px;
+    height: 24px;
+    border-radius: 99px;
+    background: #000;
+    border: 1px solid rgba(255,255,255,0.08);
+    z-index: 25;
+  }
+  .iphone .dynamic-island { display: block; }
+  .iphone .status-bar { height: 38px; padding: 12px 24px 0; }
+
+  .app-shell {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── Content Scroll Area ──────────────────────────────────────────── */
+  .content {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 22px 28px;
+    scrollbar-width: none;
+  }
+  .content::-webkit-scrollbar { display: none; }
+  .iphone .content { padding: 8px 16px 24px; }
+
+  /* Extra bottom clearance for bottom-docked bars */
+  .pad-bottom-nav .content { padding-bottom: 84px; }
+  .pad-bottom-both .content { padding-bottom: 146px; }
+  .pad-bottom-mini .content { padding-bottom: 78px; }
+  .pad-top-nav .content { padding-top: 58px; }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+  }
+
+  .avatar-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+
+  .signin-banner {
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .signin-banner .t { font-size: 13.5px; font-weight: 650; color: #fff; }
+  .signin-banner .s { font-size: 11.5px; color: var(--dim); }
+  .signin-banner .cta {
+    margin-top: 6px;
+    align-self: flex-start;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #fff;
+    color: #09090c;
+    font-size: 11.5px;
+    font-weight: 650;
+  }
+
+  .sec-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-bottom: 10px;
+  }
+
+  .picks-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .ipad-port .picks-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .iphone .picks-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .pick-card {
+    position: relative;
+    aspect-ratio: 3 / 3.9;
+    border-radius: 14px;
+    overflow: hidden;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    color: #fff;
+  }
+  .pick-card.c1 { background: linear-gradient(160deg, #5c4b47 0%, #2a1d1c 65%, #1c1212 100%); }
+  .pick-card.c2 { background: linear-gradient(160deg, #ff3e66 0%, #c8224a 55%, #8a1638 100%); }
+  .pick-card.c3 { background: linear-gradient(160deg, #ffc17a 0%, #ff9957 60%, #e67d39 100%); }
+  .pick-card.c4 { background: linear-gradient(160deg, #d42b47 0%, #8f162c 65%, #5e0d1d 100%); }
+
+  .pick-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.48) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .pick-card .meta { position: relative; z-index: 1; }
+  .pick-card .eyebrow { font-size: 9px; font-weight: 600; opacity: 0.78; }
+  .pick-card .name { font-size: 12.5px; font-weight: 700; line-height: 1.15; margin-top: 2px; }
+  .pick-card .sub { font-size: 9px; opacity: 0.75; margin-top: 1px; }
+
+  .pick-glyph {
+    position: absolute;
+    top: 22%; left: 50%; transform: translateX(-50%);
+    width: 48px; height: 48px;
+    opacity: 0.85;
+  }
+
+  .recent-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+  .ipad-port .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iphone .recent-grid { grid-template-columns: 1fr; }
+
+  .recent-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 0;
+  }
+  .recent-art {
+    width: 34px; height: 34px;
+    border-radius: 6px;
+    flex: 0 0 auto;
+  }
+  .recent-text { min-width: 0; flex: 1; }
+  .recent-text .t { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-text .a { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-more { color: var(--muted); font-size: 13px; }
+
+  /* ── Shared Glass Nav Primitives ──────────────────────────────────── */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+
+  .nav-item {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    border-radius: 999px;
+    font: 600 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+  .nav-item:hover { color: #fff; }
+  .nav-item.active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+
+  .mini-player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px 7px 8px;
+    border-radius: 999px;
+    height: 48px;
+  }
+  .mini-art {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #f3a6c8, #8db4e8, #f2cf94);
+    flex: 0 0 auto;
+  }
+  .mini-meta { min-width: 0; flex: 1; }
+  .mini-meta .t { font-size: 11.5px; font-weight: 650; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-meta .a { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-btns { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-size: 13px; }
+
+  /* ── Proposal A: Centered Bottom Pill (Current) ───────────────────── */
+  .dock-a {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 15;
+    width: min(calc(100% - 28px), 340px);
+  }
+  .dock-a .tab-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 5px;
+    border-radius: 999px;
+    width: 100%;
+    height: 46px;
+  }
+  .dock-a .nav-item { flex: 1; height: 36px; }
+  .dock-a .mini-player { width: 100%; }
+
+  /* ── Proposal B: Top Floating Pill (iPadOS 18/26 style) ───────────── */
+  .top-pill-b {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    z-index: 16;
+  }
+  .top-pill-b .nav-item {
+    padding: 0 14px;
+    height: 34px;
+    font-size: 12px;
+  }
+  .mini-float-b {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    width: min(calc(100% - 40px), 420px);
+    z-index: 15;
+  }
+
+  /* ── Proposal C: Floating Left Rail ───────────────────────────────── */
+  .rail-c {
+    position: relative;
+    flex: 0 0 auto;
+    width: 68px;
+    margin: 10px 0 10px 12px;
+    border-radius: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 6px;
+    z-index: 15;
+  }
+  .rail-c .nav-item {
+    width: 52px;
+    height: 52px;
+    flex-direction: column;
+    border-radius: 16px;
+    gap: 4px;
+    font-size: 9px;
+  }
+
+  /* ── Proposal D: Split Bottom Dock ────────────────────────────────── */
+  .dock-d {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 15;
+  }
+  .dock-d .tab-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 999px;
+    height: 48px;
+    flex: 0 0 auto;
+  }
+  .dock-d .nav-item {
+    height: 38px;
+    padding: 0 13px;
+  }
+  .dock-d .mini-player {
+    flex: 1;
+    max-width: 390px;
+    min-width: 220px;
+  }
+
+  /* ── Proposal E: Collapsible Left Sidebar ─────────────────────────── */
+  .sidebar-e {
+    position: relative;
+    flex: 0 0 auto;
+    width: 196px;
+    background: rgba(16, 16, 22, 0.88);
+    border-right: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 15;
+  }
+  .sidebar-e .sb-brand {
+    font-size: 15px;
+    font-weight: 700;
+    padding: 2px 10px 10px;
+    letter-spacing: -0.02em;
+  }
+  .sidebar-e .sb-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 10px 10px 4px;
+  }
+  .sidebar-e .nav-item {
+    justify-content: flex-start;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 550;
+    gap: 10px;
+    width: 100%;
+  }
+
+  /* ── Inspector ────────────────────────────────────────────────────── */
+  .inspector {
+    background: rgba(20, 20, 26, 0.8);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .badges { display: flex; gap: 7px; flex-wrap: wrap; }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.88);
+  }
+  .badge.rec {
+    background: rgba(120, 230, 175, 0.16);
+    color: #9af2c4;
+    border: 1px solid rgba(120, 230, 175, 0.28);
+  }
+  .inspector h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .inspector p { font-size: 13px; line-height: 1.5; color: var(--dim); }
+  .impl {
+    background: rgba(0,0,0,0.34);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .impl .lbl {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .impl ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.45; color: rgba(245,245,247,0.8); }
+  .impl li::before { content: "· "; color: rgba(255,255,255,0.42); font-weight: 700; }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    background: rgba(255,255,255,0.1);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+
+  /* ── Compare All Grid ─────────────────────────────────────────────── */
+  .compare-grid {
+    width: 100%;
+    max-width: 1340px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+  }
+  .cmp-card {
+    background: rgba(20, 20, 26, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  .cmp-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .cmp-card.active { border-color: rgba(255,255,255,0.55); }
+
+  .cmp-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10.6;
+    background: #000;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+  }
+  .cmp-body {
+    flex: 1;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+  .cmp-banner { height: 32px; border-radius: 9px; background: #16161b; border: 1px solid rgba(255,255,255,0.06); }
+  .cmp-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; flex: 0 0 86px; }
+  .cmp-cards i { border-radius: 9px; display: block; }
+  .cmp-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .cmp-rows i { height: 22px; border-radius: 6px; background: rgba(255,255,255,0.08); display: block; }
+
+  .cmp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(34,34,42,0.82);
+    border: 1px solid rgba(255,255,255,0.16);
+    font-size: 9.5px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.75);
+  }
+  .cmp-pill b { color: #fff; }
+  .cmp-mini {
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(40,40,48,0.85);
+    border: 1px solid rgba(255,255,255,0.15);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 9px;
+    color: rgba(255,255,255,0.8);
+  }
+  .cmp-mini span { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg,#f3a6c8,#8db4e8); }
+
+  .cmp-meta { padding: 2px 4px; }
+  .cmp-meta .h { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 650; }
+  .cmp-meta .h small { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .cmp-meta .s { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <div class="topbar">
+    <div class="brand"><span class="brand-dot"></span>Ondelo iOS · Nav Bar</div>
+    <div class="sep"></div>
+
+    <div class="seg" id="proposalSeg">
+      <button data-p="A">A · Bottom Pill</button>
+      <button data-p="B" class="active">B · Top Floating Pill</button>
+      <button data-p="C">C · Left Rail</button>
+      <button data-p="D">D · Split Bottom Dock</button>
+      <button data-p="E">E · Sidebar</button>
+    </div>
+
+    <button class="pill-toggle" id="compareBtn">Compare All</button>
+    <div class="sep"></div>
+
+    <div class="seg" id="deviceSeg">
+      <button data-d="ipad-land" class="active">iPad Landscape</button>
+      <button data-d="ipad-port">iPad Portrait</button>
+      <button data-d="iphone">iPhone</button>
+    </div>
+
+    <button class="pill-toggle active" id="miniBtn">MiniPlayer: On</button>
+  </div>
+</div>
+
+<main class="main">
+  <section class="single-layout" id="singleView">
+    <div class="device-stage">
+      <div class="device ipad-land" id="deviceFrame">
+        <div class="dynamic-island"></div>
+        <div class="screen">
+          <div class="status-bar">
+            <span>11:57 AM</span>
+            <span>100% ▮</span>
+          </div>
+          <div class="app-shell" id="appShell"></div>
+        </div>
+      </div>
+    </div>
+    <aside class="inspector" id="inspector"></aside>
+  </section>
+
+  <section class="compare-grid hidden" id="compareView"></section>
+</main>
+
+<script>
+const ICONS = {
+  home: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>`,
+  explore: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>`,
+  library: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4V6zm2-3h12v2H6V3zm-2 6h16v11H4V9zm4 3v5h8v-5H8z"/></svg>`,
+  search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`
+};
+
+const TABS = [
+  { id: 'home', label: 'Home' },
+  { id: 'explore', label: 'Explore' },
+  { id: 'library', label: 'Library' },
+  { id: 'search', label: 'Search' }
+];
+
+const PROPOSALS = {
+  A: {
+    id: 'A',
+    title: 'A · Centered Bottom Pill',
+    badge: 'Current',
+    rec: false,
+    desc: 'The current FloatingTabBar pinned at bottom-center with icon-only glyphs and the MiniPlayer stacked directly above it.',
+    notes: [
+      'On iPad landscape, sits right over the middle of the Recently Played grid (as seen in your screenshot).',
+      'Leaves wide unused margins left and right on tablets.',
+      'Still the cleanest choice on iPhone portrait for one-handed thumb reach.'
+    ]
+  },
+  B: {
+    id: 'B',
+    title: 'B · iPadOS Top Floating Pill',
+    badge: 'Recommended',
+    rec: true,
+    desc: 'Matches Apple Music on iPadOS 18/26: compact glass pill with icons + labels centered at the top on iPad, keeping the entire bottom open for content and a floating MiniPlayer.',
+    notes: [
+      'Zero overlap with Recently Played rows or horizontal shelves on iPad.',
+      'Automatically falls back to the bottom pill on iPhone (<code>horizontalSizeClass == .compact</code>).',
+      'Cleanest change in <code>Shell.swift</code> — keeps your existing <code>FloatingTabBar</code> glass styling.'
+    ]
+  },
+  C: {
+    id: 'C',
+    title: 'C · Floating Left Rail',
+    badge: 'Compact Glass',
+    rec: false,
+    desc: 'A slim vertical glass rail floating along the left edge on iPad with icon + tiny label tiles, giving 100% of the vertical height to your feed.',
+    notes: [
+      'Feels sleek on iPad landscape without eating 200pt of horizontal width.',
+      'MiniPlayer floats freely at bottom-center over the content area.',
+      'Keeps thumb reach comfortable when holding an iPad with two hands.'
+    ]
+  },
+  D: {
+    id: 'D',
+    title: 'D · Split Bottom Dock',
+    badge: 'Best Bottom Option',
+    rec: true,
+    desc: 'Keeps navigation at the bottom on iPad, placing the labeled Tab Pill on the left and the MiniPlayer beside it in a single row instead of stacking them.',
+    notes: [
+      'Cuts bottom stack height in half (~48pt instead of ~124pt).',
+      'Great if you prefer bottom controls over reaching to the top of the iPad.',
+      'Easy to implement with an <code>HStack</code> in <code>Shell.swift</code> when width ≥ 640pt.'
+    ]
+  },
+  E: {
+    id: 'E',
+    title: 'E · Collapsible Sidebar',
+    badge: 'iPad Pro / Mac',
+    rec: false,
+    desc: 'A native left sidebar with tabs plus quick Library shortcuts (Downloads, Offline Vault, Import from Spotify), paired with a floating MiniPlayer.',
+    notes: [
+      'Highest information density and instant access to Library items.',
+      'Best suited for wide iPad landscape (≥ 900pt) or Mac.',
+      'Uses more horizontal space than C, narrowing Top Picks slightly on smaller iPads.'
+    ]
+  }
+};
+
+const state = {
+  proposal: 'B',
+  device: 'ipad-land',
+  mini: true,
+  compare: false,
+  tab: 'home'
+};
+
+function homeContentHTML() {
+  return `
+    <div class="header-row">
+      <div class="avatar-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+      </div>
+    </div>
+    <div class="signin-banner">
+      <div class="t">Sign in to YouTube Music</div>
+      <div class="s">Get personalized recommendations, mixes and your library.</div>
+      <div class="cta">Sign in</div>
+    </div>
+    <div class="sec-title">Top Picks for You</div>
+    <div class="picks-row">
+      <div class="pick-card c1">
+        <div class="meta">
+          <div class="eyebrow">New from Taylor Swift</div>
+          <div class="name">Patient Zero</div>
+          <div class="sub">Single · 2026</div>
+        </div>
+      </div>
+      <div class="pick-card c2">
+        <div class="meta">
+          <div class="eyebrow">Made for You</div>
+          <div class="name">Me's Station</div>
+        </div>
+      </div>
+      <div class="pick-card c3">
+        <svg class="pick-glyph" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        <div class="meta">
+          <div class="eyebrow">Mood for You</div>
+          <div class="name">Focus</div>
+          <div class="sub">Steady music to keep you in the zone.</div>
+        </div>
+      </div>
+      <div class="pick-card c4">
+        <div class="meta">
+          <div class="eyebrow">Featuring Taylor Swift</div>
+          <div class="name">Taylor Swift & Similar Artists</div>
+        </div>
+      </div>
+    </div>
+    <div class="sec-title">Recently played</div>
+    <div class="recent-grid">
+      <div class="recent-row"><div class="recent-art" style="background:linear-gradient(135deg,#4f46e5,#ec4899)"></div><div class="recent-text"><div class="t">Levitating (feat. DaBaby)</div><div class="a">Dua Lipa</div></div><div class="recent-more">⋮</div></div>
+      <div class="recent-row"><div class="recent-art" style="background:linear-gradient(135deg,#f5a8c8,#8cb4e8)"></div><div class="recent-text"><div class="t">You Need To Calm Down</div><div class="a">Taylor Swift</div></div><div class="recent-more">⋮</div></div>
+      <div class="recent-row"><div class="recent-art" style="background:linear-gradient(135deg,#c27850,#4d2a1c)"></div><div class="recent-text"><div class="t">Anti-Hero</div><div class="a">Taylor Swift</div></div><div class="recent-more">⋮</div></div>
+      <div class="recent-row"><div class="recent-art" style="background:linear-gradient(135deg,#d6c3a5,#5c758a)"></div><div class="recent-text"><div class="t">Shake It Off</div><div class="a">Taylor Swift</div></div><div class="recent-more">⋮</div></div>
+      <div class="recent-row"><div class="recent-art" style="background:linear-gradient(135deg,#f472b6,#6366f1)"></div><div class="recent-text"><div class="t">Call Me Maybe</div><div class="a">Carly Rae Jepsen</div></div><div class="recent-more">⋮</div></div>
+      <div class="recent-row"><div class="recent-art" style="background:linear-gradient(135deg,#10b981,#0f172a)"></div><div class="recent-text"><div class="t">Blinding Lights</div><div class="a">The Weeknd</div></div><div class="recent-more">⋮</div></div>
+    </div>
+  `;
+}
+
+function miniPlayerHTML(extraClass = '') {
+  if (!state.mini) return '';
+  return `
+    <div class="mini-player glass ${extraClass}">
+      <div class="mini-art"></div>
+      <div class="mini-meta">
+        <div class="t">ME! (feat. Brendon Urie)</div>
+        <div class="a">Taylor Swift</div>
+      </div>
+      <div class="mini-btns"><span>⏸</span><span>⏭</span></div>
+    </div>
+  `;
+}
+
+function navButtonsHTML(withLabels = false) {
+  return TABS.map(t => `
+    <button class="nav-item ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
+      ${ICONS[t.id]}${withLabels ? `<span>${t.label}</span>` : ''}
+    </button>
+  `).join('');
+}
+
+function renderShell() {
+  const frame = document.getElementById('deviceFrame');
+  const shell = document.getElementById('appShell');
+  frame.className = `device ${state.device}`;
+
+  const isPhone = state.device === 'iphone';
+  const effective = isPhone ? 'A' : state.proposal;
+
+  let html = '';
+  let contentClass = 'content';
+
+  if (effective === 'A') {
+    shell.className = 'app-shell ' + (state.mini ? 'pad-bottom-both' : 'pad-bottom-nav');
+    html = `
+      <div class="${contentClass}">${homeContentHTML()}</div>
+      <div class="dock-a">
+        ${miniPlayerHTML()}
+        <div class="tab-pill glass">${navButtonsHTML(false)}</div>
+      </div>
+    `;
+  } else if (effective === 'B') {
+    shell.className = 'app-shell pad-top-nav ' + (state.mini ? 'pad-bottom-mini' : '');
+    html = `
+      <div class="top-pill-b glass">${navButtonsHTML(true)}</div>
+      <div class="${contentClass}">${homeContentHTML()}</div>
+      ${state.mini ? miniPlayerHTML('mini-float-b') : ''}
+    `;
+  } else if (effective === 'C') {
+    shell.className = 'app-shell ' + (state.mini ? 'pad-bottom-mini' : '');
+    html = `
+      <div class="rail-c glass">${navButtonsHTML(true)}</div>
+      <div class="${contentClass}">${homeContentHTML()}</div>
+      ${state.mini ? miniPlayerHTML('mini-float-b') : ''}
+    `;
+  } else if (effective === 'D') {
+    shell.className = 'app-shell pad-bottom-nav';
+    html = `
+      <div class="${contentClass}">${homeContentHTML()}</div>
+      <div class="dock-d">
+        <div class="tab-pill glass">${navButtonsHTML(state.device === 'ipad-land')}</div>
+        ${miniPlayerHTML()}
+      </div>
+    `;
+  } else if (effective === 'E') {
+    shell.className = 'app-shell ' + (state.mini ? 'pad-bottom-mini' : '');
+    html = `
+      <div class="sidebar-e">
+        <div class="sb-brand">Ondelo</div>
+        ${navButtonsHTML(true)}
+        <div class="sb-label">Library</div>
+        <button class="nav-item"><span>Downloads</span></button>
+        <button class="nav-item"><span>Offline Vault</span></button>
+        <button class="nav-item"><span>Import Spotify</span></button>
+      </div>
+      <div class="${contentClass}">${homeContentHTML()}</div>
+      ${state.mini ? miniPlayerHTML('mini-float-b') : ''}
+    `;
+  }
+
+  shell.innerHTML = html;
+  shell.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tab = btn.dataset.tab;
+      renderShell();
+    });
+  });
+}
+
+function renderInspector() {
+  const p = PROPOSALS[state.proposal];
+  const phoneNote = state.device === 'iphone'
+    ? `<p style="color:#f6c478;font-size:12px;">Previewing on iPhone: all iPad layouts automatically fall back to the bottom thumb-friendly pill (A).</p>`
+    : '';
+  document.getElementById('inspector').innerHTML = `
+    <div class="badges">
+      <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+      <span class="badge">${state.device.replace('-', ' ')}</span>
+    </div>
+    <h2>${p.title}</h2>
+    <p>${p.desc}</p>
+    ${phoneNote}
+    <div class="impl">
+      <div class="lbl">Shell.swift Notes</div>
+      <ul>${p.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+    </div>
+  `;
+}
+
+function renderCompare() {
+  const grid = document.getElementById('compareView');
+  const cards = `
+    <div class="cmp-cards">
+      <i style="background:linear-gradient(160deg,#5c4b47,#211616)"></i>
+      <i style="background:linear-gradient(160deg,#ff3e66,#8a1638)"></i>
+      <i style="background:linear-gradient(160deg,#ffc17a,#e67d39)"></i>
+      <i style="background:linear-gradient(160deg,#d42b47,#5e0d1d)"></i>
+    </div>
+    <div class="cmp-rows"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  `;
+
+  const mini = state.mini ? `<div class="cmp-mini"><span></span>ME! · Taylor Swift</div>` : '';
+
+  const layouts = {
+    A: `<div class="cmp-body"><div class="cmp-banner"></div>${cards}
+          <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:52%;">
+            ${mini ? mini.replace('class="cmp-mini"', 'class="cmp-mini" style="width:100%"') : ''}
+            <div class="cmp-pill" style="width:100%;justify-content:space-around;"><b>⌂</b><span>⊞</span><span>▤</span><span>⌕</span></div>
+          </div>
+        </div>`,
+    B: `<div class="cmp-body" style="padding-top:40px"><div class="cmp-banner"></div>${cards}
+          <div class="cmp-pill" style="position:absolute;top:8px;left:50%;transform:translateX(-50%);"><b>Home</b><span>Explore</span><span>Library</span><span>Search</span></div>
+          ${mini ? `<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:54%;">${mini}</div>` : ''}
+        </div>`,
+    C: `<div style="width:42px;margin:8px 0 8px 8px;border-radius:14px;background:rgba(30,30,38,0.82);border:1px solid rgba(255,255,255,0.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:11px;color:rgba(255,255,255,0.65);">
+          <b style="color:#fff">⌂</b><span>⊞</span><span>▤</span><span>⌕</span>
+        </div>
+        <div class="cmp-body"><div class="cmp-banner"></div>${cards}
+          ${mini ? `<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:60%;">${mini}</div>` : ''}
+        </div>`,
+    D: `<div class="cmp-body"><div class="cmp-banner"></div>${cards}
+          <div style="position:absolute;bottom:8px;left:12px;right:12px;display:flex;align-items:center;gap:8px;">
+            <div class="cmp-pill"><b>Home</b><span>Explore</span><span>Library</span><span>Search</span></div>
+            ${mini ? mini.replace('class="cmp-mini"', 'class="cmp-mini" style="flex:1"') : ''}
+          </div>
+        </div>`,
+    E: `<div style="width:94px;background:#121218;border-right:1px solid rgba(255,255,255,0.1);padding:10px 8px;display:flex;flex-direction:column;gap:7px;font-size:9.5px;color:rgba(255,255,255,0.65);">
+          <div style="color:#fff;font-weight:700;font-size:11px;margin-bottom:2px">Ondelo</div>
+          <b style="color:#fff">Home</b><span>Explore</span><span>Library</span><span>Search</span>
+          <div style="margin-top:6px;font-size:8px;opacity:0.45;text-transform:uppercase">Library</div>
+          <span>Downloads</span><span>Offline Vault</span>
+        </div>
+        <div class="cmp-body"><div class="cmp-banner"></div>${cards}
+          ${mini ? `<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:64%;">${mini}</div>` : ''}
+        </div>`
+  };
+
+  grid.innerHTML = ['A','B','C','D','E'].map(k => {
+    const p = PROPOSALS[k];
+    return `
+      <div class="cmp-card ${state.proposal === k ? 'active' : ''}" data-pick="${k}">
+        <div class="cmp-frame">${layouts[k]}</div>
+        <div class="cmp-meta">
+          <div class="h"><span>${p.title}</span><small>${p.badge}</small></div>
+          <div class="s">${p.desc}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-pick]').forEach(el => {
+    el.addEventListener('click', () => {
+      state.proposal = el.dataset.pick;
+      state.compare = false;
+      syncUI();
+    });
+  });
+}
+
+function syncUI() {
+  document.querySelectorAll('#proposalSeg button').forEach(b => {
+    b.classList.toggle('active', !state.compare && b.dataset.p === state.proposal);
+  });
+  document.querySelectorAll('#deviceSeg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.d === state.device);
+  });
+  document.getElementById('compareBtn').classList.toggle('active', state.compare);
+  const miniBtn = document.getElementById('miniBtn');
+  miniBtn.classList.toggle('active', state.mini);
+  miniBtn.textContent = `MiniPlayer: ${state.mini ? 'On' : 'Off'}`;
+
+  document.getElementById('singleView').classList.toggle('hidden', state.compare);
+  document.getElementById('compareView').classList.toggle('hidden', !state.compare);
+
+  if (state.compare) renderCompare();
+  else { renderShell(); renderInspector(); }
+}
+
+document.querySelectorAll('#proposalSeg button').forEach(b => {
+  b.addEventListener('click', () => { state.proposal = b.dataset.p; state.compare = false; syncUI(); });
+});
+document.querySelectorAll('#deviceSeg button').forEach(b => {
+  b.addEventListener('click', () => { state.device = b.dataset.d; syncUI(); });
+});
+document.getElementById('compareBtn').addEventListener('click', () => { state.compare = !state.compare; syncUI(); });
+document.getElementById('miniBtn').addEventListener('click', () => { state.mini = !state.mini; syncUI(); });
+
+syncUI();
+</script>
+</body>
+</html>

@@ -142,6 +142,10 @@ final class PlayerController {
         engine.onStateChange = { [weak self] in
             guard let self else { return }
             self.isPlaying = self.engine.isPlaying
+            if self.isPlaying, let song = self.currentSong {
+                let videoId = song.videoId
+                Task { await PlaybackTracker.shared.onPlaying(videoId: videoId) }
+            }
             if let level = self.engine.remote?.volume { self.remoteVolume = level }
             self.updateNowPlaying()
         }
@@ -362,7 +366,7 @@ final class PlayerController {
         engine.setRemote(output)
         isPlaying = false
         remoteName = output?.name
-        remoteVolume = output?.volume
+        remoteVolume = output?.volume ?? (output != nil ? 0.5 : nil)
         output?.onLost = { [weak self] in
             guard let self else { return }
             let name = self.remoteName ?? ""
@@ -370,6 +374,7 @@ final class PlayerController {
             self.engine.setRemote(nil)
             self.isPlaying = false
             self.remoteName = nil
+            OutputManager.shared.onRemoteLost()
             if self.current != nil { self.loadCurrent(autoplay: false, at: at, fresh: false) }
             self.errorMessage = "\(name) disconnected."
         }
@@ -380,6 +385,8 @@ final class PlayerController {
 
     /// Resets per-track state for [song] becoming current.
     private func beginTrack(_ song: Song) {
+        let previousPosition = Int(currentTime)
+        Task { await PlaybackTracker.shared.onTrackChanged(positionSeconds: previousPosition) }
         VocalSeparator.shared.trackChanged(song.videoId)
         ArtworkVideoCenter.shared.load(songId: song.videoId, title: song.title, artist: song.artist,
                                        album: song.albumName) { [weak self] in self?.updateNowPlaying() }
@@ -701,6 +708,8 @@ final class PlayerController {
 
     private func trackEnded() {
         Scrobbler.shared.trackFinished()
+        let finalPos = Int(currentTime)
+        Task { await PlaybackTracker.shared.onPlaybackFinished(positionSeconds: finalPos) }
         if sleepAfterCurrentSong {
             sleepAfterCurrentSong = false
             seek(to: 0)
@@ -710,6 +719,10 @@ final class PlayerController {
         if repeatMode == .one {
             seek(to: 0)
             engine.play()
+            if let song = currentSong {
+                let videoId = song.videoId
+                Task { await PlaybackTracker.shared.onPlaying(videoId: videoId) }
+            }
             return
         }
         if currentIndex + 1 < queue.count || repeatMode == .all {
@@ -746,7 +759,14 @@ final class PlayerController {
         guard let position = engine.position else { return }
         if !isScrubbing { currentTime = position }
         if !engine.isFallback, let d = engine.duration, abs(d - duration) > 1 { duration = d }
-        if engine.isPlaying { planHandoff(at: position) }
+        if engine.isPlaying {
+            planHandoff(at: position)
+            if let song = currentSong {
+                let videoId = song.videoId
+                let seconds = Int(position)
+                Task { await PlaybackTracker.shared.onProgress(videoId: videoId, positionSeconds: seconds) }
+            }
+        }
         Scrobbler.shared.progress(position, duration: duration)
     }
 
@@ -860,9 +880,11 @@ final class PlayerController {
                               preamp: settings.equalizerPreamp, balance: settings.balance)
     }
 
-    /// Keeps the stream cache under the size limit, oldest first, never
-    /// touching the current or next track.
+    /// Keeps the Offline Vault under the size limit, oldest first, never
+    /// touching the current or next track. A limit of 0 means Unlimited.
     private func trimStreamCache() {
+        let limitMB = AppSettings.shared.audioCacheLimitMB
+        guard limitMB > 0 else { return }
         let fm = FileManager.default
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey]
         guard let files = try? fm.contentsOfDirectory(at: streamCache, includingPropertiesForKeys: keys) else { return }
@@ -873,7 +895,7 @@ final class PlayerController {
             return a > b
         }
         var total = 0
-        let limit = AppSettings.shared.audioCacheLimitMB * 1_000_000
+        let limit = limitMB * 1_000_000
         for file in sorted {
             total += (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             if total > limit, !keep.contains(where: file.lastPathComponent.hasPrefix) { try? fm.removeItem(at: file) }
@@ -891,6 +913,46 @@ final class PlayerController {
         where keep.map(file.lastPathComponent.hasPrefix) != true {
             try? FileManager.default.removeItem(at: file)
         }
+    }
+
+    /// Songs currently stored in the Offline Vault (newest played first).
+    func cachedSongs() -> [Song] {
+        let fm = FileManager.default
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        guard let files = try? fm.contentsOfDirectory(at: streamCache, includingPropertiesForKeys: keys) else { return [] }
+        var known: [String: Song] = [:]
+        let library = LibraryStore.shared
+        for song in library.history.map(\.song) + library.liked + library.playlists.flatMap(\.songs) {
+            let key = song.videoId.replacingOccurrences(of: "/", with: "_")
+            if known[key] == nil { known[key] = song }
+        }
+        if let current = currentSong {
+            known[current.videoId.replacingOccurrences(of: "/", with: "_")] = current
+        }
+
+        let sorted = files
+            .filter { $0.pathExtension.lowercased() != "part" }
+            .sorted {
+                let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                return a > b
+            }
+
+        var seen = Set<String>()
+        var result: [Song] = []
+        for file in sorted {
+            var base = file.deletingPathExtension().lastPathComponent
+            if base.hasSuffix("-best") { base.removeLast(5) }
+            guard let song = known[base], seen.insert(song.videoId).inserted else { continue }
+            result.append(song)
+        }
+        return result
+    }
+
+    func removeFromOfflineVault(_ song: Song) {
+        if currentSong?.videoId == song.videoId { return }
+        try? FileManager.default.removeItem(at: cacheFile(for: song))
+        try? FileManager.default.removeItem(at: betterCacheFile(for: song))
     }
 
     // MARK: Lyrics
@@ -1138,8 +1200,11 @@ final class PlayerController {
         info.merge(ArtworkVideoCenter.shared.lockScreenInfo()) { _, new in new }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
+        let upcoming = queue.dropFirst(min(currentIndex + 1, queue.count)).prefix(5).map {
+            QueueItemSnapshot(videoId: $0.song.videoId, title: $0.song.title, artist: $0.song.artist)
+        }
         WidgetBridge.update(song: song, isPlaying: isPlaying, elapsed: currentTime, duration: duration,
-                            tint: artworkCache?.0 == song.videoId ? palette.hex : nil)
+                            tint: artworkCache?.0 == song.videoId ? palette.hex : nil, upNext: Array(upcoming))
     }
 
     private func loadNowPlayingArtwork(for song: Song) {

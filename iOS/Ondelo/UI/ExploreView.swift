@@ -5,6 +5,7 @@ import SwiftUI
 struct ExploreView: View {
     enum Page: Hashable { case new, mixes }
     @Environment(AuthStore.self) private var auth
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var page: Page = .new
     @State private var newShelves: LoadState<[HomeShelf]> = .loading
     @State private var charts: [HomeShelf] = []
@@ -14,12 +15,39 @@ struct ExploreView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                Text(page == .new ? "New" : "Mixes")
-                    .type(.displayLarge)
-                    .padding(.horizontal, pageGutter)
-                    .padding(.top, 40)
-                    .padding(.bottom, 30)
-                    .id(page)
+                HStack(alignment: .center, spacing: 20) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { page = .new }
+                    } label: {
+                        Text("New")
+                            .type(.displayLarge)
+                            .foregroundStyle(page == .new ? Color.primary : Color.primary.opacity(0.32))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(page == .new ? .isSelected : [])
+
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { page = .mixes }
+                    } label: {
+                        Text("Mixes")
+                            .type(.displayLarge)
+                            .foregroundStyle(page == .mixes ? Color.primary : Color.primary.opacity(0.32))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(page == .mixes ? .isSelected : [])
+
+                    Spacer()
+                    AccountButton()
+                }
+                .frame(minHeight: horizontalSizeClass == .regular ? FloatingBars.topTabBarHeight : nil)
+                .padding(.horizontal, pageGutter)
+                .padding(.top, horizontalSizeClass == .regular ? 6 : 12)
+                .padding(.bottom, 16)
+                .zIndex(2)
+                .sensoryFeedback(.selection, trigger: page)
+
                 switch page {
                 case .new: newPage
                 case .mixes: mixesPage
@@ -27,27 +55,12 @@ struct ExploreView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { header }
         .background(Color.sonoraBackground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await loadNew() }
         .task(id: page) { if page == .mixes, case .loading = mixes { await loadMixes() } }
         .refreshable { page == .new ? await loadNew() : await loadMixes() }
         .sheet(isPresented: $showLogin) { LoginView() }
-    }
-
-    private var header: some View {
-        ZStack {
-            PillSegmentedControl(options: [(Page.new, String(localized: "New")), (Page.mixes, String(localized: "Mixes"))],
-                                 selection: $page, stretch: false)
-            HStack { Spacer(); AccountButton() }
-        }
-        .padding(.horizontal, pageGutter)
-        .padding(.bottom, 6)
-        .background(alignment: .top) {
-            LinearGradient(colors: [Color.sonoraBackground, Color.sonoraBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-        }
     }
 
     @ViewBuilder private var newPage: some View {
@@ -87,11 +100,14 @@ struct ExploreView: View {
                     let others = items.filter { !signatureNames.contains($0.title.lowercased()) }
 
                     if !signature.isEmpty {
-                        LazyVGrid(columns: [
-                            GridItem(.flexible(), spacing: 12),
-                            GridItem(.flexible(), spacing: 12),
-                            GridItem(.flexible(), spacing: 12),
-                        ], spacing: 12) {
+                        let mixColumns: [GridItem] = horizontalSizeClass == .regular
+                            ? [GridItem(.adaptive(minimum: 150, maximum: 190), spacing: 14)]
+                            : [
+                                GridItem(.flexible(), spacing: 12),
+                                GridItem(.flexible(), spacing: 12),
+                                GridItem(.flexible(), spacing: 12),
+                            ]
+                        LazyVGrid(columns: mixColumns, spacing: horizontalSizeClass == .regular ? 14 : 12) {
                             ForEach(signature) { item in
                                 stationCard(item)
                             }
@@ -103,15 +119,15 @@ struct ExploreView: View {
                     let carouselItems = signature.isEmpty ? items : others
                     if !carouselItems.isEmpty {
                         SectionHeader(title: "Your Mixes")
-                        ScrollView(.horizontal) {
-                            LazyHStack(alignment: .top, spacing: 14) {
-                                ForEach(carouselItems) { item in
-                                    featureMixCard(item)
-                                }
+                        let yourMixesColumns: [GridItem] = horizontalSizeClass == .regular
+                            ? [GridItem(.adaptive(minimum: 180, maximum: 240), spacing: 14)]
+                            : [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+                        LazyVGrid(columns: yourMixesColumns, spacing: horizontalSizeClass == .regular ? 16 : 12) {
+                            ForEach(carouselItems) { item in
+                                featureMixCard(item)
                             }
-                            .padding(.horizontal, pageGutter)
                         }
-                        .scrollIndicators(.hidden)
+                        .padding(.horizontal, pageGutter)
                         .padding(.bottom, 24)
                     }
                 }
@@ -120,15 +136,16 @@ struct ExploreView: View {
     }
 
     private func stationCard(_ item: ShelfItem) -> some View {
-        Button {
-            if let song = item.asSong { PlayerController.shared.startRadio(song) }
-        } label: {
-            stationCardBody(item)
-        }
-        .buttonStyle(.plain)
-        .overlay {
+        Group {
             if let browse = item.asBrowse {
                 NavigationLink(value: Route.browse(browse)) {
+                    stationCardBody(item)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    if let song = item.asSong { PlayerController.shared.startRadio(song) }
+                } label: {
                     stationCardBody(item)
                 }
                 .buttonStyle(.plain)
@@ -141,7 +158,9 @@ struct ExploreView: View {
             ArtworkView(url: Artwork.url(item.thumbnailUrl, size: 240), cornerRadius: 12)
                 .blur(radius: 18)
                 .scaleEffect(1.35)
+                .allowsHitTesting(false)
             Color.black.opacity(0.28)
+                .allowsHitTesting(false)
             Image(systemName: "waveform")
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.92))
@@ -157,16 +176,18 @@ struct ExploreView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(.white.opacity(0.08))
+                .allowsHitTesting(false)
         }
     }
 
     private func featureMixCard(_ item: ShelfItem) -> some View {
         let body = VStack(alignment: .leading, spacing: 0) {
             ArtworkView(url: Artwork.url(item.thumbnailUrl, size: 480), cornerRadius: 0)
-                .frame(width: 240, height: 240)
+                .aspectRatio(1, contentMode: .fit)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.inter(15, .bold)).foregroundStyle(.white).lineLimit(1)
                 Text(item.subtitle.isEmpty ? "YouTube Music" : item.subtitle)
@@ -175,7 +196,7 @@ struct ExploreView: View {
                     .lineLimit(2)
             }
             .padding(12)
-            .frame(width: 240, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.sonoraSurfaceVariant)
         }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

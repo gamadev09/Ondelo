@@ -52,7 +52,7 @@ struct SourcesView: View {
                     .buttonStyle(.plain)
             }
         }
-        .navigationTitle("Local Music")
+        .ondeloPageTitle("Local Music")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { importing = true } label: { Image(systemName: "plus") }
@@ -113,7 +113,7 @@ struct WebDAVFolderView: View {
         .scrollContentBackground(.hidden)
         .background(Color.sonoraBackground)
         .overlay { if loading { ProgressView() } }
-        .navigationTitle(name)
+        .ondeloPageTitle(name)
         .task {
             do {
                 entries = try await WebDAV.shared.list(path)

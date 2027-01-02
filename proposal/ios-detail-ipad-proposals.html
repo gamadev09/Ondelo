@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo iPadOS · Album, Playlist &amp; Artist Proposals</title>
+<style>
+  :root {
+    --bg: #08080b;
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f5f5f7;
+    --dim: rgba(245, 245, 247, 0.65);
+    --glass: rgba(30, 30, 38, 0.78);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(1200px 560px at 50% -10%, rgba(120,110,180,0.11), transparent 65%), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar-wrap { position: sticky; top: 14px; z-index: 40; display: flex; justify-content: center; padding: 0 16px; }
+  .topbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 8px 12px; border-radius: 20px;
+    background: rgba(18,18,24,0.84); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 4px; font-size: 13px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .sep { width: 1px; height: 20px; background: var(--border); }
+  .seg { display: inline-flex; gap: 3px; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 12px; }
+  .seg button, .toggle {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.active { background: rgba(255,255,255,0.16); color: #fff; }
+  .toggle { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 10px; }
+  .toggle.active { background: #fff; color: #09090c; border-color: #fff; }
+
+  .main { display: flex; justify-content: center; padding: 28px 20px 56px; }
+  .single {
+    width: 100%; max-width: 1240px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: center;
+  }
+  @media (max-width: 1060px) { .single { grid-template-columns: 1fr; justify-items: center; } .inspector { width: 100%; max-width: 800px; } }
+
+  .ipad {
+    width: 820px; max-width: 100%; height: 560px;
+    border-radius: 32px; background: #0c0c10;
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 34px 90px rgba(0,0,0,0.78), 0 0 0 6px #17171c, 0 0 0 7px rgba(255,255,255,0.08);
+    overflow: hidden; position: relative; display: flex; flex-direction: column;
+  }
+  .status {
+    position: relative; z-index: 12;
+    height: 26px; padding: 8px 22px 0; display: flex; justify-content: space-between;
+    font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.92);
+  }
+  .nav-chrome {
+    position: relative; z-index: 12;
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 0;
+  }
+  .glass {
+    background: var(--glass); border: 1px solid rgba(255,255,255,0.16);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  }
+  .circle-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #fff;
+  }
+  .top-pill {
+    display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; height: 34px;
+  }
+  .top-pill span { display: inline-flex; align-items: center; padding: 0 12px; height: 26px; border-radius: 999px; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.62); }
+  .top-pill span.on { background: rgba(255,255,255,0.18); color: #fff; }
+
+  .screen-body {
+    position: relative; flex: 1; min-height: 0; overflow: hidden;
+  }
+  .bg-aura-playlist {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 22% 20%, #8e5a7f 0%, #3a2d4c 42%, #0c0c10 85%);
+  }
+  .bg-aura-artist {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, #3b2a24 0%, #1d1514 48%, #0a0a0d 90%);
+  }
+
+  .cover-replay {
+    background: linear-gradient(135deg, #6269a6 0%, #b86c79 52%, #7d4a46 100%);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #fff; letter-spacing: -0.02em;
+  }
+  .artist-photo {
+    background: linear-gradient(160deg, #523b32 0%, #241918 55%, #0e0b0c 100%);
+    position: relative; overflow: hidden;
+  }
+  .artist-photo::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.08) 42%, rgba(10,10,13,0.94) 100%);
+  }
+  .artist-silhouette {
+    position: absolute; left: 50%; top: 14%; transform: translateX(-50%);
+    width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle at 45% 40%, #d4a38c 0%, #7d5444 55%, #2b1d19 100%);
+    opacity: 0.72;
+  }
+
+  .btn-play {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 22px; border-radius: 999px;
+    background: #fff; color: #09090c; font-size: 12.5px; font-weight: 700;
+  }
+  .btn-sec {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 12.5px; font-weight: 600;
+  }
+
+  .track-row {
+    display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 10px;
+  }
+  .track-row:nth-child(odd) { background: rgba(255,255,255,0.03); }
+  .track-row .art { width: 34px; height: 34px; border-radius: 6px; flex: 0 0 auto; }
+  .track-row .meta { flex: 1; min-width: 0; }
+  .track-row .t { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-row .a { font-size: 10.5px; color: var(--dim); }
+  .track-row .d { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  .inspector {
+    background: rgba(20,20,26,0.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 24px; padding: 22px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .badge {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; align-self: flex-start;
+  }
+  .badge.rec { background: rgba(120,230,175,0.16); color: #9af2c4; border: 1px solid rgba(120,230,175,0.28); }
+  .inspector h2 { font-size: 20px; font-weight: 700; }
+  .inspector p { font-size: 13px; line-height: 1.5; color: var(--dim); }
+  .impl { background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px 14px; }
+  .impl ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.45; color: rgba(245,245,247,0.82); }
+  .impl li::before { content: "· "; color: rgba(255,255,255,0.42); font-weight: 700; }
+
+  .compare-grid { width: 100%; max-width: 1240px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+  .cmp-card { background: rgba(20,20,26,0.78); border: 1px solid var(--border); border-radius: 20px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
+  .cmp-card.active { border-color: rgba(255,255,255,0.5); }
+  .cmp-screen { background: #101016; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); height: 190px; overflow: hidden; padding: 14px; position: relative; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>Detail Screens (iPadOS)</div>
+    <div class="sep"></div>
+    <div class="seg" id="propSeg">
+      <button data-p="A" class="active">A · Side-by-Side Hero</button>
+      <button data-p="B">B · Two-Column Split</button>
+      <button data-p="C">C · Capped Centered</button>
+      <button data-p="D">D · Current</button>
+    </div>
+    <button class="toggle" id="cmpBtn">Compare All</button>
+    <div class="sep"></div>
+    <div class="seg" id="screenSeg">
+      <button data-s="playlist" class="active">Playlist / Album</button>
+      <button data-s="artist">Artist</button>
+    </div>
+  </div>
+</div>
+
+<main class="main">
+  <section class="single" id="singleView">
+    <div class="ipad" id="ipadMock"></div>
+    <aside class="inspector" id="inspector"></aside>
+  </section>
+  <section class="compare-grid hidden" id="cmpView"></section>
+</main>
+
+<script>
+const TRACKS = [
+  ['The Last Time', 'Taylor Swift', '4:59', 'linear-gradient(135deg,#8c3b2b,#2a1612)'],
+  ['Anti-Hero', 'Taylor Swift', '3:20', 'linear-gradient(135deg,#4f5b66,#1f262e)'],
+  ['Cruel Summer', 'Taylor Swift', '2:58', 'linear-gradient(135deg,#f3a6c8,#8db4e8)'],
+  ['Blank Space', 'Taylor Swift', '3:51', 'linear-gradient(135deg,#d6c3a5,#5c758a)'],
+  ['Lover', 'Taylor Swift', '3:41', 'linear-gradient(135deg,#f2cf94,#c792cf)'],
+  ['Style', 'Taylor Swift', '3:51', 'linear-gradient(135deg,#2563eb,#0f172a)']
+];
+
+const PROPOSALS = {
+  A: {
+    id: 'A',
+    title: 'A · Apple Music Side-by-Side Hero',
+    badge: 'Recommended',
+    rec: true,
+    desc: 'Playlist/Album shows a crisp 200pt artwork card on the left with title, description & Play/Shuffle on the right, and tracks immediately below. Artist uses a cinematic 260pt-capped banner with name & buttons at its foot and Top Songs visible right away.',
+    notes: [
+      'Both screens immediately show playable tracks above the fold on iPad.',
+      'Reuses your existing ArtworkBackdrop glow and monochrome buttons.',
+      'Matches Apple Music on iPadOS 18/26 natively.'
+    ]
+  },
+  B: {
+    id: 'B',
+    title: 'B · Two-Column Split (Sticky Left)',
+    badge: 'Best for Landscape',
+    rec: true,
+    desc: 'Left column pins the artwork/photo, title, and Play/Shuffle buttons; right column scrolls the full tracklist (or Top Songs + Albums) independently.',
+    notes: [
+      'Maximum track visibility — fits 9–10 rows immediately on screen.',
+      'Actions stay pinned while scrolling long playlists.',
+      'Cleanest use of wide iPad landscape space.'
+    ]
+  },
+  C: {
+    id: 'C',
+    title: 'C · Capped Centered Hero',
+    badge: 'Minimal Change',
+    rec: false,
+    desc: 'Keeps the iPhone vertical centered stack, simply capping the cover to 200pt (Playlist/Album) and the Artist banner height to 270pt on iPad.',
+    notes: [
+      'Smallest code change in CollectionView.swift and ArtistView.swift.',
+      'Fixes the blown-up square hero completely while keeping iPhone symmetry.'
+    ]
+  },
+  D: {
+    id: 'D',
+    title: 'D · Current (Uncapped Square)',
+    badge: 'Current Bug',
+    rec: false,
+    desc: 'Header uses full screen width as a 1:1 square (~1080×1080 pt on iPad), pushing title, Play button, and the entire tracklist completely off-screen.',
+    notes: [
+      'Same root cause on both CollectionView and ArtistView: no height cap on iPad regular width.'
+    ]
+  }
+};
+
+const state = { prop: 'A', screen: 'playlist', compare: false };
+
+function trackRowsHTML(count = 5) {
+  return TRACKS.slice(0, count).map(([t,a,d,bg]) => `
+    <div class="track-row">
+      <div class="art" style="background:${bg}"></div>
+      <div class="meta"><div class="t">${t}</div><div class="a">${a}</div></div>
+      <div class="d">${d}</div>
+    </div>
+  `).join('');
+}
+
+function renderSingle() {
+  const isArt = state.screen === 'artist';
+  const navRight = isArt ? `<div class="circle-btn glass">↑</div>` : `<div class="glass" style="height:30px;border-radius:999px;padding:0 12px;display:inline-flex;align-items:center;gap:12px;font-size:12px;"><span>⌕</span><span>≡</span><span>•••</span></div>`;
+  let content = '';
+
+  if (!isArt) {
+    if (state.prop === 'A') {
+      content = `
+        <div class="bg-aura-playlist"></div>
+        <div style="position:relative;z-index:2;padding:24px 30px;display:flex;flex-direction:column;gap:22px;height:100%;">
+          <div style="display:flex;align-items:flex-end;gap:24px;">
+            <div class="cover-replay" style="width:176px;height:176px;border-radius:16px;font-size:28px;flex:0 0 auto;">Replay Mix</div>
+            <div style="display:flex;flex-direction:column;gap:8px;padding-bottom:4px;">
+              <div style="font-size:32px;font-weight:800;letter-spacing:-0.02em;">Replay Mix</div>
+              <div style="font-size:13px;color:var(--dim);">Playlist · YouTube Music · 50 songs</div>
+              <div style="display:flex;gap:10px;margin-top:8px;">
+                <div class="btn-play">▶ Play</div>
+                <div class="btn-sec">⇄ Shuffle</div>
+                <div class="circle-btn glass">↓</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px;">${trackRowsHTML(5)}</div>
+        </div>`;
+    } else if (state.prop === 'B') {
+      content = `
+        <div class="bg-aura-playlist"></div>
+        <div style="position:relative;z-index:2;padding:22px 28px;display:grid;grid-template-columns:250px 1fr;gap:28px;height:100%;align-items:start;">
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding-top:16px;">
+            <div class="cover-replay" style="width:210px;height:210px;border-radius:18px;font-size:32px;">Replay Mix</div>
+            <div style="font-size:24px;font-weight:800;">Replay Mix</div>
+            <div style="font-size:12px;color:var(--dim);">YouTube Music · 50 songs</div>
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <div class="btn-play">▶ Play</div>
+              <div class="btn-sec">⇄ Shuffle</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;">${trackRowsHTML(6)}</div>
+        </div>`;
+    } else if (state.prop === 'C') {
+      content = `
+        <div class="bg-aura-playlist"></div>
+        <div style="position:relative;z-index:2;padding:14px 32px;display:flex;flex-direction:column;align-items:center;gap:12px;height:100%;">
+          <div class="cover-replay" style="width:154px;height:154px;border-radius:14px;font-size:24px;">Replay Mix</div>
+          <div style="font-size:26px;font-weight:800;">Replay Mix</div>
+          <div style="display:flex;gap:10px;"><div class="btn-play">▶ Play</div><div class="btn-sec">⇄ Shuffle</div></div>
+          <div style="width:100%;max-width:620px;margin-top:6px;">${trackRowsHTML(4)}</div>
+        </div>`;
+    } else {
+      content = `
+        <div class="bg-aura-playlist"></div>
+        <div class="cover-replay" style="position:absolute;inset:0;font-size:110px;border-radius:0;">Replay Mix</div>`;
+    }
+  } else {
+    if (state.prop === 'A') {
+      content = `
+        <div class="bg-aura-artist"></div>
+        <div style="position:relative;z-index:2;display:flex;flex-direction:column;height:100%;">
+          <div class="artist-photo" style="height:245px;flex:0 0 auto;display:flex;align-items:flex-end;padding:22px 30px;">
+            <div class="artist-silhouette"></div>
+            <div style="position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;width:100%;">
+              <div>
+                <div style="font-size:38px;font-weight:800;letter-spacing:-0.025em;">Taylor Swift</div>
+                <div style="font-size:12.5px;color:var(--dim);">104M monthly audience</div>
+              </div>
+              <div style="display:flex;gap:10px;">
+                <div class="btn-play">▶ Play</div>
+                <div class="btn-sec">⇄ Shuffle</div>
+                <div class="btn-sec">Subscribe</div>
+              </div>
+            </div>
+          </div>
+          <div style="padding:14px 30px;">
+            <div style="font-size:14px;font-weight:700;margin-bottom:8px;">Top Songs</div>
+            ${trackRowsHTML(4)}
+          </div>
+        </div>`;
+    } else if (state.prop === 'B') {
+      content = `
+        <div class="bg-aura-artist"></div>
+        <div style="position:relative;z-index:2;padding:20px 28px;display:grid;grid-template-columns:260px 1fr;gap:28px;height:100%;">
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding-top:16px;">
+            <div class="artist-photo" style="width:200px;height:200px;border-radius:50%;flex:0 0 auto;">
+              <div class="artist-silhouette" style="width:120px;height:120px;top:18%;"></div>
+            </div>
+            <div style="font-size:26px;font-weight:800;">Taylor Swift</div>
+            <div style="font-size:12px;color:var(--dim);">104M monthly audience</div>
+            <div style="display:flex;gap:8px;"><div class="btn-play">▶ Play</div><div class="btn-sec">⇄ Shuffle</div></div>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:700;margin-bottom:8px;">Top Songs</div>
+            ${trackRowsHTML(6)}
+          </div>
+        </div>`;
+    } else if (state.prop === 'C') {
+      content = `
+        <div class="bg-aura-artist"></div>
+        <div style="position:relative;z-index:2;display:flex;flex-direction:column;height:100%;align-items:center;">
+          <div class="artist-photo" style="width:100%;height:245px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:16px;">
+            <div class="artist-silhouette"></div>
+            <div style="position:relative;z-index:2;font-size:32px;font-weight:800;margin-bottom:8px;">Taylor Swift</div>
+            <div style="position:relative;z-index:2;display:flex;gap:8px;"><div class="btn-play">▶ Play</div><div class="btn-sec">⇄ Shuffle</div></div>
+          </div>
+          <div style="width:100%;max-width:640px;padding:12px 20px;">${trackRowsHTML(4)}</div>
+        </div>`;
+    } else {
+      content = `
+        <div class="artist-photo" style="position:absolute;inset:0;">
+          <div class="artist-silhouette" style="width:280px;height:280px;top:18%;"></div>
+        </div>`;
+    }
+  }
+
+  document.getElementById('ipadMock').innerHTML = `
+    <div style="position:absolute;top:0;left:0;right:0;z-index:15;">
+      <div class="status"><span>12:35 PM</span><span>100% ▮</span></div>
+      <div class="nav-chrome">
+        <div class="circle-btn glass">‹</div>
+        <div class="top-pill glass"><span class="on">Home</span><span>New</span><span>Library</span><span>Search</span></div>
+        ${navRight}
+      </div>
+    </div>
+    <div class="screen-body" style="padding-top:${state.prop === 'D' ? '0' : '64px'};">${content}</div>
+  `;
+
+  const p = PROPOSALS[state.prop];
+  document.getElementById('inspector').innerHTML = `
+    <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+    <h2>${p.title}</h2>
+    <p>${p.desc}</p>
+    <div class="impl"><ul>${p.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>
+  `;
+}
+
+function renderCompare() {
+  const mkRows = `<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px;">${[1,2,3].map(()=>`<div style="height:14px;border-radius:4px;background:rgba(255,255,255,0.08);"></div>`).join('')}</div>`;
+  const snippets = {
+    A: `<div style="display:flex;gap:12px;align-items:flex-end;">
+          <div class="cover-replay" style="width:68px;height:68px;border-radius:8px;font-size:10px;">Mix</div>
+          <div><b style="font-size:14px">Replay Mix</b><div style="font-size:9px;color:var(--dim);margin-top:2px;">▶ Play · ⇄ Shuffle</div></div>
+        </div>${mkRows}`,
+    B: `<div style="display:grid;grid-template-columns:86px 1fr;gap:12px;height:100%;align-items:center;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+            <div class="cover-replay" style="width:72px;height:72px;border-radius:10px;font-size:10px;">Mix</div>
+            <b style="font-size:10px;">Replay Mix</b>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">${[1,2,3,4,5].map(()=>`<div style="height:15px;border-radius:4px;background:rgba(255,255,255,0.08);"></div>`).join('')}</div>
+        </div>`,
+    C: `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+          <div class="cover-replay" style="width:58px;height:58px;border-radius:8px;font-size:9px;">Mix</div>
+          <b style="font-size:12px">Replay Mix</b>
+          <div style="width:100%">${mkRows}</div>
+        </div>`,
+    D: `<div class="cover-replay" style="position:absolute;inset:0;font-size:38px;">Replay Mix</div>`
+  };
+  const view = document.getElementById('cmpView');
+  view.innerHTML = ['A','B','C','D'].map(k => {
+    const p = PROPOSALS[k];
+    return `
+      <div class="cmp-card ${state.prop === k ? 'active' : ''}" data-pick="${k}">
+        <div class="cmp-screen">${snippets[k]}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px;">
+          <b style="font-size:13.5px">${p.title}</b>
+          <span class="badge ${p.rec ? 'rec' : ''}">${p.badge}</span>
+        </div>
+        <div style="font-size:12px;color:var(--dim);padding:0 4px 2px;">${p.desc}</div>
+      </div>
+    `;
+  }).join('');
+  view.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', () => {
+    state.prop = el.dataset.pick; state.compare = false; sync();
+  }));
+}
+
+function sync() {
+  document.querySelectorAll('#propSeg button').forEach(b => b.classList.toggle('active', !state.compare && b.dataset.p === state.prop));
+  document.querySelectorAll('#screenSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === state.screen));
+  document.getElementById('cmpBtn').classList.toggle('active', state.compare);
+  document.getElementById('singleView').classList.toggle('hidden', state.compare);
+  document.getElementById('cmpView').classList.toggle('hidden', !state.compare);
+  if (state.compare) renderCompare(); else renderSingle();
+}
+
+document.querySelectorAll('#propSeg button').forEach(b => b.addEventListener('click', () => { state.prop = b.dataset.p; state.compare = false; sync(); }));
+document.querySelectorAll('#screenSeg button').forEach(b => b.addEventListener('click', () => { state.screen = b.dataset.s; sync(); }));
+document.getElementById('cmpBtn').addEventListener('click', () => { state.compare = !state.compare; sync(); });
+sync();
+</script>
+</body>
+</html>

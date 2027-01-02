@@ -4,26 +4,37 @@ import SwiftUI
 /// row wide so the next one shows, each with an eyebrow, a title and a line.
 struct TopPicksShelf: View {
     var picks: [TopPick]
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(title: String(localized: "Top Picks for You"))
-            GeometryReader { geo in
-                let width = min(geo.size.width * 0.6, 280)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 14) {
-                        ForEach(picks) { pick in
-                            TopPickCard(pick: pick).frame(width: width, height: width / 0.75)
-                        }
+            if horizontalSizeClass == .regular && picks.count <= 4 {
+                HStack(spacing: 14) {
+                    ForEach(picks) { pick in
+                        TopPickCard(pick: pick)
+                            .aspectRatio(0.75, contentMode: .fit)
                     }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, pageGutter)
                 }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollIndicators(.hidden)
-                .runsUnderPanel()
+                .padding(.horizontal, pageGutter)
+            } else {
+                GeometryReader { geo in
+                    let width = min(geo.size.width * 0.6, 280)
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: 14) {
+                            ForEach(picks) { pick in
+                                TopPickCard(pick: pick).frame(width: width, height: width / 0.75)
+                            }
+                        }
+                        .scrollTargetLayout()
+                        .padding(.horizontal, pageGutter)
+                    }
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollIndicators(.hidden)
+                    .runsUnderPanel()
+                }
+                .frame(height: min(UIScreen.main.bounds.width * 0.6, 280) / 0.75)
             }
-            .frame(height: min(UIScreen.main.bounds.width * 0.6, 280) / 0.75)
         }
         .padding(.bottom, 26)
     }

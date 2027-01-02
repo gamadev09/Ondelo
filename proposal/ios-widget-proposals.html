@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo Widgets · All 4 Sizes Proposals</title>
+<style>
+  :root {
+    --bg: #08080b;
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f5f5f7;
+    --dim: rgba(245, 245, 247, 0.65);
+    --muted: rgba(245, 245, 247, 0.42);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(1200px 600px at 50% -10%, rgba(120,110,180,0.14), transparent 65%), #09090d;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar-wrap { position: sticky; top: 14px; z-index: 40; display: flex; justify-content: center; padding: 0 16px; }
+  .topbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 8px 12px; border-radius: 20px;
+    background: rgba(18,18,24,0.84); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 4px; font-size: 13px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .sep { width: 1px; height: 20px; background: var(--border); }
+  .seg { display: inline-flex; gap: 3px; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 12px; }
+  .seg button, .toggle {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px; border-radius: 9px; cursor: pointer; white-space: nowrap;
+  }
+  .seg button.active { background: rgba(255,255,255,0.16); color: #fff; }
+  .toggle { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 10px; }
+  .swatches { display: inline-flex; gap: 6px; padding: 0 2px; }
+  .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .swatch.active { border-color: #fff; }
+
+  .container {
+    max-width: 1120px; margin: 0 auto; padding: 26px 20px 60px;
+    display: flex; flex-direction: column; gap: 22px;
+  }
+
+  .summary-bar {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    background: rgba(20,20,26,0.78); border: 1px solid var(--border); border-radius: 20px; padding: 18px 22px;
+  }
+  .badge {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff;
+  }
+  .badge.rec { background: rgba(120,230,175,0.16); color: #9af2c4; border: 1px solid rgba(120,230,175,0.28); }
+  .summary-bar h2 { font-size: 19px; font-weight: 700; margin-top: 6px; }
+  .summary-bar p { font-size: 13px; color: var(--dim); max-width: 680px; line-height: 1.5; margin-top: 4px; }
+
+  .wallpaper {
+    border-radius: 30px; padding: 28px;
+    background:
+      radial-gradient(circle at 20% 25%, rgba(120,90,210,0.22), transparent 52%),
+      radial-gradient(circle at 80% 70%, rgba(50,140,190,0.2), transparent 55%),
+      linear-gradient(160deg, #161622 0%, #0d0d14 100%);
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex; flex-direction: column; gap: 24px;
+  }
+
+  .row-top {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px; justify-content: center;
+  }
+  .widget-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .widget-lbl { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+
+  .w {
+    position: relative; border-radius: 26px; overflow: hidden;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.14);
+    color: #fff;
+  }
+  .w-sm { width: 170px; height: 170px; }
+  .w-md { width: 364px; height: 170px; }
+  .w-lg { width: 364px; height: 364px; }
+  .w-xl { width: 750px; max-width: 100%; height: 364px; }
+
+  .prog { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
+  .prog i { display: block; width: 42%; height: 100%; background: #fff; border-radius: 99px; }
+
+  .q-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .q-art { width: 34px; height: 34px; border-radius: 7px; flex: 0 0 auto; }
+  .q-t { font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q-a { font-size: 10.5px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .notes {
+    font-size: 12px; color: var(--dim); line-height: 1.5;
+    padding: 0 6px;
+  }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; background: rgba(255,255,255,0.1); padding: 1px 5px; border-radius: 5px; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>Ondelo Widgets · 4 Styles</div>
+    <div class="sep"></div>
+    <div class="seg" id="styleSeg">
+      <button data-s="A" class="active">A · Full-Bleed Glass</button>
+      <button data-s="B">B · Adaptive Card</button>
+      <button data-s="C">C · OLED Dark Glass</button>
+    </div>
+    <div class="sep"></div>
+    <div class="swatches" id="swatches"></div>
+    <button class="toggle" id="playBtn">Pause</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="summary-bar" id="summary"></div>
+  <div class="wallpaper" id="wall"></div>
+  <div class="notes">
+    Implementation scope: add <code>.systemLarge</code> and <code>.systemExtraLarge</code> to <code>NowPlayingWidget.supportedFamilies</code> in <code>OndeloWidgets.swift</code> (keeping Lock Screen <code>.accessoryRectangular</code> &amp; <code>.accessoryCircular</code>), and optionally store 4–6 <code>upNext</code> tracks inside <code>NowPlayingSnapshot</code> so Large &amp; Extra Large display live queue rows.
+  </div>
+</div>
+
+<script>
+const PALETTES = [
+  {
+    name: 'Pastel Sky', track: 'The Last Time', artist: 'Taylor Swift',
+    swatch: 'linear-gradient(135deg,#f3a6c8,#8db4e8)',
+    bg: 'linear-gradient(135deg, #c97fa2 0%, #6d8fd1 55%, #3d4870 100%)',
+    dark: '#251e33', cover: 'linear-gradient(135deg,#f3a6c8,#8db4e8,#f5d89a)'
+  },
+  {
+    name: 'Midnight Synth', track: 'After Hours', artist: 'The Weeknd',
+    swatch: 'linear-gradient(135deg,#6332b8,#c9386b)',
+    bg: 'linear-gradient(135deg, #4b238f 0%, #a82c5a 60%, #1c102e 100%)',
+    dark: '#140c24', cover: 'linear-gradient(135deg,#3c1e70,#d43d72,#1b357d)'
+  },
+  {
+    name: 'Golden Dusk', track: 'Pink + White', artist: 'Frank Ocean',
+    swatch: 'linear-gradient(135deg,#e07b42,#7a3f68)',
+    bg: 'linear-gradient(135deg, #c96936 0%, #8f3a52 60%, #2d1826 100%)',
+    dark: '#261412', cover: 'linear-gradient(135deg,#e68449,#cf505f,#52294b)'
+  },
+  {
+    name: 'Mono Noir', track: 'Everything In Its Right Place', artist: 'Radiohead',
+    swatch: 'linear-gradient(135deg,#7c8594,#20232a)',
+    bg: 'linear-gradient(135deg, #4b5260 0%, #262a33 65%, #0e1014 100%)',
+    dark: '#121418', cover: 'linear-gradient(135deg,#8b95a6,#2f333b,#111317)'
+  }
+];
+
+const UP_NEXT = [
+  ['Anti-Hero', 'Taylor Swift', 'linear-gradient(135deg,#4f5b66,#1f262e)'],
+  ['Cruel Summer', 'Taylor Swift', 'linear-gradient(135deg,#f3a6c8,#8db4e8)'],
+  ['Blank Space', 'Taylor Swift', 'linear-gradient(135deg,#d6c3a5,#5c758a)'],
+  ['Style', 'Taylor Swift', 'linear-gradient(135deg,#2563eb,#0f172a)'],
+  ['Shake It Off', 'Taylor Swift', 'linear-gradient(135deg,#9ca3af,#374151)']
+];
+
+const STYLES = {
+  A: {
+    title: 'A · Full-Bleed Glass Poster',
+    badge: 'Recommended',
+    rec: true,
+    desc: 'Directly extends your current full-bleed Small & Medium widget language to Large (poster artwork + frosted progress & Up Next peek) and Extra Large (split full-bleed cover deck left + frosted Up Next queue right).'
+  },
+  B: {
+    title: 'B · Apple Music Adaptive Card',
+    badge: 'Most Native',
+    rec: false,
+    desc: 'Rich artwork-tinted surface with rounded square artwork and crisp white controls — expanding to a 4-track Up Next list on Large and a 2-column cover + queue dashboard on Extra Large.'
+  },
+  C: {
+    title: 'C · Minimal OLED Dark Glass',
+    badge: 'Ultra Clean',
+    rec: false,
+    desc: 'Velvety #0B0B0F dark card with a subtle radial artwork halo, high-contrast monochrome transport buttons, and clean hairline Up Next rows.'
+  }
+};
+
+const state = { style: 'A', palIdx: 0, playing: true };
+
+function btns(size = 15, spread = false) {
+  const p = state.playing ? '⏸' : '▶';
+  if (spread) {
+    return `<div style="display:flex;width:100%;justify-content:center;align-items:center;gap:50px;font-size:${size}px;"><span>⏮</span><span style="font-size:${size+4}px">${p}</span><span>⏭</span></div>`;
+  }
+  return `<span style="display:inline-flex;align-items:center;gap:20px;font-size:${size}px;"><span>⏮</span><span style="font-size:${size+3}px">${p}</span><span>⏭</span></span>`;
+}
+
+function queueHTML(count = 4, borderColor = 'rgba(255,255,255,0.1)') {
+  return UP_NEXT.slice(0, count).map(([t,a,bg], i) => `
+    <div class="q-row" style="${i > 0 ? `border-top:0.5px solid ${borderColor}` : ''}">
+      <div class="q-art" style="background:${bg}"></div>
+      <div style="min-width:0;flex:1"><div class="q-t">${t}</div><div class="q-a">${a}</div></div>
+    </div>
+  `).join('');
+}
+
+function surfaceBG(pal) {
+  if (state.style === 'A') return pal.cover;
+  if (state.style === 'B') return pal.bg;
+  return `radial-gradient(circle at 22% 20%, ${pal.dark}, #09090d 72%)`;
+}
+
+function renderSmall(pal) {
+  if (state.style === 'A') {
+    return `<div class="w w-sm" style="background:${pal.cover}">
+      <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.62) 0%,transparent 55%)"></div>
+      <div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:6px;">
+        <div style="min-width:0"><div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pal.track}</div><div style="font-size:10px;opacity:.8">${pal.artist}</div></div>
+        <div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.24);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto;">${state.playing ? '⏸' : '▶'}</div>
+      </div>
+    </div>`;
+  }
+  return `<div class="w w-sm" style="background:${surfaceBG(pal)};padding:14px;display:flex;flex-direction:column;justify-content:space-between;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div style="width:58px;height:58px;border-radius:11px;background:${pal.cover};box-shadow:0 8px 18px rgba(0,0,0,0.38);"></div>
+      <div style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;font-size:12px;">${state.playing ? '⏸' : '▶'}</div>
+    </div>
+    <div>
+      <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pal.track}</div>
+      <div style="font-size:11px;opacity:.75;margin-top:1px">${pal.artist}</div>
+    </div>
+  </div>`;
+}
+
+function renderMedium(pal) {
+  if (state.style === 'A') {
+    return `<div class="w w-md" style="background:${pal.cover}">
+      <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.68) 0%,transparent 65%)"></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px;background:rgba(16,16,22,0.42);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div style="min-width:0;flex:1"><div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pal.track}</div><div style="font-size:12px;opacity:.78">${pal.artist}</div></div>
+        ${btns(15)}
+      </div>
+    </div>`;
+  }
+  return `<div class="w w-md" style="background:${surfaceBG(pal)};padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="width:76px;height:76px;border-radius:12px;background:${pal.cover};box-shadow:0 10px 24px rgba(0,0,0,0.4);flex:0 0 auto;"></div>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;opacity:.62;font-weight:700">Now Playing</div>
+        <div style="font-size:17px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pal.track}</div>
+        <div style="font-size:12.5px;opacity:.76">${pal.artist}</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+      <div class="prog" style="flex:1"><i></i></div>
+      ${btns(15)}
+    </div>
+  </div>`;
+}
+
+function renderLarge(pal) {
+  if (state.style === 'A') {
+    return `<div class="w w-lg" style="background:${pal.cover};display:flex;flex-direction:column;justify-content:flex-end;">
+      <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(8,8,12,0.88) 0%,rgba(8,8,12,0.42) 52%,transparent 100%)"></div>
+      <div style="position:relative;z-index:2;padding:16px 18px;background:rgba(16,16,22,0.42);backdrop-filter:blur(22px);border-top:1px solid rgba(255,255,255,0.12);display:flex;flex-direction:column;gap:11px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="min-width:0"><div style="font-size:17px;font-weight:700">${pal.track}</div><div style="font-size:12.5px;opacity:.78">${pal.artist}</div></div>
+        </div>
+        <div class="prog"><i></i></div>
+        <div style="padding:2px 0;">${btns(17, true)}</div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.58;font-weight:700;margin-top:2px">Up Next</div>
+        <div>${queueHTML(2)}</div>
+      </div>
+    </div>`;
+  }
+  return `<div class="w w-lg" style="background:${surfaceBG(pal)};padding:18px;display:flex;flex-direction:column;gap:14px;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="width:74px;height:74px;border-radius:12px;background:${pal.cover};box-shadow:0 10px 24px rgba(0,0,0,0.4);flex:0 0 auto;"></div>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pal.track}</div>
+        <div style="font-size:13px;opacity:.76">${pal.artist}</div>
+        <div class="prog" style="margin-top:9px"><i></i></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;padding:2px 0;">${btns(18, true)}</div>
+    <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.55;font-weight:700">Up Next</div>
+    <div style="flex:1;overflow:hidden">${queueHTML(4)}</div>
+  </div>`;
+}
+
+function renderXL(pal) {
+  if (state.style === 'A') {
+    return `<div class="w w-xl" style="background:${pal.cover};display:grid;grid-template-columns:360px 1fr;">
+      <div style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;">
+        <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.72) 0%,transparent 65%)"></div>
+        <div style="position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;">
+          <div><div style="font-size:22px;font-weight:800">${pal.track}</div><div style="font-size:14px;opacity:.82">${pal.artist}</div></div>
+          <div class="prog"><i></i></div>
+          <div style="padding-top:4px">${btns(18, true)}</div>
+        </div>
+      </div>
+      <div style="position:relative;background:rgba(12,12,18,0.56);backdrop-filter:blur(26px);border-left:1px solid rgba(255,255,255,0.12);padding:20px 22px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.62;font-weight:700">Up Next · Queue</div>
+        ${queueHTML(5)}
+      </div>
+    </div>`;
+  }
+  return `<div class="w w-xl" style="background:${surfaceBG(pal)};padding:22px;display:grid;grid-template-columns:310px 1fr;gap:24px;">
+    <div style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div style="width:190px;height:190px;border-radius:16px;background:${pal.cover};box-shadow:0 16px 36px rgba(0,0,0,0.45);"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div><div style="font-size:21px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pal.track}</div><div style="font-size:13.5px;opacity:.76">${pal.artist}</div></div>
+        <div class="prog"><i></i></div>
+        <div>${btns(17, true)}</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;border-left:1px solid rgba(255,255,255,0.1);padding-left:22px;">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.58;font-weight:700;margin-bottom:4px">Up Next</div>
+      ${queueHTML(5)}
+    </div>
+  </div>`;
+}
+
+function render() {
+  const s = STYLES[state.style];
+  const pal = PALETTES[state.palIdx];
+  document.getElementById('summary').innerHTML = `
+    <div>
+      <span class="badge ${s.rec ? 'rec' : ''}">${s.badge}</span>
+      <h2>${s.title}</h2>
+      <p>${s.desc}</p>
+    </div>
+  `;
+  document.getElementById('wall').innerHTML = `
+    <div class="row-top">
+      <div class="widget-wrap">${renderSmall(pal)}<div class="widget-lbl">Small (systemSmall)</div></div>
+      <div class="widget-wrap">${renderMedium(pal)}<div class="widget-lbl">Medium (systemMedium)</div></div>
+      <div class="widget-wrap">${renderLarge(pal)}<div class="widget-lbl">Large (systemLarge)</div></div>
+    </div>
+    <div class="row-top">
+      <div class="widget-wrap" style="max-width:100%">${renderXL(pal)}<div class="widget-lbl">Extra Large (systemExtraLarge · iPadOS)</div></div>
+    </div>
+  `;
+  document.querySelectorAll('#styleSeg button').forEach(b => b.classList.toggle('active', b.dataset.s === state.style));
+  document.querySelectorAll('#swatches .swatch').forEach((el, i) => el.classList.toggle('active', i === state.palIdx));
+  document.getElementById('playBtn').textContent = state.playing ? 'Pause' : 'Play';
+}
+
+const sw = document.getElementById('swatches');
+PALETTES.forEach((pal, i) => {
+  const b = document.createElement('button');
+  b.className = 'swatch';
+  b.style.background = pal.swatch;
+  b.title = pal.name;
+  b.addEventListener('click', () => { state.palIdx = i; render(); });
+  sw.appendChild(b);
+});
+
+document.querySelectorAll('#styleSeg button').forEach(b => b.addEventListener('click', () => { state.style = b.dataset.s; render(); }));
+document.getElementById('playBtn').addEventListener('click', () => { state.playing = !state.playing; render(); });
+render();
+</script>
+</body>
+</html>

@@ -10,16 +10,20 @@ struct HomeView: View {
     @State private var showLogin = false
     @Environment(AuthStore.self) private var auth
     @Environment(LibraryStore.self) private var library
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var topPicks: TopPicksStore { TopPicksStore.shared }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                HStack {
+                HStack(alignment: .center) {
+                    Text("Home").type(.displayLarge)
                     Spacer()
                     AccountButton()
                 }
+                .frame(minHeight: horizontalSizeClass == .regular ? FloatingBars.topTabBarHeight : nil)
                 .padding(.horizontal, pageGutter)
+                .padding(.top, horizontalSizeClass == .regular ? 6 : 12)
                 .padding(.bottom, 12)
 
                 if !auth.isSignedIn {
@@ -47,7 +51,7 @@ struct HomeView: View {
                                 if shelf.id == shelves.last?.id { Task { await loadMore() } }
                             }
                     }
-                    if loadingMore { ProgressView().frame(maxWidth: .infinity).padding() }
+                    if loadingMore { OndeloLoadingMark(size: 24).frame(maxWidth: .infinity).padding() }
                 }
             }
         }
@@ -69,12 +73,32 @@ struct HomeView: View {
                                                       thumbnailUrl: $0.thumbnailUrl, videoId: $0.videoId) })
     }
 
+    private static let excludedHomeKeywords = [
+        // Mixes live in Explore -> Mixes.
+        "mixed for you", "your mixes", "mixes for you", "supermix",
+        "archive mix", "replay mix", "discover mix", "new release mix",
+        // New releases, charts, and trending live in Explore -> New.
+        "new release", "new music", "new albums", "trending", "charts",
+        "top 100", "viral", "popular right now", "global top", "worldwide",
+        "top songs", "top music videos", "top episodes",
+        // Moods & genres live in Search.
+        "moods & genres", "moods and genres",
+    ]
+
+    /// Keeps only content tailored to what the user loves on Home.
+    private func personalShelves(_ shelves: [HomeShelf]) -> [HomeShelf] {
+        shelves.filter { shelf in
+            let lower = shelf.title.lowercased()
+            return !Self.excludedHomeKeywords.contains(where: { lower.contains($0) })
+        }
+    }
+
     private func load(force: Bool = false) async {
         if case .loaded = state {} else { state = .loading }
         do {
             let feed = try await MusicRepository.home()
             continuation = feed.continuation
-            state = .loaded(feed.shelves)
+            state = .loaded(personalShelves(feed.shelves))
             await topPicks.build(homeShelves: feed.shelves, force: force)
         } catch {
             state = .failed(error.localizedDescription)
@@ -87,7 +111,7 @@ struct HomeView: View {
         defer { loadingMore = false }
         guard let more = try? await MusicRepository.homeMore(token) else { return }
         continuation = more.continuation
-        state = .loaded(current + more.shelves)
+        state = .loaded(current + personalShelves(more.shelves))
     }
 }
 
@@ -223,21 +247,7 @@ struct PlayingBars: View {
 /// Grey blocks where the feed will be, at its size, so it doesn't jump.
 struct FeedSkeleton: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            ForEach(0..<3, id: \.self) { _ in
-                VStack(alignment: .leading, spacing: 12) {
-                    RoundedRectangle(cornerRadius: 6).fill(Color.sonoraSurfaceVariant).frame(width: 160, height: 18)
-                    HStack(spacing: 14) {
-                        ForEach(0..<3, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 12).fill(Color.sonoraSurfaceVariant).frame(width: 150, height: 150)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, pageGutter)
-        .padding(.top, 8)
-        .phaseAnimator([0.5, 1]) { content, phase in content.opacity(phase) } animation: { _ in .easeInOut(duration: 0.7) }
+        OndeloLoadingState()
     }
 }
 
@@ -251,7 +261,7 @@ struct ShelvesView: View {
     var body: some View {
         Group {
             switch state {
-            case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .loading: OndeloLoadingState().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let message): ErrorStateView(message: message) { Task { await load() } }
             case .loaded(let shelves):
                 if shelves.count == 1, !shelves[0].isTrackList {
@@ -267,8 +277,7 @@ struct ShelvesView: View {
             }
         }
         .background(Color.sonoraBackground)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        .ondeloPageTitle(title)
         .task { await load() }
     }
 

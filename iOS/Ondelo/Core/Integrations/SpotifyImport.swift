@@ -18,8 +18,30 @@ final class SpotifyImport {
         case failed(String)
     }
 
+    enum Privacy: String, CaseIterable, Identifiable {
+        case privateList = "PRIVATE"
+        case unlisted = "UNLISTED"
+        case publicList = "PUBLIC"
+
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .privateList: "Private"
+            case .unlisted: "Unlisted"
+            case .publicList: "Public"
+            }
+        }
+    }
+
     private(set) var phase: Phase = .idle
     private(set) var unmatched: [String] = []
+    private(set) var savedToYouTube = false
+
+    func reset() {
+        phase = .idle
+        unmatched = []
+        savedToYouTube = false
+    }
 
     /// `open.spotify.com/playlist/<id>`, `/album/<id>`, `spotify:playlist:<id>`, with or without `intl-xx/`.
     static func parse(_ link: String) -> (kind: String, id: String)? {
@@ -31,13 +53,27 @@ final class SpotifyImport {
         return (String(text[kind]), String(text[id]))
     }
 
-    func run(_ link: String) async {
-        guard let (kind, id) = Self.parse(link) else {
+    /// Resolves `spotify.link` / `spoti.fi` short links via redirect if needed.
+    private static func resolveLink(_ raw: String) async -> (kind: String, id: String)? {
+        if let parsed = parse(raw) { return parsed }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.contains("spotify.link") || trimmed.contains("spoti.fi"),
+              let url = URL(string: trimmed) else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = "HEAD"
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let finalURL = response.url?.absoluteString else { return nil }
+        return parse(finalURL)
+    }
+
+    func run(_ link: String, saveToYouTube: Bool = false, privacy: Privacy = .privateList) async {
+        phase = .reading
+        unmatched = []
+        savedToYouTube = false
+        guard let (kind, id) = await Self.resolveLink(link) else {
             phase = .failed("That isn't a Spotify playlist or album link.")
             return
         }
-        phase = .reading
-        unmatched = []
         guard let entity = await Self.embed(kind: kind, id: id) else {
             phase = .failed("Spotify didn't share that one. Is it public?")
             return
@@ -50,7 +86,7 @@ final class SpotifyImport {
         }
         var songs: [Song] = []
         for (index, track) in tracks.enumerated() {
-            phase = .matching(done: index, total: tracks.count)
+            phase = .matching(done: index + 1, total: tracks.count)
             let title = track["title"].string ?? ""
             let artists = (track["subtitle"].string ?? "").replacingOccurrences(of: "\u{00A0}", with: " ")
             let seconds = (track["duration"].double ?? 0) / 1000
@@ -60,7 +96,27 @@ final class SpotifyImport {
                 unmatched.append("\(title) — \(artists)")
             }
         }
-        _ = LibraryStore.shared.createPlaylist(name, songs: songs)
+        guard !songs.isEmpty else {
+            phase = .failed("No matching tracks were found on YouTube Music.")
+            return
+        }
+        if saveToYouTube && AuthStore.shared.isSignedIn {
+            do {
+                _ = try await InnerTube.shared.createPlaylist(
+                    title: name,
+                    description: "Imported from Spotify",
+                    privacy: privacy.rawValue,
+                    videoIds: songs.map(\.videoId)
+                )
+                savedToYouTube = true
+            } catch {
+                _ = LibraryStore.shared.createPlaylist(name, songs: songs)
+                savedToYouTube = false
+            }
+        } else {
+            _ = LibraryStore.shared.createPlaylist(name, songs: songs)
+            savedToYouTube = false
+        }
         phase = .finished(name: name, matched: songs.count, total: tracks.count)
     }
 

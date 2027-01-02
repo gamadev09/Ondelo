@@ -7,8 +7,10 @@ struct LibraryView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(DownloadManager.self) private var downloads
     @Environment(AuthStore.self) private var auth
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var newPlaylistName = ""
     @State private var showNewPlaylist = false
+    @State private var showSpotifyImport = false
     @State private var showLogin = false
     @State private var remotePlaylists: [ShelfItem] = []
     @State private var albums: [ShelfItem] = []
@@ -18,8 +20,12 @@ struct LibraryView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                // Top bar: History glass disc + Account glass disc (no gear icon).
+                // Top bar: on iPad, Library title sits on the same row as the Top Floating Pill + actions.
                 HStack(spacing: 10) {
+                    if horizontalSizeClass == .regular {
+                        Text("Library")
+                            .type(.displayLarge)
+                    }
                     Spacer()
                     NavigationLink(value: Route.history) {
                         TopGlassButton {
@@ -31,13 +37,17 @@ struct LibraryView: View {
                     .accessibilityLabel("History")
                     AccountButton()
                 }
+                .frame(minHeight: horizontalSizeClass == .regular ? FloatingBars.topTabBarHeight : nil)
                 .padding(.horizontal, pageGutter)
+                .padding(.top, horizontalSizeClass == .regular ? 6 : 0)
                 .padding(.bottom, 8)
 
-                Text("Library")
-                    .type(.displayLarge)
-                    .padding(.horizontal, pageGutter)
-                    .padding(.vertical, 8)
+                if horizontalSizeClass != .regular {
+                    Text("Library")
+                        .type(.displayLarge)
+                        .padding(.horizontal, pageGutter)
+                        .padding(.vertical, 8)
+                }
 
                 // Device folder links (matching Android libraryLinks).
                 VStack(spacing: 0) {
@@ -48,6 +58,16 @@ struct LibraryView: View {
                     libraryDivider
                     NavigationLink(value: Route.sources) {
                         libraryLinkRow("Local Music", icon: "folder")
+                    }
+                    .buttonStyle(.plain)
+                    libraryDivider
+                    NavigationLink(value: Route.offlineVault) {
+                        libraryLinkRow("Offline Vault", icon: "internaldrive")
+                    }
+                    .buttonStyle(.plain)
+                    libraryDivider
+                    Button { showSpotifyImport = true } label: {
+                        libraryLinkRow("Import from Spotify", icon: "square.and.arrow.down.on.square")
                     }
                     .buttonStyle(.plain)
                     if !WebDAV.savedURL.isEmpty {
@@ -90,6 +110,9 @@ struct LibraryView: View {
         .task(id: auth.isSignedIn) { await loadAccountShelves() }
         .refreshable { await loadAccountShelves() }
         .sheet(isPresented: $showLogin) { LoginView() }
+        .sheet(isPresented: $showSpotifyImport) {
+            SpotifyImportSheet { Task { await loadAccountShelves() } }
+        }
         .alert("New Playlist", isPresented: $showNewPlaylist) {
             TextField("Name", text: $newPlaylistName)
             Button("Cancel", role: .cancel) { newPlaylistName = "" }
@@ -351,7 +374,7 @@ struct SongListPage: View {
         .scrollContentBackground(.hidden)
         .background(Color.sonoraBackground)
         .emptyState(songs.isEmpty) { ContentUnavailableView(emptyText, systemImage: "music.note") }
-        .navigationTitle(title)
+        .ondeloPageTitle(title)
     }
 }
 
@@ -452,7 +475,27 @@ struct DownloadsView: View {
             ContentUnavailableView("No downloads", systemImage: "arrow.down.circle",
                                    description: Text("Download songs to listen offline."))
         }
-        .navigationTitle("Downloads")
+        .ondeloPageTitle("Downloads")
+    }
+}
+
+struct OfflineVaultView: View {
+    @Environment(PlayerController.self) private var player
+    @State private var songs: [Song] = []
+
+    var body: some View {
+        SongListPage(
+            title: "Offline Vault",
+            songs: songs,
+            emptyText: "No songs in Offline Vault yet. Songs you play will be saved here automatically.",
+            onDelete: { offsets in
+                for index in offsets {
+                    player.removeFromOfflineVault(songs[index])
+                }
+                songs = player.cachedSongs()
+            }
+        )
+        .onAppear { songs = player.cachedSongs() }
     }
 }
 
@@ -515,7 +558,7 @@ struct HistoryView: View {
         .emptyState(nothingPlayed) {
             ContentUnavailableView(source == .account && auth.isSignedIn ? "No history on your account" : "No history yet", systemImage: "clock")
         }
-        .navigationTitle("History")
+        .ondeloPageTitle("History")
         .toolbar {
             if source == .device && !library.history.isEmpty {
                 Button("Clear") { confirmClear = true }
@@ -553,7 +596,7 @@ struct HistoryView: View {
     private var accountHistory: some View {
         switch remote {
         case .loading:
-            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+            OndeloLoadingMark(size: 24).frame(maxWidth: .infinity).listRowBackground(Color.clear)
         case .failed(let message):
             ErrorStateView(message: message) { Task { await loadRemote() } }.listRowBackground(Color.clear)
         case .loaded(let sections):
@@ -595,7 +638,7 @@ struct MixesView: View {
     var body: some View {
         Group {
             switch state {
-            case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .loading: OndeloLoadingState().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let message): ErrorStateView(message: message) { Task { await load() } }
             case .loaded(let items):
                 if items.isEmpty {
@@ -616,7 +659,7 @@ struct MixesView: View {
             }
         }
         .background(Color.sonoraBackground)
-        .navigationTitle("Your Mixes")
+        .ondeloPageTitle("Your Mixes")
         .task { await load() }
         .refreshable { await load() }
     }
@@ -650,7 +693,7 @@ struct AccountLibraryView: View {
     var body: some View {
         Group {
             switch state {
-            case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .loading: OndeloLoadingState().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let message): ErrorStateView(message: message) { Task { await load() } }
             case .loaded(let items):
                 ScrollView {
@@ -662,7 +705,7 @@ struct AccountLibraryView: View {
             }
         }
         .background(Color.sonoraBackground)
-        .navigationTitle(kind.rawValue)
+        .ondeloPageTitle(kind.rawValue)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

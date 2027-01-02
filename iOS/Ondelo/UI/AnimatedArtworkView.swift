@@ -53,6 +53,7 @@ struct LoopingHLSPlayerView: UIViewRepresentable {
     let onReady: () -> Void
     #if os(iOS)
     @Environment(\.artworkGlow) private var glow
+    @Environment(\.liveMeshSource) private var liveMesh
     /// Seconds between the frames whose colours the page's background takes.
     static let sampleEvery = 0.4
     #endif
@@ -74,7 +75,7 @@ struct LoopingHLSPlayerView: UIViewRepresentable {
         context.coordinator.observe(layer: view.playerLayer)
         if isPlaying { queue.play() }
         #if os(iOS)
-        if let glow { context.coordinator.sample(into: glow) }
+        if glow != nil || liveMesh != nil { context.coordinator.sample(into: glow, liveMesh: liveMesh) }
         #endif
         return view
     }
@@ -116,14 +117,17 @@ struct LoopingHLSPlayerView: UIViewRepresentable {
         #if os(iOS)
         private var sampling: Timer?
 
-        func sample(into glow: ArtworkGlow) {
+        func sample(into glow: ArtworkGlow?, liveMesh: LiveMeshSource?) {
             // The looper plays several copies of the video in turn, and each needs its own output.
             let outputs = NSMapTable<AVPlayerItem, AVPlayerItemVideoOutput>.weakToStrongObjects()
             var last = 0.0
             // Asked often, because a frame isn't always ready; taken no more than once every `sampleEvery`.
-            sampling = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self, weak glow] _ in
+            sampling = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self, weak glow, weak liveMesh] _ in
                 let now = CACurrentMediaTime()
-                guard now - last >= LoopingHLSPlayerView.sampleEvery - 0.05, let player = self?.player, player.rate > 0, let item = player.currentItem, let glow else { return }
+                guard now - last >= LoopingHLSPlayerView.sampleEvery - 0.05,
+                      let player = self?.player, player.rate > 0,
+                      let item = player.currentItem,
+                      glow != nil || liveMesh != nil else { return }
                 guard let output = outputs.object(forKey: item) else {
                     let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
                     item.add(output)
@@ -134,7 +138,10 @@ struct LoopingHLSPlayerView: UIViewRepresentable {
                 guard output.hasNewPixelBuffer(forItemTime: time),
                       let frame = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) else { return }
                 last = now
-                MainActor.assumeIsolated { glow.show(frame: frame) }
+                MainActor.assumeIsolated {
+                    glow?.show(frame: frame)
+                    liveMesh?.show(frame: frame)
+                }
             }
         }
         #endif

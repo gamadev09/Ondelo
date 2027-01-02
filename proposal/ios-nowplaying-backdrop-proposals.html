@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ondelo iOS · Now Playing Backdrop Proposals</title>
+<style>
+  :root {
+    --bg: #08080b;
+    --surface: rgba(24, 24, 30, 0.78);
+    --surface-solid: #141419;
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text: #f5f5f7;
+    --text-dim: rgba(245, 245, 247, 0.62);
+    --text-muted: rgba(245, 245, 247, 0.42);
+    --accent: #ffffff;
+    --radius-pill: 999px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(120, 110, 180, 0.12), transparent 65%),
+      #08080b;
+  }
+
+  /* ── Floating Control Bar ─────────────────────────────────────────── */
+  .topbar-wrap {
+    position: sticky;
+    top: 14px;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px;
+    pointer-events: none;
+  }
+
+  .topbar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(18, 18, 24, 0.78);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+    max-width: 1220px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+  }
+
+  .sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+  }
+
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 3px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .seg button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .seg button:hover { color: var(--text); }
+
+  .seg button.active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px;
+  }
+
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+  }
+
+  .icon-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 7px 11px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s ease;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.13); }
+  .icon-btn.active {
+    background: #fff;
+    color: #09090c;
+    border-color: #fff;
+  }
+
+  /* ── Main Stage ───────────────────────────────────────────────────── */
+  .main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    padding: 28px 20px 44px;
+  }
+
+  .single-layout {
+    width: 100%;
+    max-width: 1180px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 32px;
+    align-items: center;
+  }
+
+  @media (max-width: 980px) {
+    .single-layout {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+    .inspector { width: 100%; max-width: 560px; }
+  }
+
+  .device-stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 680px;
+  }
+
+  /* ── Realistic Device Bezel ───────────────────────────────────────── */
+  .device {
+    position: relative;
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, 0.72),
+      0 0 0 5px #18181d,
+      0 0 0 6px rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    transition: width 0.28s cubic-bezier(.2,.8,.2,1), height 0.28s cubic-bezier(.2,.8,.2,1), border-radius 0.28s ease;
+    user-select: none;
+  }
+
+  .device.iphone {
+    width: 368px;
+    height: 756px;
+    border-radius: 52px;
+  }
+
+  .device.ipad {
+    width: 560px;
+    height: 740px;
+    border-radius: 34px;
+  }
+
+  .device-screen {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ── Status Bar & Grabber ─────────────────────────────────────────── */
+  .ios-status {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 26px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+
+  .iphone .dynamic-island {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 104px;
+    height: 28px;
+    border-radius: 20px;
+    background: #000;
+    z-index: 14;
+  }
+
+  .ipad .dynamic-island { display: none; }
+
+  .grabber {
+    position: absolute;
+    top: 46px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.38);
+    z-index: 12;
+  }
+  .ipad .grabber { top: 34px; }
+
+  /* ── Artwork Pane (Full-Bleed Dissolve Sleeve) ────────────────────── */
+  .pane-artwork {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sleeve-wrap {
+    position: relative;
+    width: 100%;
+    flex: 0 0 auto;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%);
+  }
+
+  .iphone .sleeve-wrap { height: 420px; }
+  .ipad .sleeve-wrap { height: 470px; }
+
+  .sleeve-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ── Lyrics Pane ──────────────────────────────────────────────────── */
+  .pane-lyrics {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    padding: 58px 28px 180px;
+  }
+  .ipad .pane-lyrics { padding: 48px 44px 185px; }
+
+  .lyrics-header-pill {
+    align-self: center;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .lyrics-header-pill .t {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.95);
+    line-height: 1.25;
+  }
+  .lyrics-header-pill .a {
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  .lyrics-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+  }
+
+  .lyric-line {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.22;
+    font-size: 23px;
+    transition: opacity 0.25s ease, filter 0.25s ease;
+  }
+  .ipad .lyric-line { font-size: 28px; }
+
+  .lyric-line.past {
+    color: rgba(255, 255, 255, 0.34);
+    filter: blur(1.4px);
+  }
+  .lyric-line.active {
+    color: #ffffff;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.28);
+  }
+  .lyric-line.next {
+    color: rgba(255, 255, 255, 0.48);
+    filter: blur(0.6px);
+  }
+  .lyric-line.far {
+    color: rgba(255, 255, 255, 0.24);
+    filter: blur(2.2px);
+  }
+
+  /* ── Bottom Player Deck ───────────────────────────────────────────── */
+  .player-deck {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    padding: 0 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ipad .player-deck { padding: 0 36px 26px; gap: 15px; }
+
+  .track-meta {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .track-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+    line-height: 1.15;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.26);
+  }
+
+  .track-artist {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    margin-top: 2px;
+  }
+
+  .lyric-peek {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.8);
+    letter-spacing: -0.01em;
+    margin-top: 2px;
+  }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .glass-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 13px;
+  }
+
+  .glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .scrubber-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .scrubber-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+  }
+
+  .scrubber-fill {
+    width: 36%;
+    height: 100%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .scrubber-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.56);
+  }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    color: rgba(255, 255, 255, 0.94);
+  }
+
+  .transport-center {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+  }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 126px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.34);
+    z-index: 12;
+  }
+
+  /* ── Side Inspector Card ──────────────────────────────────────────── */
+  .inspector {
+    background: rgba(20, 20, 26, 0.78);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .badge.rec {
+    background: rgba(120, 230, 175, 0.16);
+    color: #9af2c4;
+    border: 1px solid rgba(120, 230, 175, 0.28);
+  }
+
+  .inspector h2 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .inspector p.desc {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-dim);
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .metric {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    padding: 10px 11px;
+  }
+
+  .metric .k {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+
+  .metric .v {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .impl-box {
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .impl-box .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .impl-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: rgba(245, 245, 247, 0.78);
+  }
+
+  .impl-box li::before {
+    content: "· ";
+    color: rgba(255, 255, 255, 0.45);
+    font-weight: 700;
+  }
+
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    background: rgba(255, 255, 255, 0.09);
+    padding: 1px 5px;
+    border-radius: 5px;
+    color: #fff;
+  }
+
+  /* ── Compare All Grid ─────────────────────────────────────────────── */
+  .compare-grid {
+    width: 100%;
+    max-width: 1340px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .compare-card {
+    background: rgba(20, 20, 26, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 12px;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .compare-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+  }
+
+  .compare-card.active {
+    border-color: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  }
+
+  .mini-phone {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9 / 17.5;
+    border-radius: 26px;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .mini-phone canvas.mini-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .mini-phone .mini-sleeve {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 55%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+  }
+
+  .mini-phone .mini-sleeve canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .mini-phone .mini-lyrics {
+    position: absolute;
+    inset: 16% 12% 32% 12%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .mini-phone .mini-deck {
+    position: absolute;
+    left: 12px; right: 12px; bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .mini-title { font-size: 12px; font-weight: 700; color: #fff; }
+  .mini-artist { font-size: 9.5px; color: rgba(255,255,255,0.68); }
+  .mini-bar { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
+  .mini-bar > i { display: block; width: 38%; height: 100%; background: #fff; }
+  .mini-controls { display: flex; justify-content: space-between; align-items: center; padding: 0 18px; color: #fff; font-size: 11px; }
+
+  .compare-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 2px 4px 4px;
+  }
+
+  .compare-meta .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .compare-meta .name {
+    font-size: 13.5px;
+    font-weight: 650;
+    color: #fff;
+  }
+
+  .compare-meta .tag {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .compare-meta .sub {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text-dim);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      Ondelo iOS · Now Playing Backdrop
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="seg" id="proposalSeg">
+      <button data-p="A">A · Seam Mesh</button>
+      <button data-p="B" class="active">B · Fluid Mesh</button>
+      <button data-p="C">C · Editorial Vignette</button>
+      <button data-p="D">D · Liquid Aurora</button>
+      <button data-p="E">E · OLED Minimal</button>
+    </div>
+
+    <button class="icon-btn" id="compareBtn" title="Show all 5 side-by-side">Compare All</button>
+
+    <div class="sep"></div>
+
+    <div class="seg" id="deviceSeg">
+      <button data-d="iphone">iPhone</button>
+      <button data-d="ipad" class="active">iPad</button>
+    </div>
+
+    <div class="seg" id="paneSeg">
+      <button data-v="artwork" class="active">Artwork</button>
+      <button data-v="lyrics">Lyrics</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="swatches" id="paletteSwatches" title="Album cover palette"></div>
+
+    <button class="icon-btn" id="motionBtn" title="Toggle animation">Pause</button>
+  </div>
+</div>
+
+<main class="main">
+  <!-- Single Proposal Stage -->
+  <section class="single-layout" id="singleView">
+    <div class="device-stage">
+      <div class="device ipad" id="deviceFrame">
+        <div class="device-screen">
+          <canvas class="bg-canvas" id="mainBgCanvas"></canvas>
+
+          <div class="ios-status">
+            <span>10:55 AM</span>
+            <span>100% ▮</span>
+          </div>
+          <div class="dynamic-island"></div>
+          <div class="grabber"></div>
+
+          <!-- Artwork Pane -->
+          <div class="pane-artwork" id="artworkPane">
+            <div class="sleeve-wrap">
+              <canvas class="sleeve-canvas" id="mainSleeveCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Lyrics Pane -->
+          <div class="pane-lyrics hidden" id="lyricsPane">
+            <div class="lyrics-header-pill">
+              <div class="t" id="lyricsTrackTitle">ME! (feat. Brendon Urie)</div>
+              <div class="a" id="lyricsTrackArtist">Taylor Swift</div>
+            </div>
+            <div class="lyrics-lines">
+              <div class="lyric-line past">Girl, there ain't no "I" in "team"</div>
+              <div class="lyric-line past">But you know there is a "me"</div>
+              <div class="lyric-line active">Strike the band up, one, two, three</div>
+              <div class="lyric-line next">I promise that you'll never find another like me</div>
+              <div class="lyric-line far">Girl, there ain't no "I" in "team"</div>
+              <div class="lyric-line far">But you know there is a "me"</div>
+            </div>
+          </div>
+
+          <!-- Bottom Player Deck -->
+          <div class="player-deck">
+            <div class="track-meta" id="trackMetaBlock">
+              <div>
+                <div class="track-title" id="deckTitle">ME! (feat. Brendon Urie)</div>
+                <div class="track-artist" id="deckArtist">Taylor Swift</div>
+                <div class="lyric-peek" id="deckLyricPeek">Ooh, ooh, ooh, ooh, ooh</div>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <div class="glass-btn" title="Lyrics">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm4 5v4h3v-2H9.5V10H8zm6 0v4h3v-2h-1.5V10H14z"/></svg>
+              </div>
+              <div class="glass-pill">
+                <span>+</span>
+                <span style="letter-spacing:1px">•••</span>
+              </div>
+              <div class="glass-btn" title="Queue">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              </div>
+            </div>
+
+            <div class="scrubber-wrap">
+              <div class="scrubber-track"><div class="scrubber-fill"></div></div>
+              <div class="scrubber-times">
+                <span>0:44</span>
+                <span>-2:28</span>
+              </div>
+            </div>
+
+            <div class="transport">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
+              <div class="transport-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11 12L21 6v12l-10-6zm-9 0l10-6v12L2 12z"/></svg>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.2" height="16" rx="1.2"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.2"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M13 12L3 6v12l10-6zm9 0L12 6v12l10-6z"/></svg>
+              </div>
+              <div class="glass-btn" style="width:36px;height:28px;border-radius:999px;font-size:15px;">∞</div>
+            </div>
+          </div>
+
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="inspector" id="inspectorCard"></aside>
+  </section>
+
+  <!-- Compare All Grid -->
+  <section class="compare-grid hidden" id="compareView"></section>
+</main>
+
+<script>
+// ── Album Palettes (procedural covers, zero network needed) ───────────
+const PALETTES = [
+  {
+    id: 'pastel',
+    name: 'Pastel Sky',
+    track: 'ME! (feat. Brendon Urie)',
+    artist: 'Taylor Swift',
+    lyric: 'Ooh, ooh, ooh, ooh, ooh',
+    swatch: 'linear-gradient(135deg, #f3a6c8, #a9c6f0, #f5d89a)',
+    colors: ['#e896bd', '#8db4e8', '#f2cf94', '#c792cf', '#98a6d4', '#d990a9'],
+    darks:  ['#4e2f44', '#2c3d57', '#4f402e', '#3a2944'],
+    coverBg: ['#d497b8', '#8bb2e6', '#f2c997', '#e8a2b9']
+  },
+  {
+    id: 'midnight',
+    name: 'Midnight Synth',
+    track: 'After Hours',
+    artist: 'The Weeknd',
+    lyric: 'This house is not a home without my baby',
+    swatch: 'linear-gradient(135deg, #3c1e70, #c9386b, #14224a)',
+    colors: ['#6332b8', '#d43d72', '#26449e', '#8e2ea8', '#1d698c', '#b33058'],
+    darks:  ['#1d1038', '#421226', '#101b3d', '#2d1036'],
+    coverBg: ['#231247', '#a82c5a', '#1b357d', '#5c2685']
+  },
+  {
+    id: 'dusk',
+    name: 'Golden Dusk',
+    track: 'Pink + White',
+    artist: 'Frank Ocean',
+    lyric: 'That\'s the way everyday goes',
+    swatch: 'linear-gradient(135deg, #e07b42, #c94b5a, #5c3252)',
+    colors: ['#e68449', '#cf505f', '#7a3f68', '#f0a762', '#9e4756', '#4a2b4a'],
+    darks:  ['#4d2614', '#471821', '#2c1529', '#402819'],
+    coverBg: ['#d9743c', '#b84255', '#52294b', '#eda666']
+  },
+  {
+    id: 'noir',
+    name: 'Mono Noir',
+    track: 'Everything In Its Right Place',
+    artist: 'Radiohead',
+    lyric: 'Yesterday I woke up sucking a lemon',
+    swatch: 'linear-gradient(135deg, #7c8594, #2f333b, #121318)',
+    colors: ['#8b95a6', '#566070', '#3d4554', '#a1abbd', '#474f5e', '#2a303b'],
+    darks:  ['#1c2026', '#15181d', '#111317', '#232830'],
+    coverBg: ['#636c7a', '#2d323b', '#17191f', '#8a93a3']
+  }
+];
+
+// ── 5 Now Playing Backdrop Proposals ──────────────────────────────────
+const PROPOSALS = {
+  A: {
+    id: 'A',
+    short: 'Seam Mesh',
+    title: 'A · Seam-Flipped Mesh',
+    badge: 'Current Baseline',
+    recommended: false,
+    desc: 'Your current PlayerMeshBackdrop: samples a 6×6 grid of colors from the album art and mirrors the bottom row below the cover seam under a light 14% dark veil.',
+    contrast: 'Medium',
+    gpu: 'Very Low',
+    ios: 'iOS 17+',
+    bullets: [
+      'Uses existing <code>PlayerMeshBackdrop</code> static grid with <code>0.14</code> dark veil.',
+      'Seamless transition right below the sleeve, but bright pastel covers (like Lover) stay washed out behind white controls & lyrics.',
+      'No motion — feels static compared to Apple Music or Spotify Canvas.'
+    ]
+  },
+  B: {
+    id: 'B',
+    short: 'Fluid Mesh',
+    title: 'B · Fluid Artwork Mesh',
+    badge: 'Recommended',
+    recommended: true,
+    desc: 'Apple Music-style organic drifting color field: 5 large soft-blurred artwork orbs slowly orbit with adaptive luminance clamping (keeps brightness ≤ 48%) plus subtle anti-banding grain.',
+    contrast: 'High',
+    gpu: 'Low (30fps)',
+    ios: 'iOS 17+ / 18 Mesh',
+    bullets: [
+      'iOS 18+: native <code>MeshGradient</code> (3×3 animated control points); iOS 17 fallback: <code>Canvas</code> radial orbs + <code>.blur(radius: 60)</code>.',
+      'Luminance-clamped palette guarantees crisp white typography even on bright pastel covers.',
+      'Pauses motion automatically when playback pauses or Low Power Mode is enabled.'
+    ]
+  },
+  C: {
+    id: 'C',
+    short: 'Editorial Vignette',
+    title: 'C · Deep Editorial Vignette',
+    badge: 'Best Readability',
+    recommended: true,
+    desc: 'Saturated artwork aura concentrated in the upper half that smoothly melts into a velvety obsidian (#09090B) lower deck so scrubber, controls, and lyrics pop with zero haze.',
+    contrast: 'Very High',
+    gpu: 'Very Low',
+    ios: 'iOS 17+',
+    bullets: [
+      'Two-stop vertical scrim: vivid top halo dissolving into <code>#09090B</code> from 54% downward.',
+      'Eliminates muddy grey wash on bright covers while preserving full album color atmosphere around the artwork.',
+      'Pairs naturally with Ondelo\'s dark glass pills and monochrome transport controls.'
+    ]
+  },
+  D: {
+    id: 'D',
+    short: 'Liquid Aurora',
+    title: 'D · Liquid Glass Aurora',
+    badge: 'iOS 26 Vibe',
+    recommended: false,
+    desc: 'Slow-flowing diagonal chromatic ribbons with a faint specular light sheen and deep dark base — echoes iOS 26 / iPadOS Liquid Glass depth without overpowering the sleeve.',
+    contrast: 'High',
+    gpu: 'Medium',
+    ios: 'iOS 17+ / Metal',
+    bullets: [
+      'Implementable as a lightweight SwiftUI <code>colorEffect</code> Metal shader (<code>AuroraBackdrop.metal</code>) or layered <code>Canvas</code>.',
+      'Gives Lyrics view a distinctive luminous depth while keeping background luminance controlled.',
+      'Subtle diagonal specular highlight shifts gently as the track plays.'
+    ]
+  },
+  E: {
+    id: 'E',
+    short: 'OLED Minimal',
+    title: 'E · Pure OLED Minimal',
+    badge: 'Zero Clutter',
+    recommended: false,
+    desc: 'True #000000 OLED canvas with a tight, restrained radial artwork glow behind the sleeve (or centered behind the active lyric line). Maximum battery efficiency and razor-sharp contrast.',
+    contrast: 'Maximum',
+    gpu: 'Minimal',
+    ios: 'iOS 17+',
+    bullets: [
+      'Pure SwiftUI <code>RadialGradient</code> over <code>Color.black</code> — zero offscreen blur passes.',
+      'Best battery life on OLED iPhones and cleanest framing for album art.',
+      'Can also be offered as a Settings toggle ("Reduced Backdrop / OLED") alongside B or C.'
+    ]
+  }
+};
+
+// ── State ─────────────────────────────────────────────────────────────
+const state = {
+  proposal: 'B',
+  device: 'ipad',
+  pane: 'artwork',
+  paletteIdx: 0,
+  compare: false,
+  playing: true,
+  time: 0
+};
+
+// ── Color Utilities ───────────────────────────────────────────────────
+function hexToRgb(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+function rgba(hex, a) {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// Clamp luminance so bright pastels stay rich, never muddy/washed-out
+function clampLuma(hex, maxLuma = 0.44, satBoost = 1.18) {
+  let [r, g, b] = hexToRgb(hex).map(v => v / 255);
+  const avg = (r + g + b) / 3;
+  r = Math.min(1, Math.max(0, avg + (r - avg) * satBoost));
+  g = Math.min(1, Math.max(0, avg + (g - avg) * satBoost));
+  b = Math.min(1, Math.max(0, avg + (b - avg) * satBoost));
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (luma > maxLuma) {
+    const k = maxLuma / luma;
+    r *= k; g *= k; b *= k;
+  }
+  return `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
+}
+
+function clampRgba(hex, a, maxLuma = 0.46, satBoost = 1.2) {
+  let [r, g, b] = hexToRgb(hex).map(v => v / 255);
+  const avg = (r + g + b) / 3;
+  r = Math.min(1, Math.max(0, avg + (r - avg) * satBoost));
+  g = Math.min(1, Math.max(0, avg + (g - avg) * satBoost));
+  b = Math.min(1, Math.max(0, avg + (b - avg) * satBoost));
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (luma > maxLuma) {
+    const k = maxLuma / luma;
+    r *= k; g *= k; b *= k;
+  }
+  return `rgba(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)},${a})`;
+}
+
+// ── Procedural Album Cover Renderer ───────────────────────────────────
+function drawCover(canvas, pal) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Soft painterly sky/album base
+  const g1 = ctx.createLinearGradient(0, 0, w, h);
+  g1.addColorStop(0, pal.coverBg[0]);
+  g1.addColorStop(0.45, pal.coverBg[1]);
+  g1.addColorStop(0.85, pal.coverBg[2]);
+  g1.addColorStop(1, pal.coverBg[3]);
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, w, h);
+
+  // Layered cloud / abstract blobs
+  const blobs = [
+    { x: 0.24, y: 0.28, r: 0.55, c: pal.colors[0], a: 0.72 },
+    { x: 0.78, y: 0.22, r: 0.52, c: pal.colors[1], a: 0.68 },
+    { x: 0.65, y: 0.72, r: 0.58, c: pal.colors[2], a: 0.66 },
+    { x: 0.22, y: 0.78, r: 0.5,  c: pal.colors[3], a: 0.58 }
+  ];
+  for (const b of blobs) {
+    const rg = ctx.createRadialGradient(b.x*w, b.y*h, 0, b.x*w, b.y*h, b.r*Math.max(w,h));
+    rg.addColorStop(0, rgba(b.c, b.a));
+    rg.addColorStop(1, rgba(b.c, 0));
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Subtle sparkle / film texture
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (let i = 0; i < 42; i++) {
+    const sx = ((i * 73.13) % 1) * w;
+    const sy = ((i * 41.77) % 1) * h * 0.85;
+    const sr = (i % 3 === 0) ? 2.1 : 1.1;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Minimalist typographic cover emblem
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.44);
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.shadowColor = 'rgba(0,0,0,0.22)';
+  ctx.shadowBlur = 18;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `italic 600 ${Math.round(w * 0.13)}px Georgia, "Times New Roman", serif`;
+  ctx.fillText(pal.id === 'pastel' ? 'Lover' : pal.id === 'midnight' ? 'After Hours' : pal.id === 'dusk' ? 'Blonde' : 'Kid A', 0, 0);
+  ctx.restore();
+}
+
+// ── Grain Pattern (cached once) ───────────────────────────────────────
+let grainCanvas = null;
+function getGrainPattern(ctx) {
+  if (!grainCanvas) {
+    grainCanvas = document.createElement('canvas');
+    grainCanvas.width = 96;
+    grainCanvas.height = 96;
+    const gctx = grainCanvas.getContext('2d');
+    const img = gctx.createImageData(96, 96);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = (Math.random() * 255) | 0;
+      img.data[i] = v;
+      img.data[i+1] = v;
+      img.data[i+2] = v;
+      img.data[i+3] = 10;
+    }
+    gctx.putImageData(img, 0, 0);
+  }
+  return ctx.createPattern(grainCanvas, 'repeat');
+}
+
+// ── Backdrop Renderers (A through E) ──────────────────────────────────
+function renderBackdrop(canvas, proposalId, pal, t, pane) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (proposalId === 'A') {
+    // A: Current Seam-Flipped Mesh (bright, static, 14% dark veil)
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, pal.colors[0]);
+    grad.addColorStop(0.45, pal.colors[1]);
+    grad.addColorStop(0.75, pal.colors[2]);
+    grad.addColorStop(1, pal.colors[4]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Mirrored seam blobs
+    const pts = [
+      [0.2, 0.52, 0.55, pal.colors[3], 0.55],
+      [0.8, 0.58, 0.55, pal.colors[2], 0.55],
+      [0.3, 0.88, 0.60, pal.colors[1], 0.45],
+      [0.75, 0.90, 0.55, pal.colors[0], 0.45]
+    ];
+    for (const [x, y, r, c, a] of pts) {
+      const rg = ctx.createRadialGradient(x*w, y*h, 0, x*w, y*h, r*h);
+      rg.addColorStop(0, rgba(c, a));
+      rg.addColorStop(1, rgba(c, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+    }
+    // Current 14% neutral veil (leaves bright pastels somewhat washed out)
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+
+  if (proposalId === 'B') {
+    // B: Fluid Artwork Mesh (Apple Music / iOS 18 MeshGradient vibe + luma clamp)
+    ctx.fillStyle = pal.darks[0];
+    ctx.fillRect(0, 0, w, h);
+
+    const orbs = [
+      { cx: 0.25 + Math.sin(t * 0.42) * 0.18, cy: 0.22 + Math.cos(t * 0.35) * 0.14, r: 0.68, c: pal.colors[0] },
+      { cx: 0.78 + Math.cos(t * 0.38) * 0.16, cy: 0.32 + Math.sin(t * 0.46) * 0.16, r: 0.66, c: pal.colors[1] },
+      { cx: 0.30 + Math.cos(t * 0.31) * 0.20, cy: 0.74 + Math.sin(t * 0.37) * 0.15, r: 0.70, c: pal.colors[2] },
+      { cx: 0.76 + Math.sin(t * 0.29) * 0.18, cy: 0.80 + Math.cos(t * 0.41) * 0.14, r: 0.68, c: pal.colors[3] },
+      { cx: 0.50 + Math.sin(t * 0.23) * 0.14, cy: 0.52 + Math.cos(t * 0.27) * 0.12, r: 0.58, c: pal.colors[4] }
+    ];
+
+    for (const o of orbs) {
+      const rg = ctx.createRadialGradient(o.cx*w, o.cy*h, 0, o.cx*w, o.cy*h, o.r*Math.max(w, h));
+      rg.addColorStop(0, clampRgba(o.c, 0.92, 0.46, 1.28));
+      rg.addColorStop(0.55, clampRgba(o.c, 0.36, 0.40, 1.18));
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Subtle lower legibility vignette
+    const scrim = ctx.createLinearGradient(0, h * 0.42, 0, h);
+    scrim.addColorStop(0, 'rgba(6,6,10,0)');
+    scrim.addColorStop(1, 'rgba(6,6,10,0.44)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, w, h);
+
+    // Anti-banding film grain
+    ctx.fillStyle = getGrainPattern(ctx);
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+
+  if (proposalId === 'C') {
+    // C: Deep Editorial Vignette (rich upper aura dissolving into velvety #09090B)
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, w, h);
+
+    const upperY = pane === 'lyrics' ? 0.34 : 0.28;
+    const gA = ctx.createRadialGradient(
+      w * (0.32 + Math.sin(t * 0.24) * 0.08), h * upperY, 0,
+      w * 0.32, h * upperY, h * 0.68
+    );
+    gA.addColorStop(0, clampRgba(pal.colors[0], 0.95, 0.50, 1.32));
+    gA.addColorStop(0.5, clampRgba(pal.colors[3], 0.42, 0.38, 1.2));
+    gA.addColorStop(1, 'rgba(9,9,11,0)');
+    ctx.fillStyle = gA;
+    ctx.fillRect(0, 0, w, h);
+
+    const gB = ctx.createRadialGradient(
+      w * (0.74 + Math.cos(t * 0.21) * 0.08), h * (upperY + 0.08), 0,
+      w * 0.74, h * (upperY + 0.08), h * 0.62
+    );
+    gB.addColorStop(0, clampRgba(pal.colors[1], 0.86, 0.48, 1.3));
+    gB.addColorStop(0.55, clampRgba(pal.colors[2], 0.28, 0.36, 1.15));
+    gB.addColorStop(1, 'rgba(9,9,11,0)');
+    ctx.fillStyle = gB;
+    ctx.fillRect(0, 0, w, h);
+
+    // Velvety lower dissolve into obsidian
+    const deckScrim = ctx.createLinearGradient(0, h * 0.46, 0, h * 0.92);
+    deckScrim.addColorStop(0, 'rgba(9,9,11,0)');
+    deckScrim.addColorStop(0.65, 'rgba(9,9,11,0.78)');
+    deckScrim.addColorStop(1, 'rgba(9,9,11,0.96)');
+    ctx.fillStyle = deckScrim;
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+
+  if (proposalId === 'D') {
+    // D: Liquid Glass Aurora (drifting diagonal chromatic ribbons + specular sheen)
+    ctx.fillStyle = '#07070c';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const ribbons = [
+      { y: 0.26, amp: 0.14, freq: 0.55, c1: pal.colors[0], c2: pal.colors[1], a: 0.52 },
+      { y: 0.54, amp: 0.16, freq: 0.42, c1: pal.colors[2], c2: pal.colors[3], a: 0.44 },
+      { y: 0.78, amp: 0.12, freq: 0.48, c1: pal.colors[1], c2: pal.colors[4], a: 0.38 }
+    ];
+    for (let i = 0; i < ribbons.length; i++) {
+      const rb = ribbons[i];
+      const cx = w * (0.5 + Math.sin(t * rb.freq + i * 2.1) * 0.24);
+      const cy = h * (rb.y + Math.cos(t * (rb.freq * 0.8) + i) * 0.06);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.42 + Math.sin(t * 0.25 + i) * 0.12);
+      ctx.scale(1.65, 0.58);
+      const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.65);
+      rg.addColorStop(0, clampRgba(rb.c1, rb.a, 0.52, 1.38));
+      rg.addColorStop(0.5, clampRgba(rb.c2, rb.a * 0.45, 0.44, 1.25));
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Subtle specular liquid-glass highlight sweep
+    const sx = w * (0.5 + Math.sin(t * 0.32) * 0.32);
+    const sheen = ctx.createLinearGradient(sx - w*0.45, 0, sx + w*0.45, h);
+    sheen.addColorStop(0, 'rgba(255,255,255,0)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0.065)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    const scrim = ctx.createLinearGradient(0, h * 0.58, 0, h);
+    scrim.addColorStop(0, 'rgba(7,7,12,0)');
+    scrim.addColorStop(1, 'rgba(7,7,12,0.62)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+
+  if (proposalId === 'E') {
+    // E: Pure OLED Minimal (#000000 + tight radial artwork halo)
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+
+    const cy = pane === 'lyrics' ? h * 0.38 : h * 0.30;
+    const rg = ctx.createRadialGradient(w * 0.5, cy, 0, w * 0.5, cy, Math.max(w, h) * 0.56);
+    rg.addColorStop(0, clampRgba(pal.colors[0], 0.54, 0.44, 1.3));
+    rg.addColorStop(0.42, clampRgba(pal.colors[1], 0.20, 0.34, 1.15));
+    rg.addColorStop(0.8, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+// ── DOM Wiring ────────────────────────────────────────────────────────
+const mainBgCanvas = document.getElementById('mainBgCanvas');
+const mainSleeveCanvas = document.getElementById('mainSleeveCanvas');
+const deviceFrame = document.getElementById('deviceFrame');
+const artworkPane = document.getElementById('artworkPane');
+const lyricsPane = document.getElementById('lyricsPane');
+const trackMetaBlock = document.getElementById('trackMetaBlock');
+const singleView = document.getElementById('singleView');
+const compareView = document.getElementById('compareView');
+const inspectorCard = document.getElementById('inspectorCard');
+const compareBtn = document.getElementById('compareBtn');
+const motionBtn = document.getElementById('motionBtn');
+
+function sizeMainCanvases() {
+  const rect = deviceFrame.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  mainBgCanvas.width = Math.max(200, Math.round(rect.width * dpr));
+  mainBgCanvas.height = Math.max(300, Math.round(rect.height * dpr));
+
+  const sRect = mainSleeveCanvas.getBoundingClientRect();
+  if (sRect.width > 0 && sRect.height > 0) {
+    mainSleeveCanvas.width = Math.round(sRect.width * dpr);
+    mainSleeveCanvas.height = Math.round(sRect.height * dpr);
+    drawCover(mainSleeveCanvas, PALETTES[state.paletteIdx]);
+  }
+}
+
+function renderInspector() {
+  const p = PROPOSALS[state.proposal];
+  inspectorCard.innerHTML = `
+    <div class="badge-row">
+      <span class="badge ${p.recommended ? 'rec' : ''}">${p.badge}</span>
+      <span class="badge">${p.ios}</span>
+    </div>
+    <h2>${p.title}</h2>
+    <p class="desc">${p.desc}</p>
+    <div class="metrics">
+      <div class="metric"><div class="k">Contrast</div><div class="v">${p.contrast}</div></div>
+      <div class="metric"><div class="k">GPU Cost</div><div class="v">${p.gpu}</div></div>
+      <div class="metric"><div class="k">Target</div><div class="v">${p.ios}</div></div>
+    </div>
+    <div class="impl-box">
+      <div class="label">SwiftUI / Metal Implementation Notes</div>
+      <ul>${p.bullets.map(b => `<li>${b}</li>`).join('')}</ul>
+    </div>
+  `;
+}
+
+function syncTrackText() {
+  const pal = PALETTES[state.paletteIdx];
+  document.getElementById('deckTitle').textContent = pal.track;
+  document.getElementById('deckArtist').textContent = pal.artist;
+  document.getElementById('deckLyricPeek').textContent = pal.lyric;
+  document.getElementById('lyricsTrackTitle').textContent = pal.track;
+  document.getElementById('lyricsTrackArtist').textContent = pal.artist;
+}
+
+function syncUI() {
+  // Segmented buttons
+  document.querySelectorAll('#proposalSeg button').forEach(btn => {
+    btn.classList.toggle('active', !state.compare && btn.dataset.p === state.proposal);
+  });
+  document.querySelectorAll('#deviceSeg button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.d === state.device);
+  });
+  document.querySelectorAll('#paneSeg button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.v === state.pane);
+  });
+  document.querySelectorAll('#paletteSwatches .swatch').forEach((el, idx) => {
+    el.classList.toggle('active', idx === state.paletteIdx);
+  });
+
+  compareBtn.classList.toggle('active', state.compare);
+  motionBtn.textContent = state.playing ? 'Pause' : 'Play';
+
+  // Device class
+  deviceFrame.classList.toggle('iphone', state.device === 'iphone');
+  deviceFrame.classList.toggle('ipad', state.device === 'ipad');
+
+  // Pane visibility
+  const isLyrics = state.pane === 'lyrics';
+  artworkPane.classList.toggle('hidden', isLyrics);
+  lyricsPane.classList.toggle('hidden', !isLyrics);
+  trackMetaBlock.classList.toggle('hidden', isLyrics);
+
+  // Single vs Compare
+  singleView.classList.toggle('hidden', state.compare);
+  compareView.classList.toggle('hidden', !state.compare);
+
+  syncTrackText();
+  renderInspector();
+  if (state.compare) buildCompareCards();
+  requestAnimationFrame(sizeMainCanvases);
+}
+
+// ── Build Compare All Cards ───────────────────────────────────────────
+const miniRenderTargets = [];
+
+function buildCompareCards() {
+  const pal = PALETTES[state.paletteIdx];
+  const isLyrics = state.pane === 'lyrics';
+  compareView.innerHTML = '';
+  miniRenderTargets.length = 0;
+
+  for (const key of ['A', 'B', 'C', 'D', 'E']) {
+    const p = PROPOSALS[key];
+    const card = document.createElement('div');
+    card.className = 'compare-card' + (state.proposal === key ? ' active' : '');
+    card.innerHTML = `
+      <div class="mini-phone">
+        <canvas class="mini-bg" width="260" height="505"></canvas>
+        ${isLyrics ? `
+          <div class="mini-lyrics">
+            <div style="color:rgba(255,255,255,0.34);filter:blur(0.8px)">Girl, there ain't no "I" in "team"</div>
+            <div style="color:#fff">Strike the band up, one, two, three</div>
+            <div style="color:rgba(255,255,255,0.45)">I promise that you'll never find another</div>
+            <div style="color:rgba(255,255,255,0.22);filter:blur(1.2px)">But you know there is a "me"</div>
+          </div>
+        ` : `
+          <div class="mini-sleeve"><canvas width="260" height="278"></canvas></div>
+        `}
+        <div class="mini-deck">
+          ${isLyrics ? '' : `
+            <div>
+              <div class="mini-title">${pal.track}</div>
+              <div class="mini-artist">${pal.artist}</div>
+            </div>
+          `}
+          <div class="mini-bar"><i></i></div>
+          <div class="mini-controls">
+            <span>⏮</span><span style="font-size:14px">⏸</span><span>⏭</span>
+          </div>
+        </div>
+      </div>
+      <div class="compare-meta">
+        <div class="head">
+          <span class="name">${p.title}</span>
+          <span class="tag">${p.contrast}</span>
+        </div>
+        <div class="sub">${p.badge} · ${p.gpu} GPU</div>
+      </div>
+    `;
+
+    card.addEventListener('click', () => {
+      state.proposal = key;
+      state.compare = false;
+      syncUI();
+    });
+
+    compareView.appendChild(card);
+
+    const bgC = card.querySelector('canvas.mini-bg');
+    const slC = card.querySelector('.mini-sleeve canvas');
+    if (slC) drawCover(slC, pal);
+    miniRenderTargets.push({ canvas: bgC, id: key });
+  }
+}
+
+// ── Init Controls ─────────────────────────────────────────────────────
+const swatchContainer = document.getElementById('paletteSwatches');
+PALETTES.forEach((pal, idx) => {
+  const el = document.createElement('button');
+  el.className = 'swatch' + (idx === 0 ? ' active' : '');
+  el.style.background = pal.swatch;
+  el.title = `${pal.name} (${pal.track})`;
+  el.addEventListener('click', () => {
+    state.paletteIdx = idx;
+    syncUI();
+  });
+  swatchContainer.appendChild(el);
+});
+
+document.querySelectorAll('#proposalSeg button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.proposal = btn.dataset.p;
+    state.compare = false;
+    syncUI();
+  });
+});
+
+document.querySelectorAll('#deviceSeg button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.device = btn.dataset.d;
+    syncUI();
+    setTimeout(sizeMainCanvases, 300);
+  });
+});
+
+document.querySelectorAll('#paneSeg button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.pane = btn.dataset.v;
+    syncUI();
+  });
+});
+
+compareBtn.addEventListener('click', () => {
+  state.compare = !state.compare;
+  syncUI();
+});
+
+motionBtn.addEventListener('click', () => {
+  state.playing = !state.playing;
+  syncUI();
+});
+
+window.addEventListener('resize', sizeMainCanvases);
+
+// ── Animation Loop ────────────────────────────────────────────────────
+let lastTs = performance.now();
+function tick(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (state.playing) state.time += dt;
+
+  const pal = PALETTES[state.paletteIdx];
+  if (state.compare) {
+    for (const item of miniRenderTargets) {
+      renderBackdrop(item.canvas, item.id, pal, state.time, state.pane);
+    }
+  } else {
+    renderBackdrop(mainBgCanvas, state.proposal, pal, state.time, state.pane);
+  }
+  requestAnimationFrame(tick);
+}
+
+syncUI();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
