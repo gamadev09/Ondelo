@@ -8,7 +8,7 @@ import UIKit
 #endif
 import os
 
-let playbackLog = Logger(subsystem: "com.music.sonora", category: "playback")
+let playbackLog = Logger(subsystem: "com.music.gamadev09.ondelo", category: "playback")
 
 struct QueueItem: Identifiable, Hashable {
     enum Tier { case user, context, autoplay }

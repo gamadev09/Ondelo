@@ -38,8 +38,8 @@ struct OnboardingView: View {
             Spacer()
             Image(systemName: "waveform")
                 .font(.system(size: 54, weight: .semibold))
-                .foregroundStyle(Color.sonoraAccent)
-            Text("Millions of songs, stream on Sonora")
+                .foregroundStyle(.white)
+            Text("Millions of songs, stream on Ondelo")
                 .font(.largeTitle.bold())
             Text("What should we call you?")
                 .font(.title3.weight(.semibold))
@@ -68,7 +68,7 @@ struct OnboardingView: View {
             Spacer()
             Image(systemName: "person.crop.circle.badge.checkmark")
                 .font(.system(size: 54, weight: .semibold))
-                .foregroundStyle(Color.sonoraAccent)
+                .foregroundStyle(.white)
             Text("Connect your YouTube account")
                 .font(.largeTitle.bold())
             Text("Bring your library, playlists and mixes with you, and start a Listen Together party with friends.")
@@ -86,9 +86,9 @@ struct OnboardingView: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(disabled ? .white : Color.onSonoraAccent)
+                .foregroundStyle(disabled ? .white.opacity(0.6) : .black)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(disabled ? Color.white.opacity(0.15) : Color.sonoraAccent, in: Capsule())
+                .background(disabled ? Color.white.opacity(0.15) : Color.white, in: Capsule())
         }
         .disabled(disabled)
     }

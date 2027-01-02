@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// Search, as Android lays it out (`SearchScreen.kt`): a pill field with the
-/// account button beside it, a YouTube | Library | Addons switch, recent
-/// searches as rows with their artwork, and moods & genres as tinted cards.
+/// account button beside it, a YouTube | Library switch (hidden while typing),
+/// recent searches as rows with their artwork, and moods & genres as tinted cards.
 struct SearchView: View {
-    enum Scope: Hashable { case youtube, library, addons }
+    enum Scope: Hashable { case youtube, library }
 
     @State private var query = ""
     @State private var submitted = ""
@@ -65,10 +65,12 @@ struct SearchView: View {
                 SearchField(text: $query, focused: $focused) { submit(query) }
                 AccountButton()
             }
-            PillSegmentedControl(options: [(Scope.youtube, String(localized: "YouTube")),
-                                           (Scope.library, String(localized: "Library")),
-                                           (Scope.addons, String(localized: "Addons"))],
-                                 selection: $scope)
+            if query.isEmpty {
+                PillSegmentedControl(options: [(Scope.youtube, String(localized: "YouTube")),
+                                               (Scope.library, String(localized: "Library"))],
+                                     selection: $scope)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             if scope == .youtube, !submitted.isEmpty, query == submitted {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
@@ -86,6 +88,7 @@ struct SearchView: View {
                 .scrollIndicators(.hidden)
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: query.isEmpty)
         .padding(.horizontal, pageGutter)
         .padding(.bottom, 8)
         .background(Color.sonoraBackground.opacity(0.94).ignoresSafeArea())
@@ -205,40 +208,112 @@ struct SearchView: View {
         case .failed(let message)?:
             ErrorStateView(message: message) { Task { await search() } }
         case .loaded(let results)?:
-            if results.isEmpty { ContentUnavailableView.search(text: submitted).frame(maxWidth: .infinity).padding(.top, 40) }
-            let songs = results.compactMap { if case .song(let s) = $0 { return s } else { return nil } }
-            ForEach(results) { result in
-                Group {
-                    switch result {
-                    case .song(let song):
-                        SongRow(song: song) {
-                            recents.record(song)
-                            if filter == .songs || filter == .videos {
-                                player.play(songs, startAt: songs.firstIndex(of: song) ?? 0, source: "Search")
-                            } else {
-                                player.startRadio(song)
+            if results.isEmpty {
+                ContentUnavailableView.search(text: submitted).frame(maxWidth: .infinity).padding(.top, 40)
+            } else if filter == .all {
+                groupedResults(results)
+            } else {
+                let songs = results.compactMap { if case .song(let s) = $0 { return s } else { return nil } }
+                ForEach(results) { result in
+                    Group {
+                        switch result {
+                        case .song(let song):
+                            SongRow(song: song) {
+                                recents.record(song)
+                                if filter == .songs || filter == .videos {
+                                    player.play(songs, startAt: songs.firstIndex(of: song) ?? 0, source: "Search")
+                                } else {
+                                    player.startRadio(song)
+                                }
                             }
+                        case .browse(let item):
+                            BrowseRow(item: item).simultaneousGesture(TapGesture().onEnded { recents.record(item) })
                         }
-                    case .browse(let item):
-                        BrowseRow(item: item).simultaneousGesture(TapGesture().onEnded { recents.record(item) })
                     }
+                    .padding(.horizontal, pageGutter)
+                    .padding(.vertical, 6)
+                    .onAppear { if result.id == results.last?.id { Task { await loadMore() } } }
                 }
-                .padding(.horizontal, pageGutter)
-                .padding(.vertical, 6)
-                .onAppear { if result.id == results.last?.id { Task { await loadMore() } } }
+                if loadingMore { ProgressView().frame(maxWidth: .infinity).padding() }
             }
-            if loadingMore { ProgressView().frame(maxWidth: .infinity).padding() }
         }
     }
 
-    // MARK: Library and addons
+    @ViewBuilder
+    private func groupedResults(_ results: [SearchResult]) -> some View {
+        let songs = results.compactMap { if case .song(let s) = $0 { return s } else { return nil } }
+        let browses = results.compactMap { if case .browse(let b) = $0 { return b } else { return nil } }
+        let artists = browses.filter { $0.type == .artist }
+        let albums = browses.filter { $0.type == .album }
+        let playlists = browses.filter { $0.type == .playlist || $0.type == .other }
+
+        if !songs.isEmpty {
+            SectionHeader(title: "Songs")
+            ForEach(songs) { song in
+                SongRow(song: song) {
+                    recents.record(song)
+                    player.startRadio(song)
+                }
+                .padding(.horizontal, pageGutter)
+                .padding(.vertical, 6)
+            }
+        }
+
+        if !artists.isEmpty {
+            SectionHeader(title: "Artists")
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 16) {
+                    ForEach(artists) { item in
+                        NavigationLink(value: Route.browse(item)) {
+                            VStack(spacing: 8) {
+                                ArtworkView(url: Artwork.url(item.thumbnailUrl, size: 180), circle: true)
+                                    .frame(width: 84, height: 84)
+                                Text(item.title)
+                                    .type(.bodySmall)
+                                    .foregroundStyle(.primary)
+                                    .multilineTextAlignment(.center)
+                                    .lineLimit(2)
+                            }
+                            .frame(width: 88)
+                        }
+                        .buttonStyle(.plain)
+                        .simultaneousGesture(TapGesture().onEnded { recents.record(item) })
+                    }
+                }
+                .padding(.horizontal, pageGutter)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.bottom, 10)
+        }
+
+        if !albums.isEmpty {
+            SectionHeader(title: "Albums")
+            ForEach(albums) { item in
+                BrowseRow(item: item)
+                    .simultaneousGesture(TapGesture().onEnded { recents.record(item) })
+                    .padding(.horizontal, pageGutter)
+                    .padding(.vertical, 6)
+            }
+        }
+
+        if !playlists.isEmpty {
+            SectionHeader(title: "Playlists")
+            ForEach(playlists) { item in
+                BrowseRow(item: item)
+                    .simultaneousGesture(TapGesture().onEnded { recents.record(item) })
+                    .padding(.horizontal, pageGutter)
+                    .padding(.vertical, 6)
+            }
+        }
+    }
+
+    // MARK: Library
 
     @ViewBuilder private var local: some View {
         if submitted.isEmpty || query != submitted {
-            ContentUnavailableView(scope == .library ? "Search your library" : "Search your addons",
-                                   systemImage: scope == .library ? "square.stack" : "puzzlepiece.extension",
-                                   description: Text(scope == .library ? "Liked songs, downloads, playlists and files on this \(DeviceName.short)."
-                                                     : "Every addon you've installed, at once."))
+            ContentUnavailableView("Search your library",
+                                   systemImage: "square.stack",
+                                   description: Text("Liked songs, downloads, playlists and files on this \(DeviceName.short)."))
                 .frame(maxWidth: .infinity)
                 .padding(.top, 40)
         } else if let localResults {
@@ -302,11 +377,6 @@ struct SearchView: View {
             }
         case .library:
             localResults = librarySearch(submitted)
-        case .addons:
-            localResults = nil
-            var found: [Song] = []
-            for addon in Addons.shared.installed { found += await Addons.shared.search(submitted, in: addon) }
-            localResults = found
         }
     }
 

@@ -78,22 +78,12 @@ extension Color {
             UIColor(red: CGFloat((value >> 16) & 0xFF) / 255, green: CGFloat((value >> 8) & 0xFF) / 255,
                     blue: CGFloat(value & 0xFF) / 255, alpha: 1)
         }
-        #if os(macOS)
-        self.init(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? colour(dark) : colour(light)
-        })
-        #else
         self.init(uiColor: UIColor { colour($0.userInterfaceStyle == .dark ? dark : light) })
-        #endif
     }
 
     /// In sRGB on the Mac, where reading components in any other colour space stops the app.
     var platformColor: UIColor {
-        #if os(macOS)
-        NSColor(self).usingColorSpace(.sRGB) ?? .black
-        #else
         UIColor(self)
-        #endif
     }
 
     var hsb: (hue: CGFloat, saturation: CGFloat, brightness: CGFloat) {
@@ -141,58 +131,33 @@ extension View {
         }
     }
 
-    /// Shows a menu's own label. The Mac otherwise draws a grey pop-up button with an arrow in its place.
+    /// Shows a menu's own label.
     func customLabelMenu() -> some View {
-        #if os(macOS)
-        // The app's own switch can't be drawn in a menu: each one came out as two broken rows.
-        menuStyle(.button).buttonStyle(.plain).toggleStyle(.automatic).menuIndicator(.hidden).fixedSize()
-        #else
         self
-        #endif
     }
 
-    /// Lets a sideways shelf carry on under the Mac's lyrics and queue panel, and still scroll clear of it.
+    /// Lets a sideways shelf carry on cleanly.
     func runsUnderPanel() -> some View {
-        #if os(macOS)
-        modifier(RunsUnderPanel())
-        #else
         self
-        #endif
     }
 
-    /// Keeps a plain text field clear while it's being typed in. In a list, the Mac's text editor
-    /// otherwise paints a black box over the field.
+    /// Keeps a plain text field clear while it's being typed in.
     func clearTextEditor(focused: Bool) -> some View {
-        #if os(macOS)
-        onChange(of: focused, initial: true) { _, focused in
-            guard focused else { return }
-            DispatchQueue.main.async {
-                guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor else { return }
-                editor.drawsBackground = false
-                (editor.superview as? NSClipView)?.drawsBackground = false
-            }
-        }
-        #else
         self
-        #endif
     }
 
-    /// A soft highlight under the pointer, for rows that can be clicked (Mac only).
+    /// A soft highlight under the pointer, for rows that can be clicked.
     func rowHover() -> some View {
-        #if os(macOS)
-        modifier(RowHover())
-        #else
         self
-        #endif
     }
 
-    /// Names an icon-only button: the words VoiceOver reads, and the Mac's hover tooltip.
+    /// Names an icon-only button: the words VoiceOver reads.
     func named(_ name: LocalizedStringKey) -> some View {
         help(name).accessibilityLabel(name)
     }
 
     /// The round button the Android toolbars use: a glass disc around a glyph.
-    func glassDisc(size: CGFloat = 52) -> some View {
+    func glassDisc(size: CGFloat = 44) -> some View {
         frame(width: size, height: size).glass(Circle())
     }
 }
@@ -235,39 +200,10 @@ struct PillSegmentedControl<Value: Hashable>: View {
 }
 
 extension Color {
-    /// Sonora's accent (`AccentRed` in the Android theme).
-    /// On the Mac it's the logo's white (black in the light theme).
-    #if os(macOS)
+    /// Monochrome primary accent matching Android's `Theme.kt` (white in dark, black in light).
     static let sonoraAccent = Color.primary
-    /// Text on a button filled with the accent.
-    static let onSonoraAccent = Color(nsColor: .windowBackgroundColor)
-    #else
-    static let sonoraAccent = Color(red: 0xFA / 255, green: 0x2D / 255, blue: 0x48 / 255)
-    static let onSonoraAccent = Color.white
-    #endif
+    /// Text on a button filled with the monochrome accent.
+    static let onSonoraAccent = Color.sonoraBackground
+    /// Apple Music's signature red, reserved strictly for Replay rank badges (Android `AccentRed`).
+    static let replayAccentRed = Color(hex: 0xFA2D48)
 }
-
-#if os(macOS)
-extension EnvironmentValues {
-    /// How much of the page's right side the lyrics or queue panel covers.
-    @Entry var panelInset: CGFloat = 0
-}
-
-private struct RunsUnderPanel: ViewModifier {
-    @Environment(\.panelInset) private var inset
-
-    func body(content: Content) -> some View {
-        content.contentMargins(.trailing, inset, for: .scrollContent).padding(.trailing, -inset)
-    }
-}
-
-private struct RowHover: ViewModifier {
-    @State private var hovering = false
-
-    func body(content: Content) -> some View {
-        content
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(hovering ? 0.07 : 0)).padding(-4))
-            .onHover { hovering = $0 }
-    }
-}
-#endif

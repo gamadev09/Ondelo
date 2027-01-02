@@ -75,6 +75,10 @@ final class AppSettings {
     var accentFromArtwork: Bool { didSet { save(accentFromArtwork, "accentFromArtwork") } }
     /// Slowly moving colour behind Now Playing instead of the still blur.
     var animatedBackground: Bool { didSet { save(animatedBackground, "animatedBackground") } }
+    /// Plays animated Apple Music cover art on albums, artists, and Now Playing.
+    var animatedCanvas: Bool { didSet { save(animatedCanvas, "animatedCanvas") } }
+    /// Reduces non-essential motion across the interface.
+    var reduceAnimation: Bool { didSet { save(reduceAnimation, "reduceAnimation") } }
 
     var enabledLyricsProviders: [LyricsProvider] {
         lyricsProviders.filter { !disabledLyricsProviders.contains($0.rawValue) }
@@ -139,6 +143,8 @@ final class AppSettings {
         preferHigherQuality = bool("preferHigherQuality", false)
         accentFromArtwork = bool("accentFromArtwork", true)
         animatedBackground = bool("animatedBackground", false)
+        animatedCanvas = bool("animatedCanvas", true)
+        reduceAnimation = bool("reduceAnimation", false)
         sleepTimerFadeOut = bool("sleepTimerFadeOut", true)
         showNerdStats = bool("showNerdStats", false)
         offlineMode = bool("offlineMode", false)

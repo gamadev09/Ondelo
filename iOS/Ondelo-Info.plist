@@ -10,7 +10,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.gamadev09.ondelo.ios</string>
+			<string>com.music.gamadev09.ondelo</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>ondelo</string>

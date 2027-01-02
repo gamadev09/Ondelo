@@ -14,7 +14,7 @@ struct NowPlayingSnapshot: Codable, Hashable {
 }
 
 enum SharedStore {
-    static let appGroup = "group.com.music.sonora.ios"
+    static let appGroup = "group.com.music.gamadev09.ondelo"
 
     static var container: URL? {
         #if os(macOS)

@@ -43,7 +43,7 @@ struct NowPlayingWidget: Widget {
             NowPlayingWidgetView(entry: entry)
         }
         .configurationDisplayName("Now Playing")
-        .description("What Sonora is playing, with controls.")
+        .description("What Ondelo is playing, with controls.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular])
     }
 }
@@ -63,7 +63,7 @@ struct NowPlayingWidgetView: View {
             .containerBackground(for: .widget) {
                 LinearGradient(colors: [tint.opacity(0.9), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
             }
-            .widgetURL(URL(string: "sonora://nowplaying"))
+            .widgetURL(URL(string: "ondelo://nowplaying"))
     }
 
     @ViewBuilder private var content: some View {
@@ -75,7 +75,7 @@ struct NowPlayingWidgetView: View {
             .buttonStyle(.plain)
         case .accessoryRectangular:
             VStack(alignment: .leading) {
-                Text(entry.snapshot?.title ?? "Sonora").font(.headline).lineLimit(1)
+                Text(entry.snapshot?.title ?? "Ondelo").font(.headline).lineLimit(1)
                 Text(entry.snapshot?.artist ?? "Nothing playing").font(.caption).lineLimit(1)
             }
         case .systemMedium:
@@ -121,7 +121,7 @@ struct NowPlayingWidgetView: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(entry.snapshot?.title ?? "Nothing playing").font(.headline).lineLimit(2).foregroundStyle(.white)
-            Text(entry.snapshot?.artist ?? "Open Sonora to start").font(.caption).lineLimit(1).foregroundStyle(.white.opacity(0.75))
+            Text(entry.snapshot?.artist ?? "Open Ondelo to start").font(.caption).lineLimit(1).foregroundStyle(.white.opacity(0.75))
         }
     }
 

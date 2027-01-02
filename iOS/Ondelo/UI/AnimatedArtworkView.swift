@@ -14,12 +14,13 @@ struct AnimatedArtworkView: View {
 
     @State private var videoURL: URL?
     @State private var videoReady = false
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         ZStack {
             ArtworkView(url: artworkURL, localFile: localFile, cornerRadius: cornerRadius)
 
-            if let videoURL {
+            if settings.animatedCanvas, let videoURL {
                 LoopingHLSPlayerView(url: videoURL, isPlaying: isPlaying) {
                     withAnimation(.easeInOut(duration: 0.35)) {
                         videoReady = true
@@ -30,10 +31,10 @@ struct AnimatedArtworkView: View {
                 .allowsHitTesting(false)
             }
         }
-        .task(id: "\(artist ?? "")|\(album ?? "")|\(title ?? "")") {
+        .task(id: "\(settings.animatedCanvas)|\(artist ?? "")|\(album ?? "")|\(title ?? "")") {
             videoReady = false
             videoURL = nil
-            guard let title, !title.isEmpty, let artist, !artist.isEmpty else { return }
+            guard settings.animatedCanvas, let title, !title.isEmpty, let artist, !artist.isEmpty else { return }
             let fetched = await AnimatedArtworkService.shared.videoURL(
                 title: title,
                 artist: artist,

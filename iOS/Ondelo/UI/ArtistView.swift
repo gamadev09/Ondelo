@@ -13,6 +13,7 @@ struct ArtistView: View {
     @Environment(PlayerController.self) private var player
     @Environment(AuthStore.self) private var auth
     @Environment(LibraryStore.self) private var library
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         Group {
@@ -25,6 +26,14 @@ struct ArtistView: View {
         .navigationTitle(scrolled ? title : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(scrolled ? .visible : .hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: URL(string: "https://music.youtube.com/channel/\(browseId)")!) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("Share")
+            }
+        }
         .task { await load() }
     }
 
@@ -38,32 +47,51 @@ struct ArtistView: View {
                             if now != scrolled { withAnimation(.easeInOut(duration: 0.2)) { scrolled = now } }
                         }
 
-                    if let about = page.description, !about.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("About")
-                                .font(.inter(15, .semibold))
-                                .foregroundStyle(.white.opacity(0.92))
-                            Text(about)
-                                .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.68))
-                                .lineLimit(showAbout ? nil : 3)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.07)))
-                        .padding(.horizontal)
-                        .onTapGesture { withAnimation { showAbout.toggle() } }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityHint(showAbout ? "Shows less" : "Shows the full text")
-                        .accessibilityAction { withAnimation { showAbout.toggle() } }
-                    }
-
                     if !page.songs.isEmpty {
                         topSongsSection(page, width: proxy.size.width)
                     }
 
-                    ForEach(page.shelves) { ShelfView(shelf: $0) }
+                    ForEach(page.shelves) { shelf in
+                        artistShelf(shelf)
+                    }
+
+                    if (page.description?.isEmpty == false) || (page.subscribers?.isEmpty == false) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            if let about = page.description, !about.isEmpty {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("About")
+                                        .font(.inter(15, .semibold))
+                                        .foregroundStyle(.white.opacity(0.92))
+                                    Text(about)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.white.opacity(0.68))
+                                        .lineLimit(showAbout ? nil : 3)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.07)))
+                                .onTapGesture { withAnimation { showAbout.toggle() } }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityHint(showAbout ? "Shows less" : "Shows the full text")
+                                .accessibilityAction { withAnimation { showAbout.toggle() } }
+                            }
+                            if let subscribers = page.subscribers, !subscribers.isEmpty {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(subscribers)
+                                        .font(.inter(20, .bold))
+                                        .foregroundStyle(.white)
+                                    Text("Subscribers")
+                                        .font(.inter(12, .medium))
+                                        .foregroundStyle(.white.opacity(0.65))
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.07)))
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
                 }
                 .padding(.bottom, 24)
             }
@@ -136,9 +164,58 @@ struct ArtistView: View {
                          onPlay: { play(page) }, onShuffle: { shuffle(page) }, onSubscribe: { toggleSaved(page) })
     }
     #else
+    private func artistShelf(_ shelf: HomeShelf) -> some View {
+        let capped = HomeShelf(
+            title: shelf.title,
+            strapline: shelf.strapline,
+            items: Array(shelf.items.prefix(5)),
+            moreBrowseId: shelf.moreBrowseId,
+            moreParams: shelf.moreParams
+        )
+        return VStack(alignment: .leading, spacing: 0) {
+            if shelf.items.count > 5 && shelf.moreBrowseId == nil {
+                HStack {
+                    Text(shelf.title).type(.titleMedium)
+                    Spacer()
+                    NavigationLink {
+                        ScrollView {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 18) {
+                                ForEach(shelf.items) { ShelfCard(item: $0, size: nil) }
+                            }
+                            .padding(pageGutter)
+                        }
+                        .background(Color.sonoraBackground)
+                        .navigationTitle(shelf.title)
+                        .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Text("Show all").type(.titleSmall).foregroundStyle(.white.opacity(0.72))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, pageGutter)
+                .padding(.vertical, 10)
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(capped.items) { item in
+                            ShelfCard(item: item, size: item.isVideo ? 248 : 150)
+                        }
+                    }
+                    .padding(.horizontal, pageGutter)
+                }
+                .scrollIndicators(.hidden)
+                .padding(.bottom, 24)
+            } else {
+                ShelfView(shelf: capped)
+            }
+        }
+    }
+
     private func header(_ page: ArtistPage) -> some View {
         VStack(spacing: 14) {
-            ArtistHero(still: Artwork.url(page.thumbnailUrl, size: 1200), photo: art?.photo, video: art?.video, moving: !scrolled)
+            ArtistHero(still: Artwork.url(page.thumbnailUrl, size: 1200),
+                       photo: art?.photo,
+                       video: settings.animatedCanvas ? art?.video : nil,
+                       moving: !scrolled)
                 .frame(maxWidth: .infinity)
                 .aspectRatio(1, contentMode: .fit)
                 .clipped()

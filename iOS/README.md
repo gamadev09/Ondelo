@@ -14,7 +14,7 @@ open iOS/Sonora.xcodeproj
 Pick the **Sonora** scheme, a simulator or your iPhone, and run. For a device,
 set your team under *Signing & Capabilities* first, for both the **Sonora** and
 **SonoraWidgets** targets (the project ships with none). Both use the App Group
-`group.com.music.sonora.ios` (see `Sonora.entitlements` and
+`group.com.music.gamadev09.ondelo` (see `Sonora.entitlements` and
 `SonoraWidgets.entitlements`); with your team set, Xcode registers it. If you
 change the bundle ID, change the group in both entitlement files and in
 `Shared/NowPlayingSnapshot.swift`. Without the group the app still runs, but the
@@ -71,8 +71,8 @@ fetch 512 KB ranges four at a time: a 6 MB song takes about a second.
 ## Debug launch arguments (Debug builds only)
 
 ```sh
-xcrun simctl launch booted com.music.sonora.ios -SonoraDebugPlay "song name" [-SonoraDebugPane lyrics|queue] [-SonoraDebugDownload YES]
-xcrun simctl launch booted com.music.sonora.ios -SonoraDebugURL "sonora://search?q=daft%20punk"
+xcrun simctl launch booted com.music.gamadev09.ondelo -SonoraDebugPlay "song name" [-SonoraDebugPane lyrics|queue] [-SonoraDebugDownload YES]
+xcrun simctl launch booted com.music.gamadev09.ondelo -SonoraDebugURL "ondelo://search?q=daft%20punk"
 ```
 
 ## Deep links

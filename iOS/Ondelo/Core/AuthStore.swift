@@ -16,7 +16,7 @@ final class AuthStore {
     private(set) var lastSync: Date?
     private(set) var syncError: String?
 
-    private let service = "com.music.sonora.session"
+    private let service = "com.music.gamadev09.ondelo.session"
     private let key = "ytmusic-cookie"
 
     private init() {

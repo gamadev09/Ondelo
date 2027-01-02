@@ -14,8 +14,6 @@ enum Route: Hashable {
     case equalizer
     case sources
     case webdav(path: String, name: String)
-    case integrations
-    case listenTogether
     case replay
 }
 
@@ -57,8 +55,6 @@ struct RouteView: View {
         case .equalizer: EqualizerView()
         case .sources: SourcesView()
         case .webdav(let path, let name): WebDAVFolderView(path: path, name: name)
-        case .integrations: IntegrationsView()
-        case .listenTogether: ListenTogetherView()
         case .replay: ReplayView()
         case .mixes: MixesView()
         }
@@ -98,17 +94,15 @@ struct SongRow: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        #if os(macOS)
-                        // The accent is white here, so the playing song needs more than its colour.
                         if player.currentSong?.videoId == song.videoId {
                             Image(systemName: "waveform").font(.caption.weight(.bold))
+                                .foregroundStyle(Color.primary)
                                 .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
                                 .accessibilityLabel("Now playing")
                         }
-                        #endif
                         Text(song.title)
                             .font(.body)
-                            .foregroundStyle(player.currentSong?.videoId == song.videoId ? Color.sonoraAccent : .primary)
+                            .foregroundStyle(.primary)
                             .lineLimit(1)
                     }
                     HStack(spacing: 4) {
@@ -338,4 +332,32 @@ enum LoadState<Value> {
     case loading
     case loaded(Value)
     case failed(String)
+}
+
+/// Sign-in prompt card matching Android's `SignInBanner`.
+struct SignInBanner: View {
+    var onSignIn: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Sign in to YouTube Music")
+                .type(.titleMedium)
+            Text("Get personalized recommendations, mixes and your library.")
+                .type(.bodyMedium)
+                .foregroundStyle(Color.sonoraSecondary)
+            Button(action: onSignIn) {
+                Text("Sign in")
+                    .font(.inter(14, .semibold))
+                    .foregroundStyle(Color.onSonoraAccent)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 9)
+                    .background(Color.sonoraAccent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.sonoraSurfaceVariant, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
 }

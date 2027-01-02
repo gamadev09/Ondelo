@@ -2,29 +2,36 @@ import SwiftUI
 
 // Colours, type and glass live in `Design/DesignSystem.swift`.
 
-/// The account picture in a glass circle, top right on every tab (Android's
+/// The account picture in a 44pt glass circle, top right on every tab (Android's
 /// toolbar avatar). Opens Settings.
 struct AccountButton: View {
     @Environment(AuthStore.self) private var auth
 
     var body: some View {
-        #if os(macOS)
-        EmptyView()  // The sidebar has it.
-        #else
         NavigationLink(value: Route.settings) {
             Group {
                 if let url = Artwork.url(auth.account?.avatarUrl, size: 120) {
-                    ArtworkView(url: url, circle: true).padding(6)
+                    ArtworkView(url: url, circle: true).padding(5)
                 } else {
-                    Image(systemName: "person.fill").font(.system(size: 18, weight: .semibold))
+                    Image(systemName: "person.fill").font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.primary)
                 }
             }
-            .glassDisc()
+            .glassDisc(size: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Settings")
-        #endif
+    }
+}
+
+/// Reusable 44pt circular glass top-bar action button matching Android `TOP_CONTROL_SIZE`.
+struct TopGlassButton<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        content()
+            .foregroundStyle(.primary)
+            .glassDisc(size: 44)
     }
 }
 

@@ -7,55 +7,56 @@ struct HomeView: View {
     @State private var state: LoadState<[HomeShelf]> = .loading
     @State private var continuation: String?
     @State private var loadingMore = false
+    @State private var showLogin = false
     @Environment(AuthStore.self) private var auth
-    @Environment(AppSettings.self) private var settings
     @Environment(LibraryStore.self) private var library
     private var topPicks: TopPicksStore { TopPicksStore.shared }
 
     var body: some View {
-        Group {
-            if settings.offlineMode {
-                DownloadsView()
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        HStack {
-                            Spacer()
-                            AccountButton()
-                        }
-                        .padding(.horizontal, pageGutter)
-                        .padding(.bottom, 12)
-
-                        switch state {
-                        case .loading:
-                            FeedSkeleton()
-                        case .failed(let message):
-                            ErrorStateView(message: message) { Task { await load() } }
-                                .frame(minHeight: 400)
-                        case .loaded(let shelves):
-                            if !topPicks.picks.isEmpty {
-                                TopPicksShelf(picks: topPicks.picks)
-                            }
-                            if shelves.isEmpty || !auth.isSignedIn, let recent = recentShelf {
-                                FeedShelf(shelf: recent)
-                            }
-                            ForEach(shelves) { shelf in
-                                FeedShelf(shelf: shelf)
-                                    .onAppear {
-                                        if shelf.id == shelves.last?.id { Task { await loadMore() } }
-                                    }
-                            }
-                            if loadingMore { ProgressView().frame(maxWidth: .infinity).padding() }
-                        }
-                    }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Spacer()
+                    AccountButton()
                 }
-                .scrollIndicators(.hidden)
-                .refreshable { await load(force: true) }
+                .padding(.horizontal, pageGutter)
+                .padding(.bottom, 12)
+
+                if !auth.isSignedIn {
+                    SignInBanner { showLogin = true }
+                        .padding(.horizontal, pageGutter)
+                        .padding(.bottom, 18)
+                }
+
+                switch state {
+                case .loading:
+                    FeedSkeleton()
+                case .failed(let message):
+                    ErrorStateView(message: message) { Task { await load() } }
+                        .frame(minHeight: 400)
+                case .loaded(let shelves):
+                    if !topPicks.picks.isEmpty {
+                        TopPicksShelf(picks: topPicks.picks)
+                    }
+                    if shelves.isEmpty || !auth.isSignedIn, let recent = recentShelf {
+                        FeedShelf(shelf: recent)
+                    }
+                    ForEach(shelves) { shelf in
+                        FeedShelf(shelf: shelf)
+                            .onAppear {
+                                if shelf.id == shelves.last?.id { Task { await loadMore() } }
+                            }
+                    }
+                    if loadingMore { ProgressView().frame(maxWidth: .infinity).padding() }
+                }
             }
         }
+        .scrollIndicators(.hidden)
+        .refreshable { await load(force: true) }
         .background(Color.sonoraBackground)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: auth.isSignedIn) { await load() }
+        .sheet(isPresented: $showLogin) { LoginView() }
     }
 
     /// On-device history, for when there's no account feed to show it.

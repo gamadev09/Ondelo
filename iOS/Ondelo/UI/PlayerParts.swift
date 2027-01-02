@@ -217,10 +217,9 @@ struct VocalLevelBar: View {
     }
 }
 
-/// Sleep timer, speed and the equalizer, under the ⋯ menu.
+/// Sleep timer under the ⋯ menu (matching Android `SongActionsMenu`).
 struct PlayerExtrasMenu: View {
     @Environment(PlayerController.self) private var player
-    @Environment(NavigationModel.self) private var navigation
 
     var body: some View {
         Menu {
@@ -235,19 +234,6 @@ struct PlayerExtrasMenu: View {
             Label(player.sleepTimerEnd.map { "Sleep Timer · \(Int(max(0, $0.timeIntervalSinceNow) / 60) + 1) min" } ?? "Sleep Timer",
                   systemImage: "moon.zzz")
         }
-        Menu {
-            ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { speed in
-                Button {
-                    player.playbackSpeed = Float(speed)
-                } label: {
-                    if Float(speed) == player.playbackSpeed { Label("\(speed.formatted())×", systemImage: "checkmark") }
-                    else { Text("\(speed.formatted())×") }
-                }
-            }
-        } label: {
-            Label("Playback Speed · \(Double(player.playbackSpeed).formatted())×", systemImage: "gauge.with.dots.needle.33percent")
-        }
-        Button { navigation.open(.equalizer) } label: { Label("Equalizer", systemImage: "slider.vertical.3") }
     }
 }
 
@@ -356,8 +342,12 @@ struct QueuePanel: View {
 
     var body: some View {
         let upNext = Array(player.upNext)
-        let queued = upNext.filter { $0.tier != .autoplay }
+        let userItems = upNext.filter { $0.tier == .user }
+        let contextItems = upNext.filter { $0.tier == .context }
         let autoplay = upNext.filter { $0.tier == .autoplay }
+        let contextOffset = userItems.count
+        let autoplayOffset = userItems.count + contextItems.count
+
         List {
             HStack {
                 if titled {
@@ -372,8 +362,29 @@ struct QueuePanel: View {
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .plainRow()
-            ForEach(queued) { row($0) }
-                .onMove { player.moveUpNext(from: $0, to: $1) }
+
+            if !userItems.isEmpty {
+                Text("Next in queue")
+                    .font(.inter(14, .semibold))
+                    .foregroundStyle(.white.opacity(0.68))
+                    .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 6, trailing: 0))
+                    .plainRow()
+                ForEach(userItems) { row($0) }
+                    .onMove { player.moveUpNext(from: $0, to: $1) }
+            }
+
+            if !contextItems.isEmpty {
+                Text("Next from \(player.queueSource ?? "Queue")")
+                    .font(.inter(14, .semibold))
+                    .foregroundStyle(.white.opacity(0.68))
+                    .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 6, trailing: 0))
+                    .plainRow()
+                ForEach(contextItems) { row($0) }
+                    .onMove { source, destination in
+                        player.moveUpNext(from: IndexSet(source.map { $0 + contextOffset }), to: destination + contextOffset)
+                    }
+            }
+
             HStack(spacing: 14) {
                 Image(systemName: "infinity").font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(settings.autoplay ? .white : .white.opacity(0.4))
@@ -400,7 +411,7 @@ struct QueuePanel: View {
             .plainRow()
             ForEach(autoplay) { row($0) }
                 .onMove { source, destination in
-                    player.moveUpNext(from: IndexSet(source.map { $0 + queued.count }), to: destination + queued.count)
+                    player.moveUpNext(from: IndexSet(source.map { $0 + autoplayOffset }), to: destination + autoplayOffset)
                 }
         }
         .listStyle(.plain)
@@ -455,7 +466,7 @@ struct RepeatMenu: View {
     @Environment(AppSettings.self) private var settings
     private var box: CGFloat { size * 16 / 7 }
 
-    private var accent: Color { plain ? .primary : settings.accentFromArtwork ? player.palette.accent : Color(hex: 0xF4A37B) }
+    private var accent: Color { plain ? .primary : player.palette.accent }
 
     var body: some View {
         let active = player.repeatMode != .off || player.shuffleEnabled || settings.autoplay

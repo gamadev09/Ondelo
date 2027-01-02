@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.music.sonora.ios</string>
+		<string>group.com.music.gamadev09.ondelo</string>
 	</array>
 </dict>
 </plist>

@@ -6,7 +6,7 @@ import Foundation
 
 struct TogglePlaybackIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource = "Play or Pause"
-    static var description = IntentDescription("Plays or pauses Sonora.")
+    static var description = IntentDescription("Plays or pauses Ondelo.")
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET_EXTENSION
@@ -40,13 +40,13 @@ struct PreviousTrackIntent: AudioPlaybackIntent {
 
 struct PlaySongIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource = "Play Song"
-    static var description = IntentDescription("Searches and plays a song or artist on Sonora.")
+    static var description = IntentDescription("Searches and plays a song or artist on Ondelo.")
 
     @Parameter(title: "Song or Artist", requestValueDialog: "What would you like to listen to?")
     var query: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Play \(\.$query) on Sonora")
+        Summary("Play \(\.$query) on Ondelo")
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -57,7 +57,7 @@ struct PlaySongIntent: AudioPlaybackIntent {
             return nil
         }
         guard let first = songs.first else {
-            return .result(dialog: "I couldn't find \(query) on Sonora.")
+            return .result(dialog: "I couldn't find \(query) on Ondelo.")
         }
         await MainActor.run {
             PlayerController.shared.play(songs, startAt: 0, source: "Siri")
@@ -65,14 +65,14 @@ struct PlaySongIntent: AudioPlaybackIntent {
         await PlayerController.shared.waitUntilPlaying()
         return .result(dialog: "Playing \(first.title) by \(first.artist).")
         #else
-        return .result(dialog: "Opening Sonora.")
+        return .result(dialog: "Opening Ondelo.")
         #endif
     }
 }
 
 struct PlayLikedSongsIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource = "Play Liked Songs"
-    static var description = IntentDescription("Shuffles your liked songs on Sonora.")
+    static var description = IntentDescription("Shuffles your liked songs on Ondelo.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         #if !WIDGET_EXTENSION
@@ -84,9 +84,9 @@ struct PlayLikedSongsIntent: AudioPlaybackIntent {
             PlayerController.shared.play(liked, source: "Liked Songs", shuffle: true)
         }
         await PlayerController.shared.waitUntilPlaying()
-        return .result(dialog: "Shuffling your liked songs on Sonora.")
+        return .result(dialog: "Shuffling your liked songs on Ondelo.")
         #else
-        return .result(dialog: "Opening Sonora.")
+        return .result(dialog: "Opening Ondelo.")
         #endif
     }
 }
@@ -144,7 +144,7 @@ struct PlayByNameIntent: AudioPlaybackIntent {
     var target: PlayableEntity
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Play \(\.$target) on Sonora")
+        Summary("Play \(\.$target) on Ondelo")
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -157,14 +157,14 @@ struct PlayByNameIntent: AudioPlaybackIntent {
             songs = ((try? await MusicRepository.search(target.name, filter: .songs))?.results ?? []).compactMap {
                 if case .song(let song) = $0 { song } else { nil }
             }
-            if songs.isEmpty { return .result(dialog: "I couldn't find \(target.name) on Sonora.") }
+            if songs.isEmpty { return .result(dialog: "I couldn't find \(target.name) on Ondelo.") }
         }
         let found = songs
         await MainActor.run { PlayerController.shared.play(found, source: target.name) }
         await PlayerController.shared.waitUntilPlaying()
         return .result(dialog: "Playing \(target.name).")
         #else
-        return .result(dialog: "Opening Sonora.")
+        return .result(dialog: "Opening Ondelo.")
         #endif
     }
 }
@@ -180,10 +180,10 @@ struct LikeSongIntent: AppIntent {
             if !LibraryStore.shared.isLiked(song) { LibraryStore.shared.toggleLike(song) }
             return song.title
         }
-        guard let title else { return .result(dialog: "Nothing is playing on Sonora.") }
+        guard let title else { return .result(dialog: "Nothing is playing on Ondelo.") }
         return .result(dialog: "Added \(title) to your liked songs.")
         #else
-        return .result(dialog: "Opening Sonora.")
+        return .result(dialog: "Opening Ondelo.")
         #endif
     }
 }
@@ -195,11 +195,11 @@ struct WhatsPlayingIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         #if !WIDGET_EXTENSION
         guard let song = await MainActor.run(body: { PlayerController.shared.currentSong }) else {
-            return .result(dialog: "Nothing is playing on Sonora.")
+            return .result(dialog: "Nothing is playing on Ondelo.")
         }
         return .result(dialog: "This is \(song.title) by \(song.artist).")
         #else
-        return .result(dialog: "Opening Sonora.")
+        return .result(dialog: "Opening Ondelo.")
         #endif
     }
 }

@@ -7,7 +7,7 @@ import UIKit
 /// Exposes a 4-tab CPTabBarTemplate (Home, Library, Downloads, Now Playing)
 /// backed directly by PlayerController.shared and LibraryStore.shared.
 @MainActor
-final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
+final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplicationSceneDelegate {
     private var interfaceController: CPInterfaceController?
 
     func templateApplicationScene(
@@ -81,7 +81,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeDownloadsTemplate() -> CPListTemplate {
-        let offline = LibraryStore.shared.liked.filter { !$0.isYouTube }
+        let offline = DownloadManager.shared.downloaded
         let items = offline.enumerated().map { idx, song in
             makeSongItem(song, queue: offline, index: idx, source: "Downloads")
         }

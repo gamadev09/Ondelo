@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Android's equalizer: 7 bands (60 Hz – 14 kHz) with its presets, a
-/// pre-amp and left/right balance, applied live.
+/// Android's equalizer: 7 bands (60 Hz – 14 kHz) with its presets and
+/// left/right balance, applied live.
 struct EqualizerView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerController.self) private var player
@@ -44,9 +44,6 @@ struct EqualizerView: View {
                 Text("Bands (dB)")
             }
             Section {
-                LabeledContent("Pre-amp") {
-                    Slider(value: $settings.equalizerPreamp, in: -12...6, step: 0.5)
-                }
                 LabeledContent("Balance") {
                     Slider(value: $settings.balance, in: -1...1, step: 0.05)
                 }
@@ -56,13 +53,12 @@ struct EqualizerView: View {
                     settings.balance = 0
                 }
             } footer: {
-                Text("Turn the pre-amp down when boosting several bands to avoid clipping. Songs streamed as HLS (rare) play without the equalizer.")
+                Text("Songs streamed as HLS (rare) play without the equalizer.")
             }
         }
         .navigationTitle("Equalizer")
         .onChange(of: settings.equalizerBands) { _, _ in player.applyEqualizer() }
         .onChange(of: settings.equalizerEnabled) { _, _ in player.applyEqualizer() }
-        .onChange(of: settings.equalizerPreamp) { _, _ in player.applyEqualizer() }
         .onChange(of: settings.balance) { _, _ in player.applyEqualizer() }
     }
 }
@@ -77,7 +73,7 @@ struct VerticalSlider: View {
             let fraction = (value - range.lowerBound) / (range.upperBound - range.lowerBound)
             ZStack(alignment: .bottom) {
                 Capsule().fill(Color.secondary.opacity(0.25)).frame(width: 4)
-                Capsule().fill(Color.sonoraAccent).frame(width: 4, height: max(0, height * fraction))
+                Capsule().fill(Color.primary).frame(width: 4, height: max(0, height * fraction))
                 Circle().fill(.white).shadow(radius: 1.5).frame(width: 22, height: 22)
                     .offset(y: -(height - 22) * fraction)
             }
@@ -93,46 +89,5 @@ struct VerticalSlider: View {
                 value = min(max(value + (direction == .increment ? 1 : -1), range.lowerBound), range.upperBound)
             }
         }
-    }
-}
-
-/// Crossfade, AutoMix, Skip silence, higher quality and the cache: the
-/// transition and engine options.
-struct PlaybackEngineSection: View {
-    @Environment(AppSettings.self) private var settings
-    @Environment(PlayerController.self) private var player
-    @State private var cacheBytes = 0
-
-    var body: some View {
-        @Bindable var settings = settings
-        Section {
-            NavigationLink(value: Route.equalizer) {
-                LabeledContent("Equalizer", value: settings.equalizerEnabled
-                               ? (EqualizerPreset.matching(settings.equalizerBands)?.rawValue ?? "Custom") : "Off")
-            }
-            VStack(alignment: .leading) {
-                Text(settings.crossfadeSeconds == 0 ? "Crossfade: off (gapless)" : "Crossfade: \(Int(settings.crossfadeSeconds)) s")
-                Slider(value: $settings.crossfadeSeconds, in: 0...12, step: 1)
-            }
-            Toggle("AutoMix", isOn: $settings.autoMix)
-            Toggle("Skip silence", isOn: $settings.skipSilence)
-            Toggle("Prefer 320 kbps when available", isOn: $settings.preferHigherQuality)
-        } header: {
-            Text("Transitions & Sound")
-        } footer: {
-            Text("AutoMix blends the end of one song into the start of the next, skipping dead air and matching their beats when both are clear. 320 kbps copies come from JioSaavn when it has the exact same recording.")
-        }
-        Section {
-            Picker("Stream cache", selection: $settings.audioCacheLimitMB) {
-                ForEach([200, 500, 1000, 2000, 5000], id: \.self) { Text($0 >= 1000 ? "\($0 / 1000) GB" : "\($0) MB").tag($0) }
-            }
-            Button("Clear Stream Cache (\(ByteCountFormatter.string(fromByteCount: Int64(cacheBytes), countStyle: .file)))") {
-                player.clearStreamCache()
-                cacheBytes = player.streamCacheBytes
-            }
-        } footer: {
-            Text("Songs you stream are kept for instant replays and offline-safe skips, oldest dropped first.")
-        }
-        .onAppear { cacheBytes = player.streamCacheBytes }
     }
 }

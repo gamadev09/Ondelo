@@ -52,7 +52,7 @@ final class ListenTogether {
     var isInParty: Bool { code != nil }
     var isHost: Bool { members.first { $0.id == youId }?.isHost ?? false }
     var canControl: Bool { !hostOnlyControl || isHost }
-    var inviteLink: String? { code.map { "sonora://party/\($0)" } }
+    var inviteLink: String? { code.map { "ondelo://party/\($0)" } }
 
     private var token: String?
     private var socket: URLSessionWebSocketTask?

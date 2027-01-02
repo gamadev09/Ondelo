@@ -476,7 +476,7 @@ struct CollectionHeader: View {
                     Text(description)
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.68))
-                        .lineLimit(expanded ? nil : 3)
+                        .lineLimit(expanded ? nil : 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)

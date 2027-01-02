@@ -81,7 +81,7 @@ struct LyricsOptionsSheet: View {
                     }
                 }
                 Section("Text size") {
-                    Slider(value: $settings.lyricsTextSize, in: 22...44, step: 1)
+                    Slider(value: $settings.lyricsTextSize, in: 18...40, step: 1)
                 }
             }
             .navigationTitle("Lyrics")
@@ -207,7 +207,7 @@ private struct LyricLines: View {
                     if let note = player.lyricsOverlayNote {
                         Text(note).font(.caption).opacity(0.6)
                     } else if player.lyricsOverlayLoading {
-                        HStack(spacing: 6) { ProgressView().controlSize(.small).tint(.white); Text("Translatingâ€¦") }
+                        HStack(spacing: 6) { ProgressView().controlSize(.small).tint(.white); Text("Translating…") }
                             .font(.caption).opacity(0.6)
                     }
                     ForEach(lyrics.lines) { line in

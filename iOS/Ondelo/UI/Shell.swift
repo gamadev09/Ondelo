@@ -8,7 +8,7 @@ import SwiftUI
 /// can scroll clear of them.
 enum FloatingBars {
     static let tabBarHeight: CGFloat = 56
-    static let miniPlayerHeight: CGFloat = 58
+    static let miniPlayerHeight: CGFloat = 56
     static let gap: CGFloat = 8
     static let lift: CGFloat = 6
 
@@ -24,41 +24,59 @@ struct FloatingTabBar: View {
 
     private let tabs: [(AppTab, String, String)] = [
         (.home, "house.fill", "Home"),
-        (.explore, "square.grid.2x2.fill", "Explore"),
+        (.explore, "square.grid.2x2.fill", "New"),
         (.library, "square.stack.fill", "Library"),
         (.search, "magnifyingglass", "Search"),
     ]
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(tabs, id: \.0) { tab, icon, label in
-                let selected = selection == tab
-                Button {
-                    if selected { onReselect(tab) }
-                    withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { selection = tab }
-                } label: {
-                    Image(systemName: icon)
-                        .font(.system(size: 21, weight: .semibold))
-                        .scaleEffect(selected ? 1.08 : 1)
-                        .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.62))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: FloatingBars.tabBarHeight - 8)
-                        .background {
-                            if selected {
-                                Capsule().fill(Color.primary.opacity(0.16))
-                                    .matchedGeometryEffect(id: "tab", in: pill)
+        GeometryReader { geo in
+            HStack(spacing: 6) {
+                ForEach(tabs, id: \.0) { tab, icon, label in
+                    let selected = selection == tab
+                    Button {
+                        if selected { onReselect(tab) }
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { selection = tab }
+                    } label: {
+                        Image(systemName: icon)
+                            .font(.system(size: 21, weight: .semibold))
+                            .scaleEffect(selected ? 1.08 : 1)
+                            .foregroundStyle(selected ? Color.primary : Color.primary.opacity(0.62))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: FloatingBars.tabBarHeight - 8)
+                            .background {
+                                if selected {
+                                    Capsule().fill(Color.primary.opacity(0.16))
+                                        .matchedGeometryEffect(id: "tab", in: pill)
+                                }
+                            }
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(LocalizedStringKey(label)))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            .padding(4)
+            .glass(Capsule())
+            .gesture(
+                DragGesture(minimumDistance: 12)
+                    .onChanged { value in
+                        let width = geo.size.width - 8
+                        guard width > 0 else { return }
+                        let rel = min(max((value.location.x - 4) / width, 0), 0.9999)
+                        let idx = Int(rel * CGFloat(tabs.count))
+                        let target = tabs[idx].0
+                        if target != selection {
+                            withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
+                                selection = target
                             }
                         }
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(LocalizedStringKey(label)))
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
+                    }
+            )
+            .sensoryFeedback(.selection, trigger: selection)
         }
-        .padding(4)
-        .glass(Capsule())
-        .sensoryFeedback(.selection, trigger: selection)
+        .frame(height: FloatingBars.tabBarHeight)
     }
 }
 
@@ -69,9 +87,9 @@ struct MiniPlayer: View {
 
     var body: some View {
         if let song = player.currentSong {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 ArtworkView(url: song.artwork(120), localFile: song.offlineArtwork, cornerRadius: 8)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(song.title).type(.titleMedium).lineLimit(1)
                     Text(song.artist).type(.bodyMedium).foregroundStyle(Color.primary.opacity(0.6)).lineLimit(1)
@@ -82,37 +100,37 @@ struct MiniPlayer: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("Opens Now Playing")
                 .accessibilityAction { navigation.showNowPlaying = true }
-                Button { player.next() } label: {
-                    Image(systemName: "forward.fill").font(.system(size: 22))
-                        .frame(width: 44, height: 44)
-                }
-                .disabled(!player.hasNext)
-                .accessibilityLabel("Next")
-                Button { player.togglePlayPause() } label: {
-                    Group {
-                        if player.isBuffering && !player.isPlaying {
-                            ProgressView()
-                        } else {
-                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.system(size: 24))
-                                .contentTransition(.symbolEffect(.replace))
-                        }
+                HStack(spacing: 8) {
+                    Button { player.next() } label: {
+                        Image(systemName: "forward.fill").font(.system(size: 20))
+                            .frame(width: 40, height: 40)
                     }
-                    .frame(width: 44, height: 44)
+                    .disabled(!player.hasNext)
+                    .accessibilityLabel("Next")
+                    Button { player.togglePlayPause() } label: {
+                        Group {
+                            if player.isBuffering && !player.isPlaying {
+                                ProgressView()
+                            } else {
+                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.system(size: 24))
+                                    .contentTransition(.symbolEffect(.replace))
+                            }
+                        }
+                        .frame(width: 40, height: 40)
+                    }
+                    .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
                 }
-                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
             }
             .buttonStyle(.plain)
             .foregroundStyle(.primary)
-            .padding(.leading, 7)
-            .padding(.trailing, 8)
+            .padding(.horizontal, 10)
             .frame(height: FloatingBars.miniPlayerHeight)
             .background(alignment: .leading) {
-                // How far through the song, as a lighter wash of the artwork's colour.
+                // How far through the song, as a neutral wash (matching Android MiniPlayer).
                 GeometryReader { geo in
                     Rectangle()
-                        .fill(player.palette.backdrop.first ?? .white)
-                        .opacity(0.35)
+                        .fill(Color.primary.opacity(player.isBuffering && !player.isPlaying ? 0.08 : 0.14))
                         .frame(width: player.duration > 0 ? geo.size.width * min(1, player.currentTime / player.duration) : 0)
                         .animation(.linear(duration: 0.25), value: player.currentTime)
                 }
@@ -141,7 +159,7 @@ struct FloatingBarsOverlay: View {
         VStack(spacing: FloatingBars.gap) {
             if player.currentSong != nil {
                 MiniPlayer()
-                    .padding(.horizontal, pageGutter)
+                    .padding(.horizontal, 19)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             FloatingTabBar(selection: $navigation.tab) { tab in

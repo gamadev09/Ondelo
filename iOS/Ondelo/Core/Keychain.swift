@@ -2,9 +2,9 @@ import Foundation
 import Security
 
 /// Small secrets (passwords, tokens) for integrations, in the Keychain
-/// under the service `com.music.sonora.secrets`.
+/// under the service `com.music.gamadev09.ondelo.secrets`.
 enum Keychain {
-    private static let service = "com.music.sonora.secrets"
+    private static let service = "com.music.gamadev09.ondelo.secrets"
 
     private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,

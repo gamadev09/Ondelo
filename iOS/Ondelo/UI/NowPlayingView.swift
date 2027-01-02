@@ -107,6 +107,7 @@ private struct SleeveView: View {
     var motionVideo: URL? = nil
     var onOpenLyrics: () -> Void
     @Environment(PlayerController.self) private var player
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         VStack(spacing: 0) {
@@ -118,7 +119,7 @@ private struct SleeveView: View {
                         localFile: player.currentSong?.offlineArtwork,
                         cornerRadius: 0
                     )
-                    if let motionVideo {
+                    if settings.animatedCanvas, let motionVideo {
                         FullScreenArtworkVideo(url: motionVideo, isPlaying: player.isPlaying)
                     }
                 }
@@ -150,8 +151,15 @@ private struct SleeveView: View {
                 VStack(spacing: 2) {
                     Text(song.title).font(.inter(18, .bold)).lineLimit(1)
                     Text(song.artist).font(.inter(15, .medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                    if settings.showNerdStats, let detail = player.audioFormat?.detail, !detail.isEmpty {
+                        Text(detail)
+                            .font(.inter(11, .medium).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.58))
+                            .lineLimit(1)
+                            .padding(.top, 2)
+                    }
                 }
-                .frame(height: 60)
+                .frame(minHeight: 60)
                 .padding(.top, -10)
                 .contextMenu { SongMenuItems(song: song) }
             }
@@ -255,14 +263,14 @@ private struct GlassActionRow: View {
         if let song = player.currentSong {
             HStack(spacing: 16) {
                 Button { library.toggleLike(song) } label: {
-                    Image(systemName: library.isLiked(song) ? "star.fill" : "star")
+                    Image(systemName: library.isLiked(song) ? "checkmark" : "plus")
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(.white.opacity(library.isLiked(song) ? 1 : 0.88))
                         .contentTransition(.symbolEffect(.replace))
                         .frame(width: 44, height: 44)
                 }
                 .sensoryFeedback(.impact, trigger: library.isLiked(song))
-                .accessibilityLabel("Like")
+                .accessibilityLabel(library.isLiked(song) ? "Liked" : "Like")
                 .accessibilityAddTraits(library.isLiked(song) ? .isSelected : [])
                 Menu {
                     SongMenuItems(song: song)

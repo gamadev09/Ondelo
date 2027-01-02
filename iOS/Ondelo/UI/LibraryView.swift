@@ -1,103 +1,95 @@
 import SwiftUI
 
+/// Library, laid out as Android's (`LibraryScreen.kt` + `LibraryPhoneParts.kt`):
+/// black scroll view, floating glass History + Account controls, monochrome
+/// device folder link rows, and horizontal 5-card shelves with "Show all" grids.
 struct LibraryView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(DownloadManager.self) private var downloads
     @Environment(AuthStore.self) private var auth
     @State private var newPlaylistName = ""
     @State private var showNewPlaylist = false
+    @State private var showLogin = false
+    @State private var remotePlaylists: [ShelfItem] = []
+    @State private var albums: [ShelfItem] = []
+    @State private var artists: [ShelfItem] = []
+    @State private var subscriptions: [ShelfItem] = []
 
     var body: some View {
-        List {
-            Section {
-                NavigationLink(value: Route.liked) {
-                    row("Liked Songs", icon: "heart.fill", count: library.liked.count)
-                }
-                NavigationLink(value: Route.downloads) {
-                    row("Downloads", icon: "arrow.down.circle.fill", count: downloads.downloaded.count)
-                }
-                NavigationLink(value: Route.history) {
-                    row("History", icon: "clock.fill", count: nil)
-                }
-                NavigationLink(value: Route.replay) {
-                    row("Replay", icon: "chart.bar.fill", count: nil)
-                }
-                NavigationLink(value: Route.sources) {
-                    row("On This \(DeviceName.short) & Sources", icon: "externaldrive.fill", count: LocalLibrary.shared.songs.isEmpty ? nil : LocalLibrary.shared.songs.count)
-                }
-            }
-
-            if auth.isSignedIn {
-                Section("YouTube Music") {
-                    NavigationLink(value: Route.mixes) {
-                        row("Your Mixes", icon: "sparkles", count: nil)
-                    }
-                    NavigationLink(value: Route.browse(BrowseItem(browseId: "VLLM", title: "Your Likes", subtitle: "",
-                                                                  type: .playlist))) {
-                        row("Your Likes", icon: "hand.thumbsup.fill", count: nil)
-                    }
-                    NavigationLink(value: Route.browse(BrowseItem(browseId: "FEmusic_liked_videos", title: "Songs",
-                                                                  subtitle: "", type: .playlist))) {
-                        row("Songs", icon: "music.note", count: nil)
-                    }
-                    ForEach(AccountLibraryKind.allCases) { kind in
-                        NavigationLink(value: Route.accountLibrary(kind)) {
-                            row(kind.rawValue, icon: icon(for: kind), count: nil)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                // Top bar: History glass disc + Account glass disc (no gear icon).
+                HStack(spacing: 10) {
+                    Spacer()
+                    NavigationLink(value: Route.history) {
+                        TopGlassButton {
+                            Image(systemName: "clock")
+                                .font(.system(size: 18, weight: .semibold))
                         }
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("History")
+                    AccountButton()
                 }
-            }
+                .padding(.horizontal, pageGutter)
+                .padding(.bottom, 8)
 
-            if !library.saved.isEmpty {
-                Section("Saved") {
-                    ForEach(library.saved) { page in
-                        NavigationLink(value: Route.browse(page.item)) {
-                            HStack(spacing: 12) {
-                                ArtworkView(url: Artwork.url(page.thumbnailUrl, size: 120), circle: page.kind == "artist")
-                                    .frame(width: 48, height: 48)
-                                VStack(alignment: .leading) {
-                                    Text(page.title).lineLimit(1)
-                                    Text(page.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                            }
-                        }
+                Text("Library")
+                    .type(.displayLarge)
+                    .padding(.horizontal, pageGutter)
+                    .padding(.vertical, 8)
+
+                // Device folder links (matching Android libraryLinks).
+                VStack(spacing: 0) {
+                    NavigationLink(value: Route.downloads) {
+                        libraryLinkRow("Downloads", icon: "arrow.down.circle")
                     }
-                    .onDelete { offsets in offsets.map { library.saved[$0] }.forEach { library.toggleSaved($0) } }
-                }
-            }
-
-            Section {
-                Button { showNewPlaylist = true } label: {
-                    Label("New Playlist", systemImage: "plus")
-                }
-                ForEach(library.playlists) { playlist in
-                    NavigationLink(value: Route.localPlaylist(playlist.id)) {
-                        HStack(spacing: 12) {
-                            ArtworkView(url: playlist.songs.first?.artwork(120))
-                                .frame(width: 48, height: 48)
-                            VStack(alignment: .leading) {
-                                Text(playlist.name)
-                                Text("\(playlist.songs.count) songs").font(.subheadline).foregroundStyle(.secondary)
-                            }
+                    .buttonStyle(.plain)
+                    libraryDivider
+                    NavigationLink(value: Route.sources) {
+                        libraryLinkRow("Local Music", icon: "folder")
+                    }
+                    .buttonStyle(.plain)
+                    if !WebDAV.savedURL.isEmpty {
+                        libraryDivider
+                        NavigationLink(value: Route.webdav(path: "", name: "WebDAV")) {
+                            libraryLinkRow("WebDAV", icon: "icloud")
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .onDelete { offsets in
-                    offsets.map { library.playlists[$0].id }.forEach(library.deletePlaylist)
+                .padding(.bottom, 18)
+
+                // On Device shelf (when saved items or downloads exist).
+                if !library.saved.isEmpty || !downloads.downloaded.isEmpty {
+                    onDeviceShelf
                 }
-            } header: {
-                Text("Playlists")
+
+                // Playlists shelf (local + YouTube Music, capped at 5 + New playlist card).
+                playlistsShelf
+
+                if auth.isSignedIn {
+                    if !albums.isEmpty {
+                        libraryShelf(title: "Albums", items: albums, showAll: .accountLibrary(.albums))
+                    }
+                    if !artists.isEmpty {
+                        libraryShelf(title: "Artists", items: artists, showAll: .accountLibrary(.artists))
+                    }
+                    if !subscriptions.isEmpty {
+                        libraryShelf(title: "Subscriptions", items: subscriptions, showAll: .accountLibrary(.subscriptions))
+                    }
+                } else {
+                    signInPrompt
+                }
             }
+            .padding(.bottom, 24)
         }
-        .navigationTitle("Library")
-        #if os(iOS)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: Route.settings) { Image(systemName: "gearshape") }
-                    .accessibilityLabel("Settings")
-            }
-        }
-        #endif
+        .scrollIndicators(.hidden)
+        .background(Color.sonoraBackground)
+        .toolbar(.hidden, for: .navigationBar)
+        .task(id: auth.isSignedIn) { await loadAccountShelves() }
+        .refreshable { await loadAccountShelves() }
+        .sheet(isPresented: $showLogin) { LoginView() }
         .alert("New Playlist", isPresented: $showNewPlaylist) {
             TextField("Name", text: $newPlaylistName)
             Button("Cancel", role: .cancel) { newPlaylistName = "" }
@@ -109,24 +101,214 @@ struct LibraryView: View {
         }
     }
 
-    private func row(_ title: String, icon: String, count: Int?) -> some View {
-        HStack {
+    private func libraryLinkRow(_ title: String, icon: String) -> some View {
+        HStack(spacing: 16) {
             Image(systemName: icon)
-                .foregroundStyle(Color.sonoraAccent)
-                .frame(width: 28)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(.primary)
+                .frame(width: 24, height: 24)
             Text(title)
-            Spacer()
-            if let count { Text("\(count)").foregroundStyle(.secondary) }
+                .type(.bodyLarge)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.sonoraSecondary)
         }
+        .padding(.horizontal, pageGutter)
+        .frame(minHeight: 54)
+        .contentShape(Rectangle())
     }
 
-    private func icon(for kind: AccountLibraryKind) -> String {
-        switch kind {
-        case .playlists: return "music.note.list"
-        case .albums: return "square.stack.fill"
-        case .artists: return "music.mic"
-        case .subscriptions: return "person.2.fill"
+    private var libraryDivider: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.08))
+            .frame(height: 0.5)
+            .padding(.leading, pageGutter + 40)
+    }
+
+    private var onDeviceShelf: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: "On Device")
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    if !downloads.downloaded.isEmpty {
+                        NavigationLink(value: Route.downloads) {
+                            librarySquareCard(
+                                title: "Downloads",
+                                subtitle: "\(downloads.downloaded.count) songs",
+                                url: downloads.downloaded.first?.artwork(360)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if !library.liked.isEmpty {
+                        NavigationLink(value: Route.liked) {
+                            librarySquareCard(
+                                title: "Liked Songs",
+                                subtitle: "\(library.liked.count) songs",
+                                url: library.liked.first?.artwork(360)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    ForEach(library.saved.prefix(3)) { page in
+                        NavigationLink(value: Route.browse(page.item)) {
+                            librarySquareCard(
+                                title: page.title,
+                                subtitle: page.subtitle,
+                                url: Artwork.url(page.thumbnailUrl, size: 360),
+                                circle: page.kind == "artist"
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, pageGutter)
+            }
+            .scrollIndicators(.hidden)
         }
+        .padding(.bottom, 24)
+    }
+
+    private var playlistsShelf: some View {
+        let localCards = Array(library.playlists.prefix(5))
+        let remaining = max(0, 5 - localCards.count)
+        let ytCards = Array(remotePlaylists.prefix(remaining))
+
+        return VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                title: "Playlists",
+                showAll: auth.isSignedIn ? .accountLibrary(.playlists) : nil
+            )
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    if localCards.isEmpty && ytCards.isEmpty {
+                        newPlaylistCard
+                    }
+                    ForEach(localCards) { playlist in
+                        NavigationLink(value: Route.localPlaylist(playlist.id)) {
+                            librarySquareCard(
+                                title: playlist.name,
+                                subtitle: "\(playlist.songs.count) songs",
+                                url: playlist.songs.first?.artwork(360)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    ForEach(ytCards) { item in
+                        ShelfCard(item: item, size: 150)
+                    }
+                    if !(localCards.isEmpty && ytCards.isEmpty) {
+                        newPlaylistCard
+                    }
+                }
+                .padding(.horizontal, pageGutter)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.bottom, 24)
+    }
+
+    private var newPlaylistCard: some View {
+        Button { showNewPlaylist = true } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.sonoraSurfaceVariant)
+                    .frame(width: 150, height: 150)
+                    .overlay {
+                        Image(systemName: "plus")
+                            .font(.system(size: 32, weight: .medium))
+                            .foregroundStyle(.primary)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(.primary.opacity(0.08))
+                    }
+                Text("New playlist")
+                    .type(.titleMedium)
+                    .lineLimit(1)
+                    .padding(.top, 10)
+            }
+            .frame(width: 150)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func libraryShelf(title: String, items: [ShelfItem], showAll: Route) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: title, showAll: items.count > 5 ? showAll : nil)
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(items.prefix(5)) { item in
+                        ShelfCard(item: item, size: 150)
+                    }
+                }
+                .padding(.horizontal, pageGutter)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.bottom, 24)
+    }
+
+    private func librarySquareCard(title: String, subtitle: String, url: URL?, circle: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ArtworkView(url: url, cornerRadius: circle ? 75 : 12, circle: circle)
+                .frame(width: 150, height: 150)
+                .overlay {
+                    if !circle {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(.primary.opacity(0.08))
+                    }
+                }
+            Text(title).type(.titleMedium).lineLimit(1).padding(.top, 10)
+            Text(subtitle).type(.bodyMedium).foregroundStyle(Color.sonoraSecondary).lineLimit(1)
+        }
+        .frame(width: 150)
+        .contentShape(Rectangle())
+    }
+
+    private var signInPrompt: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Sign in to YouTube Music")
+                .type(.titleMedium)
+            Text("Sync your playlists, albums, artists and subscriptions across devices.")
+                .type(.bodyMedium)
+                .foregroundStyle(Color.sonoraSecondary)
+            Button { showLogin = true } label: {
+                Text("Sign in")
+                    .font(.inter(14, .semibold))
+                    .foregroundStyle(Color.onSonoraAccent)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 9)
+                    .background(Color.sonoraAccent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.sonoraSurfaceVariant, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, pageGutter)
+        .padding(.top, 8)
+    }
+
+    private func loadAccountShelves() async {
+        guard auth.isSignedIn else {
+            remotePlaylists = []
+            albums = []
+            artists = []
+            subscriptions = []
+            return
+        }
+        async let p = MusicRepository.libraryPlaylists()
+        async let a = MusicRepository.libraryAlbums()
+        async let r = MusicRepository.libraryArtists()
+        async let s = MusicRepository.librarySubscriptions()
+        remotePlaylists = (try? await p) ?? []
+        albums = (try? await a) ?? []
+        artists = (try? await r) ?? []
+        subscriptions = (try? await s) ?? []
     }
 }
 
@@ -153,17 +335,21 @@ struct SongListPage: View {
                 .buttonStyle(.bordered)
                 .controlSize(.large)
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
 
                 ForEach(Array(songs.enumerated()), id: \.element.videoId) { index, song in
                     SongRow(song: song, onRemove: onDelete.map { delete in { delete(IndexSet(integer: index)) } }) {
                         player.play(songs, startAt: index, source: title)
                     }
+                    .listRowBackground(Color.clear)
                 }
                 .onDelete(perform: onDelete)
                 .onMove(perform: onMove)
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.sonoraBackground)
         .emptyState(songs.isEmpty) { ContentUnavailableView(emptyText, systemImage: "music.note") }
         .navigationTitle(title)
     }
@@ -236,6 +422,7 @@ struct DownloadsView: View {
                                     .buttonStyle(.borderless)
                             }
                         }
+                        .listRowBackground(Color.clear)
                         .swipeActions {
                             if let song { Button("Cancel", role: .destructive) { downloads.cancel(song) } }
                         }
@@ -245,6 +432,7 @@ struct DownloadsView: View {
             Section {
                 ForEach(Array(downloads.downloaded.enumerated()), id: \.element.videoId) { index, song in
                     SongRow(song: song) { player.play(downloads.downloaded, startAt: index, source: "Downloads") }
+                        .listRowBackground(Color.clear)
                 }
                 .onDelete { offsets in offsets.map { downloads.downloaded[$0] }.forEach(downloads.delete) }
             } header: {
@@ -258,6 +446,8 @@ struct DownloadsView: View {
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.sonoraBackground)
         .emptyState(downloads.downloaded.isEmpty && downloads.active.isEmpty) {
             ContentUnavailableView("No downloads", systemImage: "arrow.down.circle",
                                    description: Text("Download songs to listen offline."))
@@ -282,12 +472,36 @@ struct HistoryView: View {
 
     var body: some View {
         List {
+            // Replay card matching Android HistoryScreen.kt.
+            NavigationLink(value: Route.replay) {
+                HStack(spacing: 14) {
+                    Image(systemName: "chart.bar.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Replay").type(.titleMedium).foregroundStyle(.primary)
+                        Text("Your top songs, artists and habits").type(.bodySmall).foregroundStyle(Color.sonoraSecondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.sonoraSecondary)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .background(Color.sonoraSurfaceVariant, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+
             if auth.isSignedIn {
                 Picker("Source", selection: $source) {
                     ForEach(Source.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             }
             if source == .device || !auth.isSignedIn {
                 deviceHistory
@@ -296,6 +510,8 @@ struct HistoryView: View {
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.sonoraBackground)
         .emptyState(nothingPlayed) {
             ContentUnavailableView(source == .account && auth.isSignedIn ? "No history on your account" : "No history yet", systemImage: "clock")
         }
@@ -326,6 +542,7 @@ struct HistoryView: View {
             Section(day.formatted(.relative(presentation: .named, unitsStyle: .wide)).capitalized) {
                 ForEach(grouped[day] ?? []) { entry in
                     SongRow(song: entry.song, onRemove: { library.removeHistory(entry) }) { player.startRadio(entry.song) }
+                        .listRowBackground(Color.clear)
                         .swipeActions { Button("Remove", role: .destructive) { library.removeHistory(entry) } }
                 }
             }
@@ -336,9 +553,9 @@ struct HistoryView: View {
     private var accountHistory: some View {
         switch remote {
         case .loading:
-            ProgressView().frame(maxWidth: .infinity)
+            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
         case .failed(let message):
-            ErrorStateView(message: message) { Task { await loadRemote() } }
+            ErrorStateView(message: message) { Task { await loadRemote() } }.listRowBackground(Color.clear)
         case .loaded(let sections):
             ForEach(sections) { section in
                 Section(section.title) {
@@ -346,11 +563,12 @@ struct HistoryView: View {
                         SongRow(song: song, onRemove: song.feedbackToken.map { token in { Task { await removeRemote(song, token: token) } } }) {
                             player.startRadio(song)
                         }
-                            .swipeActions {
-                                if let token = song.feedbackToken {
-                                    Button("Remove", role: .destructive) { Task { await removeRemote(song, token: token) } }
-                                }
+                        .listRowBackground(Color.clear)
+                        .swipeActions {
+                            if let token = song.feedbackToken {
+                                Button("Remove", role: .destructive) { Task { await removeRemote(song, token: token) } }
                             }
+                        }
                     }
                 }
             }
@@ -397,6 +615,7 @@ struct MixesView: View {
                 }
             }
         }
+        .background(Color.sonoraBackground)
         .navigationTitle("Your Mixes")
         .task { await load() }
         .refreshable { await load() }
@@ -408,9 +627,25 @@ struct MixesView: View {
     }
 }
 
+enum LibrarySort: String, CaseIterable, Identifiable {
+    case `default` = "Default"
+    case titleAsc = "Title (A–Z)"
+    case titleDesc = "Title (Z–A)"
+    var id: String { rawValue }
+}
+
 struct AccountLibraryView: View {
     var kind: AccountLibraryKind
     @State private var state: LoadState<[ShelfItem]> = .loading
+    @State private var sort: LibrarySort = .default
+
+    private func sorted(_ items: [ShelfItem]) -> [ShelfItem] {
+        switch sort {
+        case .default: return items
+        case .titleAsc: return items.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        case .titleDesc: return items.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedDescending }
+        }
+    }
 
     var body: some View {
         Group {
@@ -419,14 +654,27 @@ struct AccountLibraryView: View {
             case .failed(let message): ErrorStateView(message: message) { Task { await load() } }
             case .loaded(let items):
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 18) {
-                        ForEach(items) { ShelfCard(item: $0, size: nil) }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 20) {
+                        ForEach(sorted(items)) { ShelfCard(item: $0, size: nil) }
                     }
-                    .padding()
+                    .padding(pageGutter)
                 }
             }
         }
+        .background(Color.sonoraBackground)
         .navigationTitle(kind.rawValue)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort", selection: $sort) {
+                        ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                }
+                .accessibilityLabel("Sort")
+            }
+        }
         .task { await load() }
     }
 

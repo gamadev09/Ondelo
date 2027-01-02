@@ -29,9 +29,6 @@ struct SongInfoSheet: View {
                     if let album = song.albumName { LabeledContent("Album", value: album) }
                     if let duration = song.durationText { LabeledContent("Duration", value: duration) }
                     LabeledContent("Type", value: song.isVideo ? "Music video" : "Song")
-                    LabeledContent("Video ID") {
-                        Text(song.videoId).font(.body.monospaced()).textSelection(.enabled)
-                    }
                     LabeledContent("Liked", value: library.isLiked(song) ? "Yes" : "No")
                 }
                 if let file = downloads.fileURL(for: song) {
@@ -41,21 +38,19 @@ struct SongInfoSheet: View {
                         LabeledContent("Format", value: "AAC in M4A")
                     }
                 }
-                if player.currentSong?.videoId == song.videoId, let format = player.audioFormat {
-                    Section("Now playing") {
-                        LabeledContent("Quality", value: format.badge ?? "Standard")
-                        LabeledContent("Format", value: format.detail)
-                    }
-                }
-                if player.currentSong?.videoId == song.videoId, let stream = player.stream {
-                    Section("Now streaming") {
-                        LabeledContent("Client", value: stream.client)
-                        if let mime = stream.mimeType { LabeledContent("Format", value: mime) }
-                        if let bitrate = stream.bitrate { LabeledContent("Bitrate", value: "\(bitrate / 1000) kbps") }
-                        if let loudness = stream.loudnessDb {
+                if player.currentSong?.videoId == song.videoId,
+                   player.audioFormat != nil || player.stream?.bitrate != nil || player.stream?.loudnessDb != nil {
+                    Section("Audio quality") {
+                        if let format = player.audioFormat {
+                            LabeledContent("Quality", value: format.badge ?? "Standard")
+                            LabeledContent("Format", value: format.detail)
+                        }
+                        if let bitrate = player.stream?.bitrate {
+                            LabeledContent("Bitrate", value: "\(bitrate / 1000) kbps")
+                        }
+                        if let loudness = player.stream?.loudnessDb {
                             LabeledContent("Loudness", value: String(format: "%+.1f dB", loudness))
                         }
-                        LabeledContent("URL expires", value: stream.expiresAt.formatted(date: .omitted, time: .shortened))
                     }
                 }
                 Section {

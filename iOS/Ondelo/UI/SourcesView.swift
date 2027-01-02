@@ -1,87 +1,66 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Music from outside YouTube Music: files on this iPhone, a WebDAV share,
-/// JioSaavn and addon servers.
+/// Music stored on this iPhone (Android `LocalFolder` / Local Music).
 struct SourcesView: View {
     @Environment(PlayerController.self) private var player
     @State private var importing = false
-    @State private var webdavURL = WebDAV.savedURL
-    @State private var webdavUser = WebDAV.savedUsername
-    @State private var webdavPassword = ""
-    @State private var query = ""
-    @State private var results: [Song] = []
-    @State private var searching = false
     private var local: LocalLibrary { LocalLibrary.shared }
 
     var body: some View {
         List {
-            #if os(macOS)
-            WatchedFoldersSection()
-            #endif
-            Section {
-                Button { importing = true } label: { Label("Import Audio Files…", systemImage: "square.and.arrow.down") }
-                if !local.songs.isEmpty {
-                    Button { player.play(local.songs, source: "On This \(DeviceName.short)") } label: {
-                        Label("Play All (\(local.songs.count))", systemImage: "play.fill")
+            if !local.songs.isEmpty {
+                HStack(spacing: 12) {
+                    Button { player.play(local.songs, source: "Local Music") } label: {
+                        Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    }
+                    Button { player.play(local.songs, source: "Local Music", shuffle: true) } label: {
+                        Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity)
                     }
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+
                 ForEach(local.songs) { song in
-                    SongRow(song: song, onRemove: local.isLinked(song) ? nil : { local.remove(song) }) { player.play(local.songs, startAt: local.songs.firstIndex(of: song) ?? 0, source: "On This \(DeviceName.short)") }
-                        .swipeActions {
-                            if !local.isLinked(song) { Button("Delete", role: .destructive) { local.remove(song) } }
-                        }
+                    SongRow(song: song, onRemove: local.isLinked(song) ? nil : { local.remove(song) }) {
+                        player.play(local.songs, startAt: local.songs.firstIndex(of: song) ?? 0, source: "Local Music")
+                    }
+                    .listRowBackground(Color.clear)
+                    .swipeActions {
+                        if !local.isLinked(song) { Button("Delete", role: .destructive) { local.remove(song) } }
+                    }
                 }
-            } header: {
-                Text("On This \(DeviceName.short)")
-            } footer: {
-                Text("MP3, AAC/M4A, ALAC, FLAC, WAV and AIFF. \(DeviceName.filesHint)")
-            }
-
-            Section {
-                TextField("https://cloud.example.com/remote.php/dav/files/me/Music", text: $webdavURL)
-                    .textInputAutocapitalization(.never).keyboardType(.URL).autocorrectionDisabled()
-                TextField("Username", text: $webdavUser)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                SecureField("Password (kept in the Keychain)", text: $webdavPassword)
-                Button("Save") {
-                    WebDAV.configure(url: webdavURL, username: webdavUser, password: webdavPassword)
-                    webdavPassword = ""
-                }
-                .disabled(webdavURL.isEmpty)
-                if !WebDAV.savedURL.isEmpty {
-                    NavigationLink(value: Route.webdav(path: "", name: "WebDAV")) { Label("Browse", systemImage: "folder") }
-                }
-            } header: {
-                Text("WebDAV")
-            }
-
-            Section {
-                HStack {
-                    TextField("Search JioSaavn", text: $query)
-                        .onSubmit { search() }
-                    if searching { ProgressView() }
-                }
-                ForEach(results) { song in
-                    SongRow(song: song) { player.play(results, startAt: results.firstIndex(of: song) ?? 0, source: "Search") }
-                }
-            } header: {
-                Text("Search Other Catalogues")
             }
         }
-        .navigationTitle("Sources")
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.sonoraBackground)
+        .emptyState(local.songs.isEmpty) {
+            ContentUnavailableView {
+                Label("No local music", systemImage: "folder")
+            } description: {
+                Text("Import MP3, AAC/M4A, ALAC, FLAC, WAV or AIFF files.")
+            } actions: {
+                Button("Import Audio Files…") { importing = true }
+                    .font(.inter(14, .semibold))
+                    .foregroundStyle(Color.onSonoraAccent)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                    .background(Color.sonoraAccent, in: Capsule())
+                    .buttonStyle(.plain)
+            }
+        }
+        .navigationTitle("Local Music")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { importing = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Import Audio Files")
+            }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { Task { await local.importFiles(urls) } }
-        }
-    }
-
-    private func search() {
-        let text = query.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return }
-        searching = true
-        Task {
-            results = await JioSaavn.search(text)
-            searching = false
         }
     }
 }
@@ -100,15 +79,17 @@ struct WebDAVFolderView: View {
 
     var body: some View {
         List {
-            if let error { Text(error).foregroundStyle(.red) }
+            if let error { Text(error).foregroundStyle(.red).listRowBackground(Color.clear) }
             if !songs.isEmpty {
                 Button { player.play(songs, source: name) } label: { Label("Play Folder", systemImage: "play.fill") }
+                    .listRowBackground(Color.clear)
             }
             ForEach(entries) { entry in
                 if entry.isFolder {
                     NavigationLink(value: Route.webdav(path: entry.path, name: entry.name)) {
                         Label(entry.name, systemImage: "folder")
                     }
+                    .listRowBackground(Color.clear)
                 } else {
                     Button {
                         let all = songs
@@ -124,9 +105,13 @@ struct WebDAVFolderView: View {
                         }
                     }
                     .foregroundStyle(.primary)
+                    .listRowBackground(Color.clear)
                 }
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.sonoraBackground)
         .overlay { if loading { ProgressView() } }
         .navigationTitle(name)
         .task {

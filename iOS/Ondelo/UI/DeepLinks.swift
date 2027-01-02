@@ -1,15 +1,14 @@
 import Foundation
 
-/// Opens `sonora://` links and YouTube Music URLs inside the app — the iOS
+/// Opens `ondelo://` links and YouTube Music URLs inside the app — the iOS
 /// side of Android's `PlayerDeepLink` / `MusicLink`.
 ///
-/// - `sonora://play/<videoId>` · `music.youtube.com/watch?v=<id>`
-/// - `sonora://playlist/<id>` · `music.youtube.com/playlist?list=<id>`
-/// - `sonora://browse/<browseId>` · `music.youtube.com/browse/<id>` · `/channel/<id>`
-/// - `sonora://search?q=<text>`
-/// - `sonora://tab/<home|explore|library|search>`, `sonora://settings`, `sonora://nowplaying`
-/// - `sonora://party/<code>` (Listen Together invite), `sonora://replay`,
-///   `sonora://equalizer`, `sonora://sources`, `sonora://integrations`
+/// - `ondelo://play/<videoId>` · `music.youtube.com/watch?v=<id>`
+/// - `ondelo://playlist/<id>` · `music.youtube.com/playlist?list=<id>`
+/// - `ondelo://browse/<browseId>` · `music.youtube.com/browse/<id>` · `/channel/<id>`
+/// - `ondelo://search?q=<text>`
+/// - `ondelo://tab/<home|explore|library|search>`, `ondelo://settings`, `ondelo://nowplaying`
+/// - `ondelo://replay`, `ondelo://equalizer`, `ondelo://sources`
 @MainActor
 enum DeepLinks {
     static func handle(_ url: URL, navigation: NavigationModel, player: PlayerController) {
@@ -17,7 +16,7 @@ enum DeepLinks {
         func query(_ name: String) -> String? { components?.queryItems?.first { $0.name == name }?.value }
         let parts = url.pathComponents.filter { $0 != "/" }
 
-        // sonora://<host>/<rest>, or https://music.youtube.com/<host>/<rest>
+        // ondelo://<host>/<rest>, or https://music.youtube.com/<host>/<rest>
         let isWeb = url.scheme == "https" || url.scheme == "http"
         let head = isWeb ? parts.first ?? "" : url.host ?? ""
         let rest = isWeb ? Array(parts.dropFirst()) : parts
@@ -54,21 +53,12 @@ enum DeepLinks {
             }
         case "settings":
             navigation.open(.settings)
-        case "party", "invite":
-            if let code = rest.first {
-                navigation.open(.listenTogether)
-                Task { await ListenTogether.shared.join(code) }
-            } else {
-                navigation.open(.listenTogether)
-            }
         case "replay":
             navigation.open(.replay)
         case "equalizer":
             navigation.open(.equalizer)
         case "sources":
             navigation.open(.sources)
-        case "integrations":
-            navigation.open(.integrations)
         case "nowplaying":
             if player.currentSong != nil { navigation.showNowPlaying = true }
         default:
